@@ -4403,6 +4403,11 @@ const select = (label,name,values,value='') => `<label>${label}<select name="${n
 function form(id,body,record='') {
   return `<form id="${id}" data-id="${esc(record)}"><div class="form-grid">${body}</div><button class="primary">保存</button></form>`;
 }
+function todayDateStr() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 function calcEndDate(startStr, months) {
   const d = new Date(startStr + 'T00:00:00');
   if (Number.isNaN(d.getTime())) return '2027-02-14';
@@ -4511,8 +4516,6 @@ function updateNewOrderFeeUI() {
   const pkg = f.elements.package?.value || '服务版';
   const isTool = pkg === '工具版';
   const wTier = getSelectedWordTier(f);
-  const start = f.elements.start?.value || demoDay;
-  if (f.elements.end) f.elements.end.value = calcEndDate(start, 3);
   const allocBox = $('#newOrderToolAllocBox');
   if (allocBox) allocBox.hidden = !isTool;
   const toolAlloc = isTool ? Number(f.elements.tool_alloc?.value || 0) : 0;
@@ -4542,6 +4545,8 @@ function newOrder(customer='', initWordTier = 3) {
   const wTier = WORD_TIERS.includes(Number(initWordTier)) ? Number(initWordTier) : 3;
   const activeOwners = people('优化师').filter(p=>p.status==='在职').map(p=>p.name);
   const initPreview = renderOrderFeePreview('服务版', wTier, 0);
+  const startToday = todayDateStr();
+  const endAuto = calcEndDate(startToday, 3);
   modal(existing ? '新建订单 · '+existing.customer : '新建订单',
     `<form id="addOrder" data-id=""><div class="form-grid">` +
     customerInput +
@@ -4554,8 +4559,8 @@ function newOrder(customer='', initWordTier = 3) {
     </div>` +
     select('跟单销售','sales',people('销售').filter(p=>p.status==='在职').map(p=>p.name),existing?.sales) +
     `<label id="addOrderOwnerLabel">优化师<select name="owner" id="addOrderOwner"><option value="">暂不分配（待派单）</option>${activeOwners.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>` +
-    field('服务开始','start',demoDay,'date') +
-    `<label>服务结束（自动 +3 个月，不可修改）<input name="end" type="date" class="locked-field-input" value="${calcEndDate(demoDay,3)}" readonly required></label>` +
+    `<label>服务开始（默认当天，不可修改）<input class="locked-field-input" value="${esc(startToday)}" readonly disabled><input type="hidden" name="start" value="${esc(startToday)}"></label>` +
+    `<label>服务结束（自动 +3 个月，不可修改）<input class="locked-field-input" value="${esc(endAuto)}" readonly disabled><input type="hidden" name="end" value="${esc(endAuto)}"></label>` +
     field('客户成交价（元，选填记录）','amount','19800','number','min="0" step="1"') +
     `<div id="newOrderToolAllocBox" class="tool-alloc-box" hidden>
       <div class="tool-alloc-head">
@@ -4667,9 +4672,6 @@ document.addEventListener('change',event=>{
   if (event.target.matches('#addOrder [name="package"], #addOrder [name="word_tier"]')) {
     syncNewOrderSkuUI();
   }
-  if (event.target.matches('#addOrder [name="start"]')) {
-    updateNewOrderFeeUI();
-  }
 });
 const updates = {
   addOrder(values) {
@@ -4677,8 +4679,9 @@ const updates = {
     const existing = data.orders.find(o=>o.customer===values.customer);
     values.industry=existing?.industry||values.industry.trim();
     const months = 3;
-    const endDate = calcEndDate(values.start || demoDay, months);
-    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package) || !values.start) return '请检查客户、行业、跟单销售、版本和开始日期';
+    const startDate = todayDateStr();
+    const endDate = calcEndDate(startDate, months);
+    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package)) return '请检查客户、行业、跟单销售与订单版本';
     const plats = [...DEFAULT_ORDER_PLATFORMS];
     const wordTier = WORD_TIERS.includes(Number(values.word_tier)) ? Number(values.word_tier) : 3;
     const isTool = values.package === '工具版';
@@ -4706,7 +4709,7 @@ const updates = {
       months, wordTier, baseFee,
       amount:Number(values.amount || 0), sales:values.sales,
       owner:assignedOwner, service:isTool ? '使用中' : (assignedOwner ? '待启动' : '待派单'),
-      rank:ranks[0], start:values.start, end:endDate,
+      rank:ranks[0], start:startDate, end:endDate,
       published:0, renewal:'待联系', note:values.note || '',
       platforms: plats,
       allowApi: Boolean(values.allow_api),
