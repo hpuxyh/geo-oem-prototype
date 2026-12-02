@@ -2483,8 +2483,8 @@ function editOrder(o) {
   const assignment = staffView ? `<input type="hidden" name="owner" value="${esc(o.owner)}">` :
     select('优化师','owner',['未分配',...owners],o.owner||'未分配');
   modal('编辑交付 · '+o.customer,form('editOrder',assignment+
-    select('服务状态','service',staffView ? statuses.slice(1) : statuses,o.service)+`<label>榜单状态（由后台爬虫自动同步）<input value="${esc(o.rank)}" readonly disabled></label>`+
-    `<label>累计发布<input value="${esc(o.published ?? 0)} 篇" readonly></label>`,o.id));
+    select('服务状态','service',staffView ? statuses.slice(1) : statuses,o.service)+`<label>榜单状态（只读 · 爬虫同步）<input value="${esc(o.rank)}" readonly disabled></label>`+
+    `<label>累计发布（只读）<input value="${esc(o.published ?? 0)} 篇" readonly disabled></label>`,o.id));
 }
 function editPerson(role,p) {
   modal((p?'编辑':'新增')+role,form('editPerson',field('姓名','name',p?.name||'','text',p?'required readonly':'required maxlength="20"')+

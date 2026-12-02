@@ -1386,111 +1386,6 @@ dd {
   color: #334155 !important;
   cursor: default;
 }
-.plat-ms-wrap {
-  position: relative;
-}
-.plat-ms-box {
-  min-height: 44px;
-  padding: 6px 36px 6px 10px;
-  border-radius: 10px;
-  border: 1.5px solid #dce5f2;
-  background: #ffffff;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  position: relative;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.plat-ms-box:hover, .plat-ms-wrap.open .plat-ms-box {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-}
-.plat-ms-caret {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #64748b;
-  pointer-events: none;
-  transition: transform 0.15s ease;
-}
-.plat-ms-wrap.open .plat-ms-caret {
-  transform: translateY(-50%) rotate(180deg);
-  color: #2563eb;
-}
-.plat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #2563eb;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.plat-chip button {
-  border: 0;
-  background: transparent;
-  color: #60a5fa;
-  font-size: 14px;
-  line-height: 1;
-  padding: 0 1px;
-  min-height: auto;
-  box-shadow: none;
-  cursor: pointer;
-}
-.plat-chip button:hover {
-  color: #1d4ed8;
-  background: transparent;
-}
-.plat-ms-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  background: #ffffff;
-  border: 1px solid #dce5f2;
-  border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(15, 29, 53, 0.12);
-  padding: 6px;
-  display: none;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-.plat-ms-wrap.open .plat-ms-menu {
-  display: grid;
-}
-.plat-ms-opt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 0;
-  background: transparent;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 500;
-  min-height: auto;
-  box-shadow: none;
-  cursor: pointer;
-  text-align: left;
-}
-.plat-ms-opt:hover {
-  background: #f1f6ff;
-  color: #1d4ed8;
-}
-.plat-ms-opt.active {
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 650;
-}
 .opt-sec-title {
   font-size: 13.5px;
   font-weight: 700;
@@ -1761,7 +1656,6 @@ function syncLiveOptimizerOrders() {
   data.orders.forEach(o => {
     const change = changes[o.id];
     if (change?.service) o.service = change.service;
-    if (Array.isArray(change?.platforms) && change.platforms.length) o.platforms = change.platforms;
   });
 }
 function persistOptimizerOrderPatch(id, patch) {
@@ -1986,7 +1880,6 @@ function openOptIntakeModal(order) {
     </form>
   `);
 }
-const ALL_AI_PLATFORMS = ['Deepseek', '豆包', '元宝', '千问', '文心一言', '智谱', 'Kimi'];
 const DEFAULT_ORDER_PLATFORMS = ['Deepseek', '豆包', '元宝'];
 function getOrderPlatforms(o) {
   return Array.isArray(o?.platforms) && o.platforms.length ? o.platforms : [...DEFAULT_ORDER_PLATFORMS];
@@ -2022,28 +1915,6 @@ function getOrderQuotaLogs(orderId) {
   const map = load('geo-oem-quota-logs-v1-' + tenantId, {});
   return Array.isArray(map[orderId]) ? map[orderId].slice(0, 20) : [];
 }
-let _optEditPlats = [];
-
-function renderOptPlatPicker() {
-  const box = $('#optPlatPicker');
-  if (!box) return;
-  const chips = _optEditPlats.map(p =>
-    `<span class="plat-chip">${esc(p)}<button type="button" data-plat-rm="${esc(p)}" aria-label="移除 ${esc(p)}">×</button></span>`
-  ).join('');
-  const opts = ALL_AI_PLATFORMS.map(p => {
-    const on = _optEditPlats.includes(p);
-    return `<button type="button" class="plat-ms-opt ${on ? 'active' : ''}" data-plat-toggle="${esc(p)}"><span>${esc(p)}</span><span>${on ? '✓' : ''}</span></button>`;
-  }).join('');
-  box.innerHTML = `
-    <div class="plat-ms-box" data-plat-trigger>
-      ${chips || '<span class="muted" style="font-size:13px">请选择生效 AI 平台</span>'}
-      <svg class="plat-ms-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-    </div>
-    <div class="plat-ms-menu">${opts}</div>
-    <input type="hidden" name="platformsJson" value="${esc(JSON.stringify(_optEditPlats))}">
-  `;
-}
-
 function staffAccount(page,name) {
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -2232,7 +2103,6 @@ function newOrder(customer='') {
 }
 function editOrder(o) {
   if (!o) return;
-  _optEditPlats = [...getOrderPlatforms(o)];
   const q = getPartnerOrderQuota(o);
   const quotaCards = [
     ['企业营销知识库', q.kbMarketing, '次'],
@@ -2249,20 +2119,19 @@ function editOrder(o) {
   const statusList = statuses.slice(1);
   modal('编辑', `
     <form id="editOrder" data-id="${esc(o.id)}">
-      <input type="hidden" name="owner" value="${esc(o.owner)}">
       <div class="form-grid" style="margin-bottom:0">
-        <label class="wide">客户名称<input class="opt-ro-input" value="${esc(o.customer)}" readonly></label>
-        <label>归属服务商<input class="opt-ro-input" value="${esc(data.brand || '青屿增长')}" readonly></label>
-        <label>跟单销售<input class="opt-ro-input" value="${esc(o.sales)}" readonly></label>
-        <label>订单ID<input class="opt-ro-input" value="${esc(o.id)}" readonly></label>
+        <label class="wide">客户名称（只读）<input class="opt-ro-input" value="${esc(o.customer)}" readonly disabled></label>
+        <label>归属服务商（只读）<input class="opt-ro-input" value="${esc(data.brand || '青屿增长')}" readonly disabled></label>
+        <label>跟单销售（只读）<input class="opt-ro-input" value="${esc(o.sales)}" readonly disabled></label>
+        <label>订单ID（只读）<input class="opt-ro-input" value="${esc(o.id)}" readonly disabled></label>
         <label>服务状态<select name="service">${options(statusList, statusList.includes(o.service) ? o.service : statusList[0])}</select></label>
-        <div class="wide" style="display:grid;gap:6px">
-          <span style="font-size:13px;font-weight:600;color:var(--ink)">生效平台</span>
-          <div class="plat-ms-wrap" id="optPlatPicker"></div>
-        </div>
+        <label>累计发布（只读）<input class="opt-ro-input" value="${esc(o.published ?? 0)} 篇" readonly disabled></label>
+        <label>榜单状态（只读）<input class="opt-ro-input" value="${esc(o.rank)}" readonly disabled></label>
+        <label>服务周期（只读）<input class="opt-ro-input" value="${esc(o.start)} 至 ${esc(o.end)}" readonly disabled></label>
+        <label class="wide">生效 AI 平台（只读）<input class="opt-ro-input" value="${esc(getOrderPlatforms(o).join('、'))}" readonly disabled></label>
       </div>
 
-      <div class="opt-sec-title">订单套餐额度（${({1:'基础版套餐',3:'进阶版套餐',5:'顶配版套餐'})[Number(o.wordTier || 3)] || '进阶版套餐'} · 固定 3 个月 · 额度内消耗 ¥0）</div>
+      <div class="opt-sec-title">订单套餐额度（只读 · ${({1:'基础版套餐',3:'进阶版套餐',5:'顶配版套餐'})[Number(o.wordTier || 3)] || '进阶版套餐'} · 固定 3 个月 · 额度内消耗 ¥0）</div>
       <div class="opt-quota-box">
         <div class="opt-quota-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           ${quotaCards}
@@ -2287,7 +2156,6 @@ function editOrder(o) {
       </div>
     </form>
   `);
-  renderOptPlatPicker();
 }
 function editPerson(role,p) {
   modal((p?'编辑':'新增')+role,form('editPerson',field('姓名','name',p?.name||'','text',p?'required readonly':'required maxlength="20"')+
@@ -2301,39 +2169,6 @@ const actions = {
   'edit-person':name=>{const p=data.people.find(p=>p.name===name); editPerson(p.role,p);}
 };
 document.addEventListener('click',event=>{
-  const rmBtn = event.target.closest('[data-plat-rm]');
-  if (rmBtn) {
-    event.stopPropagation();
-    const p = rmBtn.dataset.platRm;
-    if (_optEditPlats.length <= 1) { toast('至少保留 1 个生效平台'); return; }
-    _optEditPlats = _optEditPlats.filter(x => x !== p);
-    renderOptPlatPicker();
-    return;
-  }
-  const togBtn = event.target.closest('[data-plat-toggle]');
-  if (togBtn) {
-    event.stopPropagation();
-    const p = togBtn.dataset.platToggle;
-    if (_optEditPlats.includes(p)) {
-      if (_optEditPlats.length <= 1) { toast('至少保留 1 个生效平台'); return; }
-      _optEditPlats = _optEditPlats.filter(x => x !== p);
-    } else {
-      _optEditPlats = ALL_AI_PLATFORMS.filter(x => _optEditPlats.includes(x) || x === p);
-    }
-    const wasOpen = $('#optPlatPicker')?.classList.contains('open');
-    renderOptPlatPicker();
-    if (wasOpen) $('#optPlatPicker')?.classList.add('open');
-    return;
-  }
-  const trig = event.target.closest('[data-plat-trigger]');
-  if (trig) {
-    event.stopPropagation();
-    $('#optPlatPicker')?.classList.toggle('open');
-    return;
-  }
-  if (!event.target.closest('#optPlatPicker')) {
-    $('#optPlatPicker')?.classList.remove('open');
-  }
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const {action,id} = button.dataset;
@@ -2354,17 +2189,11 @@ document.addEventListener('change',event=>{
 });
 const updates = {
   editOrder(values,id) {
-    values.owner=values.owner==='未分配'?'':values.owner;
-    delete values.rank;
-    let plats = [];
-    try { plats = JSON.parse(values.platformsJson || '[]'); } catch {}
-    delete values.platformsJson;
-    if (!Array.isArray(plats) || !plats.length) return '请至少选择 1 个生效平台';
-    if (!values.owner && values.service!=='待派单') return '请先分配优化师';
-    if (values.owner && values.service==='待派单') values.service='待启动';
     const order = data.orders.find(o => o.id === id);
     if (!order) return '未找到订单';
-    Object.assign(order, { owner: values.owner, service: values.service, platforms: plats });
+    if (!order.owner) return '请先由代理商分配优化师';
+    if (!statuses.slice(1).includes(values.service)) return '请选择有效的服务状态';
+    order.service = values.service;
   },
   editPerson(values,id) {
     values.name=values.name.trim();
@@ -2395,12 +2224,10 @@ document.addEventListener('submit',event=>{
     delete changes[id].owner;
     delete changes[id].rank;
     if (form.id==='editOrder') {
-      let plats = [];
-      try { plats = JSON.parse(changes[id].platformsJson || '[]'); } catch {}
       delete changes[id].platformsJson;
+      delete changes[id].platforms;
       delete changes[id].published;
-      if (Array.isArray(plats) && plats.length) changes[id].platforms = plats;
-      persistOptimizerOrderPatch(id, { service:changes[id].service, platforms:changes[id].platforms });
+      persistOptimizerOrderPatch(id, { service:changes[id].service });
     }
     stored = save(cacheKey,changes);
   } else stored = save(storageKey,data);
