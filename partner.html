@@ -2602,7 +2602,7 @@ function renderQuotaExpandPreviewHtml(o, nextMap) {
   const bal = accGetBalance(tenantId);
   const enough = bal >= calc.total;
   const srcNote = calc.srcChanged
-    ? `<div style="font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(15,23,42,.15);color:#475569">ℹ 三方信源风控阈值调整（¥${calc.prevSrcLim.toLocaleString('zh-CN')} → ¥${calc.nextSrcLim.toLocaleString('zh-CN')}）<b>不扣费 ¥0.00</b>；实际发三方信源时按媒体标价实扣${orderVersion(o.package)==='工具版'?'（消耗工具版划拨花费）':'（扣代理商余额）'}。</div>`
+    ? `<div style="font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(15,23,42,.15);color:#475569">ℹ 三方信源风控阈值调整（¥${calc.prevSrcLim.toLocaleString('zh-CN')} → ¥${calc.nextSrcLim.toLocaleString('zh-CN')}）<b>不扣费 ¥0.00</b>；实际发稿时按媒体标价从${orderVersion(o.package)==='工具版'?'已划拨的信源花费':'代理商账户余额'}扣费。</div>`
     : '';
   if (calc.total <= 0) {
     return {
@@ -2701,12 +2701,12 @@ function openOrderQuotaModal(o, draft = null) {
       </div>
       <div style="padding:12px 14px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin-bottom:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-          <b style="font-size:12.5px;color:#1e3a8a">② 三方信源防超支风控阈值（独立结算 · 调高不扣费）</b>
-          ${badge('发稿按媒体标价实扣', 'blue')}
+          <b style="font-size:12.5px;color:#1e3a8a">② 第三方信源实际扣费</b>
+          ${badge(isTool ? '扣已划拨信源花费' : '扣代理商账户余额', 'blue')}
         </div>
         <div style="display:grid;grid-template-columns:minmax(200px,270px) 1fr;gap:12px;align-items:center">
           <div style="display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--ink-soft)">
-            <label for="quotaSourceLimit">本单信源花费上限（元，每次增减 ¥${SOURCE_LIMIT_STEP}）</label>
+            <label for="quotaSourceLimit">信源风控阈值（元，每次增减 ¥${SOURCE_LIMIT_STEP}）</label>
             <div style="display:flex;gap:6px;align-items:center">
               <button type="button" data-source-limit-step="-1" aria-label="减少 ${SOURCE_LIMIT_STEP} 元">−${SOURCE_LIMIT_STEP}</button>
               <input id="quotaSourceLimit" type="number" name="lim_source" min="${minSrc}" max="500000" step="${SOURCE_LIMIT_STEP}" value="${curMap.sourceLimit}" required style="flex:1;min-width:0;min-height:36px;padding:5px 10px;font-weight:700">
@@ -2714,7 +2714,8 @@ function openOrderQuotaModal(o, draft = null) {
             </div>
           </div>
           <div style="font-size:12px;color:var(--muted);line-height:1.55">
-            已实耗 <b style="color:var(--ink)">¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b>（默认风控参考 ¥${sku.sourceLimit.toLocaleString('zh-CN')}）。此项<b>不参与扩容包扣费</b>，仅防止单笔订单三方媒体发稿超支；${isTool ? '工具版客户实际发稿直接消耗代理商划拨的信源花费。' : '服务版实际发稿时按所选媒体标价从代理商 CRM 余额实扣。'}
+            <div>已实际扣费 <b style="color:var(--ink)">¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b>。实际发稿时，按媒体标价从<b>${isTool ? '已划拨的信源花费' : '代理商账户余额'}</b>扣费。</div>
+            <div>调整风控阈值不扣费。默认阈值 ¥${sku.sourceLimit.toLocaleString('zh-CN')}。</div>
           </div>
         </div>
       </div>
