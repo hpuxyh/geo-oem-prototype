@@ -1882,7 +1882,7 @@ function preview(order=sampleOrder(),compact=false,forcedEdition='') {
   if (order) Object.entries({order:order.id,project:order.customer,industry:order.industry,status:order.service,start:order.start,end:order.end,published:order.published,plan:orderVersion(order.package),rank:order.rank}).forEach(([key,value])=>params.set(key,value));
   const targetFile = isTool ? './client-tool.html' : './client.html';
   const hash = '#report';
-  const label = compact ? (isTool ? '工具版·客户端 ↗' : '服务版·客户端 ↗') : (isTool ? '预览工具版·客户端 ↗' : '预览服务版·客户端 ↗');
+  const label = compact ? (isTool ? '工具版·客户端 ↗' : '服务版·客户端 ↗') : (isTool ? '打开工具版客户端 ↗' : '打开服务版客户端 ↗');
   return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}${hash}">${label}</a>`;
 }
 const isServiceOrder = o => orderVersion(o.package) === '服务版';
@@ -2089,6 +2089,7 @@ function filterOperations() {
     [`<b>${esc(o.customer)}</b><br><small>${esc(o.id)}</small>`,esc(o.sales),`<b>${esc(o.owner)}</b>`,tag(o.service),tag(o.rank),o.published+' 篇',btn('order','查看详情',o.id)+'　'+btn('edit-order','更新交付',o.id)+'　'+preview(o,true)]))+foot(rows.length);
 }
 
+const brandDrafts = {};
 let editingClientVer = 'service'; // 'service' | 'tool'
 
 const SERVICE_CLIENT_MENUS = [
@@ -2203,11 +2204,10 @@ function saveDomainCfg(tid, patch) {
 
 function renderMiniPreview() {
   const cfgs = ensureDualPortalConfigs();
-  const c = cfgs[editingClientVer];
+  const c = brandDrafts[editingClientVer] || cfgs[editingClientVer];
   const dCfg = getDomainCfg(tenantId);
-  const previewHost = dCfg.domain || 'geo-portal.example.com';
-  const schema = CLIENT_MENUS_BY_VER[editingClientVer];
-  const menus = schema;
+  const previewHost = dCfg.status === '已部署生效' && dCfg.domain ? dCfg.domain : '预览地址';
+  const menus = CLIENT_MENUS_BY_VER[editingClientVer];
   const verLabel = editingClientVer === 'tool' ? '工具版客户端' : '服务版客户端';
   return `
     <div class="mini-preview-head">
@@ -2215,8 +2215,8 @@ function renderMiniPreview() {
       <small style="color:${esc(c.color)};font-weight:700">${esc(c.brand)}</small>
     </div>
     <div class="mini-url-bar">
-      <span class="lock">🔒</span>
-      <span>https://${esc(previewHost)}/${editingClientVer==='tool'?'tool':'service'}</span>
+      <span class="lock">${dCfg.status === '已部署生效' && dCfg.httpsEnabled ? '🔒' : ''}</span>
+      <span>${dCfg.status === '已部署生效' ? 'https://' : ''}${esc(previewHost)}/${editingClientVer==='tool'?'tool':'service'}</span>
     </div>
     ${c.showBanner && c.bannerText ? `<div style="padding:6px 12px;font-size:11px;background:color-mix(in srgb,${esc(c.color)} 12%,#fff);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📣 ${esc(c.bannerText)}</div>` : ''}
     <div class="mini-shell">
@@ -2249,9 +2249,7 @@ function renderMiniPreview() {
 
 function brandPage() {
   const cfgs = ensureDualPortalConfigs();
-  syncConfigsToSharedStorage();
-  const c = cfgs[editingClientVer];
-  const schema = CLIENT_MENUS_BY_VER[editingClientVer];
+  const c = brandDrafts[editingClientVer] || cfgs[editingClientVer];
   return heading(
     '客户端个性化设置',
     '',
@@ -2266,7 +2264,7 @@ function brandPage() {
   `<div class="custom-studio-grid">
     <form id="brandForm" class="panel pad" style="margin-bottom:0">
       <div class="custom-block">
-        <h3><span>① ${editingClientVer==='tool'?'工具版前台':'服务版前台'} · 品牌与皮肤配色</span><span class="badge blue">实时联动预览</span></h3>
+        <h3><span>① ${editingClientVer==='tool'?'工具版前台':'服务版前台'} · 品牌与皮肤配色</span><span class="badge blue">保存后应用到客户端</span></h3>
         <div class="form-grid" style="margin:0">
           <label>客户前台品牌名称<input name="brand" maxlength="24" value="${esc(c.brand)}" required></label>
           <label>副标题标识<input name="tagline" maxlength="32" value="${esc(c.tagline)}"></label>
@@ -2336,7 +2334,7 @@ function brandPage() {
     const dCfg = getDomainCfg(tenantId);
     const stTone = dCfg.status === '已部署生效' ? 'green' : (dCfg.status === '待部署审核' ? 'amber' : '');
     return `<section class="panel pad domain-deploy-box">
-      ${section('③ 专属独立域名与云端托管部署', badge(dCfg.status + (dCfg.httpsEnabled ? ' · HTTPS' : ''), stTone))}
+      ${section('代理商域名 · 服务版与工具版共用', badge(dCfg.status + (dCfg.httpsEnabled ? ' · HTTPS' : ''), stTone))}
       <div class="rate-alert-box" style="margin-bottom:14px">
         <span style="font-size:16px;line-height:1.2">ⓘ</span>
         <div><b>部署模式说明：</b>系统统一<b>部署在平台托管云端</b>并由平台集中运维；代理商只需提供自有独立域名并配置下方 CNAME 解析记录，提交后由平台侧协助完成专属域名部署与 HTTPS 证书绑定，彻底去原厂域名印记。</div>
@@ -3479,7 +3477,7 @@ document.addEventListener('submit', e => {
   }
 });
 window.addEventListener('storage', event => {
-  if (!portalRole && event.key === storageKey) data.orders = load(storageKey, data).orders;
+  if (!portalRole && event.key === storageKey) Object.assign(data, load(storageKey, data));
   render();
 });
 
@@ -3541,24 +3539,24 @@ const apiExportFilter = { version: '全部版本', onlyExportable: false, startD
 const apiExportChecked = new Set();
 const API_EXPORT_HIST_KEY = 'geo-oem-api-export-hist-v1-' + tenantId;
 function loadApiExportHist() {
-  return load(API_EXPORT_HIST_KEY, [
+  return load(API_EXPORT_HIST_KEY, tenantId !== 'OEM-001' ? [] : [
     { id: 'EXP-1002', time: '2026-11-19 14:30:12', scope: 'GEO-261107（远山智能）', count: 3, amount: 53.50, orderIds: ['GEO-261107'], file: 'API扣费明细_GEO-261107_远山智能.csv' },
     { id: 'EXP-1001', time: '2026-11-18 18:15:40', scope: 'GEO-261104（知禾软件）', count: 2, amount: 5.50,  orderIds: ['GEO-261104'], file: 'API扣费明细_GEO-261104_知禾软件.csv' }
   ]);
 }
-function exportApiCsvForOrders(orderIds, labelScope, customFileName = '') {
+function exportApiCsvForOrders(orderIds, labelScope, customFileName = '', dateFilter = apiExportFilter) {
   const cfg = getApiCfg(tenantId);
   const idSet = new Set(orderIds);
   const rows = (cfg.logs || []).filter(l => {
     const oid = l.orderId || 'PRE-SALES';
     if (idSet.size && !idSet.has(oid)) return false;
     const dt = String(l.callTime || l.time || '').slice(0, 10);
-    if (apiExportFilter.startDate && dt && dt < apiExportFilter.startDate) return false;
-    if (apiExportFilter.endDate && dt && dt > apiExportFilter.endDate) return false;
+    if (dateFilter.startDate && dt && dt < dateFilter.startDate) return false;
+    if (dateFilter.endDate && dt && dt > dateFilter.endDate) return false;
     return true;
   });
   if (!rows.length) { toast('所选订单在当前时间范围内暂无可导出的 API 扣费明细'); return; }
-  const header = ['Request ID','归属订单','归属客户','订单版本','核心能力接口','接口路径','计费方式','请求时间','扣费结算时间','计费量','耗时(ms)','状态码','实扣金额(元)','扣费后余额(元)'];
+  const header = ['Request ID','归属订单','归属客户','订单版本','核心能力接口','接口路径','计费方式','请求时间','扣费结算时间','计费量','耗时(ms)','状态码','实扣金额(元)','调用后代理商余额(元)'];
   const csvRows = [header, ...rows.map(l => [
     l.id, l.orderId === 'PRE-SALES' ? '无绑定订单' : (l.orderId || ''), l.customer || '', l.version || '',
     l.mod, l.path, l.billingMode || '按调用次数', l.callTime || l.time || '', l.billTime || l.callTime || '',
@@ -3572,7 +3570,7 @@ function exportApiCsvForOrders(orderIds, labelScope, customFileName = '') {
   a.click();
   const hist = loadApiExportHist();
   hist.unshift({
-    id: 'EXP-' + String(1003 + hist.length),
+    id: 'EXP-' + crypto.randomUUID(),
     time: accNowSec(0),
     scope: labelScope,
     count: rows.length,
@@ -3810,7 +3808,7 @@ function renderApiExportTab(cfg) {
           `${h.count} 条`,
           `<b style="color:var(--blue)">¥${Number(h.amount).toFixed(2)}</b>`,
           `<small class="api-path-code">${esc(h.file)}</small>`,
-          `<button type="button" class="link-button" data-api-redl="${esc(h.id)}">重新下载</button>`
+          `<button type="button" class="link-button" data-api-redl="${esc(h.id)}" title="按当前日期筛选重新生成 CSV">按当前日期重新导出</button>`
         ])
       )}
     </section>`;
@@ -3820,7 +3818,7 @@ function renderApiLogsTable(logs) {
   const filtered = filterApiLogs(logs);
   const sumCost = filtered.reduce((s, l) => s + Number(l.cost || 0), 0);
   return table(
-    ['Request ID', '归属订单 / 客户', '核心能力接口', '请求时间 / 扣费结算时间', '计费方式 / 耗时', '实扣金额', '扣费后余额'],
+    ['Request ID', '归属订单 / 客户', '核心能力接口', '请求时间 / 扣费结算时间', '计费方式 / 耗时', '实扣金额', '调用后代理商余额'],
     filtered.slice(0, 30).map(l => {
       const oid = l.orderId || 'PRE-SALES';
       const vTone = l.version === '工具版' ? 'green' : (l.version === '服务版' ? 'blue' : 'amber');
@@ -3838,7 +3836,28 @@ function renderApiLogsTable(logs) {
         `<span style="white-space:nowrap">¥${Number(l.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`
       ];
     })
-  ) + `<div class="table-foot">共 ${filtered.length} 条 API 扣费明细 · 当前筛选合计扣费 <b style="color:var(--red)">¥${sumCost.toFixed(2)}</b></div>`;
+  ) + `<div class="table-foot">共 ${filtered.length} 条 API 扣费明细${filtered.length > 30 ? ' · 显示最近 30 条，CSV 含全部匹配记录' : ''} · 当前筛选合计扣费 <b style="color:var(--red)">¥${sumCost.toFixed(2)}</b></div>`;
+}
+
+function describeApiTest(item, order, enabled) {
+  if (!enabled) return { label: '接入已暂停', blocked: true };
+  if (order && !isOrderApiAllowed(order)) return { label: '订单未授权', blocked: true };
+  if (item.requiresOrder && !order) return { label: '须选择客户订单', blocked: true };
+  if (item.isFree) return { label: '随爬虫计费 · ¥0' };
+  const meta = order && API_KEY_TO_QUOTA[item.key];
+  if (meta) {
+    const quota = ensureOrderQuota(order)[meta.key];
+    if (quota.used >= quota.limit) return { label: '本单套餐额度已用完', blocked: true };
+    return { label: `扣本单 ${meta.label} 1 ${meta.unit} · ¥0` };
+  }
+  if (order && item.isSource) {
+    const q = ensureOrderQuota(order);
+    if (q.sourceLimit > 0 && q.sourceSpend + item.unit > q.sourceLimit) return { label: '超过本单支出上限', blocked: true };
+    if (getToolWallet(order.id, order).balance < item.unit) return { label: '本单信源余额不足', blocked: true };
+    return { label: `扣本单信源余额 ¥${item.unit.toFixed(2)}` };
+  }
+  if (accGetBalance(tenantId) < item.unit) return { label: '代理商余额不足', blocked: true };
+  return { label: `扣代理商余额 ¥${item.unit.toFixed(2)}` };
 }
 
 function apiPage() {
@@ -3867,7 +3886,7 @@ function apiPage() {
   const totalCalls = monthLogs.length;
   const distinctOrders = new Set(monthLogs.map(l => l.orderId).filter(id => id && !['PRE-SALES', 'PURE-API'].includes(id))).size;
   const orderOptionsHtml = data.orders.map(o =>
-    `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))}）</option>`
+    `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))} · ${isOrderApiAllowed(o) ? '已授权' : '未授权'}）</option>`
   ).join('') +
     `<option value="PURE-API" ${apiTestOrderId === 'PURE-API' ? 'selected' : ''}>纯 API 项目调用（无 SaaS 订单 · 按次实扣）</option>` +
     `<option value="PRE-SALES" ${apiTestOrderId === 'PRE-SALES' ? 'selected' : ''}>售前商机调用（无绑定订单 · 按次实扣）</option>`;
@@ -3890,7 +3909,7 @@ function apiPage() {
         const full = cur.used >= cur.limit;
         return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:${full ? '#fff1f2' : '#fff'};border:1px solid ${full ? '#fecdd3' : '#dbeafe'};color:${full ? '#be123c' : '#1e3a8a'}">${esc(m.label === '企业营销知识库' ? '知识库' : m.label)} <b>${cur.used}/${cur.limit}</b></span>`;
       }).join('');
-      const srcStr = `三方信源 ¥${Number(sq.sourceSpend || 0).toLocaleString('zh-CN')} / 阈值 ¥${Number(sq.sourceLimit || 0).toLocaleString('zh-CN')}`;
+      const srcStr = `本单信源余额 ¥${getToolWallet(selOrd.id, selOrd).balance.toFixed(2)} · 已耗 ¥${sq.sourceSpend} · 上限 ${sq.sourceLimit ? '¥'+sq.sourceLimit : '不限'}`;
       orderGuardStrip = `<div style="margin:0 20px 14px;padding:11px 14px;border-radius:11px;background:#f5f9ff;border:1px solid #cfe0fc;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span style="font-size:12.5px;font-weight:650">订单额度</span>
         ${chips}
@@ -3920,8 +3939,9 @@ function apiPage() {
         </div>
         ${orderGuardStrip}
         ${table(
-          ['核心能力模块 / 接口路径', '计费方式', '收费标准', '本月调用', '本月小计', '操作'],
+          ['核心能力模块 / 接口路径', '计费方式', '收费标准', '本月调用', '本月小计', '本次调用'],
           visibleCatalog.map(item => {
+            const test = describeApiTest(item, selOrd, cfg.enabled);
             const { count: cnt, cost: sub } = monthTotals.get(item.key) || { count: 0, cost: 0 };
             const gTone = item.group === '售前规划' ? 'amber' : (item.group === '知识底座' ? 'green' : (item.group === '监测复盘' ? '' : 'blue'));
             return [
@@ -3934,7 +3954,7 @@ function apiPage() {
                     : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / ${item.quantityUnit || '次'}</b>`),
               `<b>${cnt} ${item.isSource ? '篇' : (item.quantityUnit || '次')}</b>`,
               item.isFree ? `<b style="color:var(--green)">¥0.00</b>` : `<b>¥${sub.toFixed(2)}</b>`,
-              `<button type="button" class="link-button" data-api-test="${esc(item.key)}">测试调用</button>`
+              `<button type="button" class="link-button" data-api-test="${esc(item.key)}" ${test.blocked ? 'disabled' : ''}>测试调用</button><br><small>${esc(test.label)}</small>`
             ];
           })
         )}
@@ -3980,10 +4000,10 @@ function apiPage() {
   } else {
     tabPanelHtml = `
       <section class="panel pad">
-        ${section('接口凭证与安全配置', badge(cfg.enabled ? '鉴权已开启' : '已暂停调用', cfg.enabled ? 'green' : 'amber'))}
+        ${section('接口凭证与安全配置（原型演示）', badge(cfg.enabled ? '鉴权已开启' : '已暂停调用', cfg.enabled ? 'green' : 'amber'))}
         <div class="rate-alert-box" style="margin-bottom:14px">
           <span style="font-size:16px;line-height:1.2">ⓘ</span>
-          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；推词、报价、诊断报告、企业营销知识库、生词、生文、图文、生视频、爬虫、基线等<b>10 项核心能力 API 按调用次数实时扣费</b>。售后报告须绑定客户订单，按份从代理商余额单独扣费；发文（信源）API 按所选媒体标价实扣，<b>周报 API 不单独收费（随爬虫 API 计费）</b>，且爬虫 API 不返回爬虫明细数据。每笔调用精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
+          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；绑定已授权订单时，六项交付能力优先使用套餐额度，信源发稿扣本单信源余额。售后报告按份扣代理商余额。独立调用按目录单价扣代理商余额，周报随爬虫计费，且爬虫 API 不返回爬虫明细数据。每笔调用精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
         </div>
         <div class="api-cred-grid">
           <div class="api-cred-item">
@@ -4003,7 +4023,7 @@ function apiPage() {
         </div>
         <form id="apiCfgForm">
           <div class="form-grid" style="margin-bottom:12px">
-            <label class="wide">服务端出口 IP 白名单（逗号分隔，留空表示不限制）
+            <label class="wide">服务端出口 IPv4 / CIDR 白名单（逗号分隔，留空不限）
               <input name="ipWhitelist" maxlength="160" value="${esc(cfg.ipWhitelist || '')}" placeholder="例如：114.242.18.0/24, 101.89.45.12">
             </label>
             <label class="wide" style="display:flex;align-items:center;gap:8px;cursor:pointer">
@@ -4014,6 +4034,13 @@ function apiPage() {
           <div class="actions" style="justify-content:flex-end">
             <button type="submit" class="primary">保存安全配置</button>
           </div>
+        </form>
+        <form id="apiOrderGrantForm" style="margin-top:18px">
+          <h3>订单调用授权</h3>
+          <p class="muted">授权后可绑定该订单调用接口。业务端的建单、续费和交付操作独立于此授权。</p>
+          <label>选择订单<select name="orderId" required><option value="">请选择</option>${data.orders.map(o => `<option value="${esc(o.id)}">${esc(o.id)} · ${esc(o.customer)} · ${isOrderApiAllowed(o) ? '已授权' : '未授权'}</option>`).join('')}</select></label>
+          <button type="submit" name="grant" value="on">授权调用</button>
+          <button type="submit" name="grant" value="off">撤销授权</button>
         </form>
       </section>`;
   }
@@ -4081,7 +4108,7 @@ function render() {
   }
   $('#account').textContent = account || '代理商管理员';
   $('#accountMark').textContent = account ? Array.from(account)[0] : '管';
-  syncConfigsToSharedStorage();
+  if (!portalRole && !localStorage.getItem('geo-oem-client-cfg-service-' + tenantId)) syncConfigsToSharedStorage();
   $('#toolbar').innerHTML = portalRole ? tag(data.people[0]?.status || '在职') :
     (hqPreview ? badge('总部代登预览','blue') : '') + preview(null,false,'service') + preview(null,false,'tool');
   if (account && (!portalRole || portalView==='overview')) $('#crumb').textContent += ' / ' + account;
@@ -4615,43 +4642,47 @@ const updates = {
     }
   },
   brandForm() {
-    const form = $('#brandForm');
-    if (!form) return;
-    const fd = new FormData(form);
-    const brand = String(fd.get('brand') || '').trim();
-    if (!brand) return '请填写品牌名称';
-    const color = String(fd.get('color') || '#1664ff').trim();
-    const schema = CLIENT_MENUS_BY_VER[editingClientVer];
-    const visibleMenus = schema.map(x => x[0]);
-    const menuNames = {};
-    const cfgs = ensureDualPortalConfigs();
-    cfgs[editingClientVer] = {
-      brand, color,
-      tagline: String(fd.get('tagline') || '').trim(),
-      logoGlyph: String(fd.get('logoGlyph') || Array.from(brand)[0]).trim(),
-      logoIcon: cfgs[editingClientVer].logoIcon || '',
-      sidebarTheme: String(fd.get('sidebarTheme') || 'light'),
-      heroTitle: cfgs[editingClientVer].heroTitle || '数据报告',
-      heroSubtitle: cfgs[editingClientVer].heroSubtitle || '',
-      visibleMenus,
-      menuNames,
-      showBanner: fd.get('showBanner') !== null,
-      bannerText: String(fd.get('bannerText') || '').trim(),
-      showAdvisor: fd.get('showAdvisor') !== null,
-      advisorName: String(fd.get('advisorName') || '').trim(),
-      advisorContact: String(fd.get('advisorContact') || '').trim(),
-      footerText: String(fd.get('footerText') || '').trim(),
-      hideDemoBadge: true
-    };
-    if (editingClientVer === 'service') {
-      data.brand = brand;
-      data.color = color;
-    }
-    document.documentElement.style.setProperty('--tenant-color', color);
-    document.documentElement.style.setProperty('--blue', color);
+    syncLiveDualBrand();
+    const draft = brandDrafts[editingClientVer];
+    if (!draft?.brand) return '请填写品牌名称';
+    const latest = load(storageKey, data);
+    latest.portalConfigs = { ...ensureDualPortalConfigs(), ...latest.portalConfigs, [editingClientVer]: draft };
+    if (!save(storageKey, latest)) return '保存失败，请减小图标后重试';
+    Object.assign(data, latest);
+    delete brandDrafts[editingClientVer];
     syncConfigsToSharedStorage();
   }
 };
+function readBrandDraft() {
+  const form = $('#brandForm');
+  if (!form) return;
+  const fd = new FormData(form);
+  const brand = String(fd.get('brand') || '').trim();
+  const color = String(fd.get('color') || '#1664ff').trim();
+  const schema = CLIENT_MENUS_BY_VER[editingClientVer];
+  const visibleMenus = schema.map(x => x[0]);
+  const menuNames = {};
+  const cfgs = ensureDualPortalConfigs();
+  const previous = brandDrafts[editingClientVer] || cfgs[editingClientVer];
+  return {
+    brand, color,
+    tagline: String(fd.get('tagline') || '').trim(),
+    logoGlyph: String(fd.get('logoGlyph') || Array.from(brand)[0] || '').trim(),
+    logoIcon: previous.logoIcon || '',
+    sidebarTheme: String(fd.get('sidebarTheme') || 'light'),
+    heroTitle: cfgs[editingClientVer].heroTitle || '数据报告',
+    heroSubtitle: cfgs[editingClientVer].heroSubtitle || '',
+    visibleMenus,
+    menuNames,
+    showBanner: fd.get('showBanner') !== null,
+    bannerText: String(fd.get('bannerText') || '').trim(),
+    showAdvisor: fd.get('showAdvisor') !== null,
+    advisorName: String(fd.get('advisorName') || '').trim(),
+    advisorContact: String(fd.get('advisorContact') || '').trim(),
+    footerText: String(fd.get('footerText') || '').trim(),
+    hideDemoBadge: true
+  };
+}
 document.addEventListener('submit',event=>{
   const form = event.target;
   if (!Object.hasOwn(updates,form.id)) return;
@@ -4698,16 +4729,13 @@ document.addEventListener('click',event=>{
   else window.scrollTo(0,0);
 });
 
-function applyBrandIconDataUrl(dataUrl, label = '自定义 Icon') {
-  const cfgs = ensureDualPortalConfigs();
-  cfgs[editingClientVer].logoIcon = dataUrl || '';
-  save(storageKey, data);
-  syncConfigsToSharedStorage();
-  render();
-  toast(dataUrl ? `已应用「${label}」并同步至${editingClientVer === 'tool' ? '工具版' : '服务版'}客户端` : '已恢复文字徽标');
+function applyBrandIconDataUrl(dataUrl, version = editingClientVer) {
+  const draft = brandDrafts[version] || ensureDualPortalConfigs()[version];
+  brandDrafts[version] = { ...draft, logoIcon: dataUrl || '' };
+  if (version === editingClientVer && $('#brandForm')) render();
 }
-
 function handleBrandIconFile(file) {
+  const version = editingClientVer;
   if (!file) return;
   if (file.size > 2 * 1024 * 1024) {
     toast('图标文件不能超过 2MB，请选择较小的 PNG / SVG / JPG 图片');
@@ -4718,7 +4746,7 @@ function handleBrandIconFile(file) {
     const rawUrl = String(reader.result || '');
     if (!rawUrl) return;
     if (file.type === 'image/svg+xml' || rawUrl.startsWith('data:image/svg+xml')) {
-      applyBrandIconDataUrl(rawUrl, file.name);
+      applyBrandIconDataUrl(rawUrl, version);
       return;
     }
     const img = new Image();
@@ -4734,12 +4762,12 @@ function handleBrandIconFile(file) {
       ctx.clearRect(0, 0, size, size);
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
       try {
-        applyBrandIconDataUrl(canvas.toDataURL('image/png'), file.name);
+        applyBrandIconDataUrl(canvas.toDataURL('image/png'), version);
       } catch {
-        applyBrandIconDataUrl(rawUrl, file.name);
+        applyBrandIconDataUrl(rawUrl, version);
       }
     };
-    img.onerror = () => applyBrandIconDataUrl(rawUrl, file.name);
+    img.onerror = () => toast('无法读取此图标，请重新选择图片');
     img.src = rawUrl;
   };
   reader.readAsDataURL(file);
@@ -4747,10 +4775,9 @@ function handleBrandIconFile(file) {
 
 function syncLiveDualBrand() {
   if (!$('#brandForm')) return;
-  updates.brandForm();
-  save(storageKey, data);
+  brandDrafts[editingClientVer] = readBrandDraft();
   if ($('#liveMiniPreview')) $('#liveMiniPreview').innerHTML = renderMiniPreview();
-  const c = ensureDualPortalConfigs()[editingClientVer];
+  const c = brandDrafts[editingClientVer];
   const tile = $('#brandIconPreview');
   if (tile && !c.logoIcon) {
     tile.style.background = c.color;
@@ -4761,15 +4788,14 @@ document.addEventListener('click', event => {
   const copyTxtBtn = event.target.closest('[data-copy-text]');
   if (copyTxtBtn) {
     const txt = copyTxtBtn.dataset.copyText || '';
-    navigator.clipboard?.writeText(txt).catch(() => {});
-    toast(`已复制：${txt}`);
+    if (!navigator.clipboard) return toast('请选中文本手动复制');
+    navigator.clipboard.writeText(txt).then(() => toast('已复制'), () => toast('复制失败，请选中文本手动复制'));
     return;
   }
   const apiAct = event.target.closest('[data-api-act]')?.dataset.apiAct;
   if (apiAct === 'reset-secret') {
-    const chars = 'abcdef0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-    let tail = '';
-    for (let i = 0; i < 24; i++) tail += chars[Math.floor(Math.random() * chars.length)];
+    if (!window.confirm('确认重置当前代理商的演示密钥？重置后请保存新值。')) return;
+    const tail = Array.from(crypto.getRandomValues(new Uint8Array(20)), n => n.toString(16).padStart(2, '0')).join('');
     const fullSecret = 'sk_live_' + tail;
     const cfg = getApiCfg(tenantId);
     cfg.secretMask = 'sk_live_••••••••' + tail.slice(-4);
@@ -4798,7 +4824,7 @@ document.addEventListener('click', event => {
   }
   if (apiAct === 'export-csv') {
     const rows = filterApiLogs(getApiCfg(tenantId).logs);
-    const header = ['Request ID','归属订单','归属客户','订单版本','核心能力接口','接口路径','计费方式','请求时间','扣费结算时间','计费量','耗时(ms)','状态码','实扣金额(元)','扣费后余额(元)'];
+    const header = ['Request ID','归属订单','归属客户','订单版本','核心能力接口','接口路径','计费方式','请求时间','扣费结算时间','计费量','耗时(ms)','状态码','实扣金额(元)','调用后代理商余额(元)'];
     const csvRows = [header, ...rows.map(l => [
       l.id, l.orderId === 'PRE-SALES' ? '无绑定订单' : (l.orderId || ''), l.customer || '', l.version || '',
       l.mod, l.path, l.billingMode || '按调用次数', l.callTime || l.time || '', l.billTime || l.callTime || '',
@@ -4818,7 +4844,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (apiAct === 'batch-export') {
-    const ids = [...apiExportChecked];
+    const ids = Array.from(document.querySelectorAll('[data-api-exp-chk]:checked:not(:disabled)'), el => el.dataset.apiExpChk);
     if (!ids.length) { toast('请先勾选需要导出明细的订单'); return; }
     exportApiCsvForOrders(ids, `批量导出 ${ids.length} 笔订单（${ids.slice(0, 2).join('、')}${ids.length > 2 ? ' 等' : ''}）`, `API扣费明细_批量${ids.length}单_${accNow().slice(0, 10)}.csv`);
     return;
@@ -4828,7 +4854,7 @@ document.addEventListener('click', event => {
     const oid = dlOrderBtn.dataset.apiDlOrder;
     const ord = data.orders.find(x => x.id === oid);
     const cname = ord ? ord.customer : (oid === 'PRE-SALES' ? '售前商机调用' : oid);
-    exportApiCsvForOrders([oid], `${oid === 'PRE-SALES' ? '无绑定订单' : oid}（${cname}）`, `API扣费明细_${oid}_${cname}.csv`);
+    exportApiCsvForOrders([oid], `${oid === 'PRE-SALES' ? '无绑定订单' : oid}（${cname}）`, `API扣费明细_${oid}_${cname}.csv`, apiTab === 'orders' ? apiLogFilter : apiExportFilter);
     return;
   }
   const redlBtn = event.target.closest('[data-api-redl]');
@@ -4864,11 +4890,12 @@ document.addEventListener('click', event => {
       toast('请选择客户订单后再测试售后报告 API');
       return;
     }
+    if (!isUnbound && !targetOrder) { toast('订单已变更，请重新选择'); return; }
     const orderId = targetOrder ? targetOrder.id : selOrderId;
     const customer = targetOrder ? targetOrder.customer : (selOrderId === 'PURE-API' ? '纯 API 独立调用' : '售前商机调用');
     const version = targetOrder ? orderVersion(targetOrder.package) : (selOrderId === 'PURE-API' ? '纯 API 版' : '售前公共');
     const orderTag = targetOrder ? `${customer} · ${orderId}` : customer;
-    const reqId = 'REQ-' + String(Date.now()).slice(-6);
+    const reqId = 'REQ-' + crypto.randomUUID();
     const ms = 220 + Math.floor(Math.random() * 680);
     const callTime = accNowSec(0);
     const billTime = accNowSec(1);
@@ -5063,15 +5090,12 @@ document.addEventListener('click', event => {
   const presetBtn = event.target.closest('[data-brand-icon-preset]');
   if (presetBtn) {
     const ic = PRESET_BRAND_ICONS[Number(presetBtn.dataset.brandIconPreset)];
-    if (ic) applyBrandIconDataUrl(ic.dataUrl, ic.name);
+    if (ic) applyBrandIconDataUrl(ic.dataUrl);
     return;
   }
   const verBtn = event.target.closest('[data-edit-cver]');
   if (verBtn) {
     editingClientVer = verBtn.dataset.editCver;
-    const c = ensureDualPortalConfigs()[editingClientVer];
-    document.documentElement.style.setProperty('--tenant-color', c.color);
-    document.documentElement.style.setProperty('--blue', c.color);
     render();
     return;
   }
@@ -5214,13 +5238,18 @@ document.addEventListener('submit', event => {
     event.preventDefault();
     const fd = new FormData(f);
     const rawDomain = String(fd.get('domain') || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-    if (!rawDomain || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(rawDomain)) {
+    if (!rawDomain || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(rawDomain)) {
       toast('请输入合法的自定义域名，例如 geo.yourcompany.com');
+      return;
+    }
+    const current = getDomainCfg(tenantId);
+    if (current.domain?.toLowerCase() === rawDomain.toLowerCase() && ['待部署审核','已部署生效'].includes(current.status)) {
+      toast(current.status === '已部署生效' ? '该域名已生效' : '该域名已提交，等待平台审核');
       return;
     }
     const note = String(fd.get('note') || '').trim();
     saveDomainCfg(tenantId, {
-      domain: rawDomain,
+      domain: rawDomain.toLowerCase(),
       status: '待部署审核',
       httpsEnabled: false,
       updatedAt: accNow(),
@@ -5230,11 +5259,32 @@ document.addEventListener('submit', event => {
     toast(`已提交专属域名「${rawDomain}」，平台将在核验 CNAME 后完成云端托管部署`);
     return;
   }
+  if (f.id === 'apiOrderGrantForm') {
+    event.preventDefault();
+    const live = load(storageKey, data);
+    const order = live.orders.find(o => o.id === f.elements.orderId.value);
+    if (!order || !event.submitter) return;
+    const allowed = event.submitter.value === 'on';
+    if (allowed === isOrderApiAllowed(order)) return toast(allowed ? '订单已授权' : '订单当前未授权');
+    order.allowApi = allowed;
+    if (!save(storageKey, live)) return toast('订单授权保存失败，请重试');
+    data.orders = live.orders;
+    render();
+    toast(order.id + (allowed ? ' 已授权 API 调用' : ' 已撤销 API 授权'));
+    return;
+  }
   if (f.id === 'apiCfgForm') {
     event.preventDefault();
     const fd = new FormData(f);
     const cfg = getApiCfg(tenantId);
-    cfg.ipWhitelist = String(fd.get('ipWhitelist') || '').trim();
+    const entries = String(fd.get('ipWhitelist') || '').trim().split(/[,，\s]+/).filter(Boolean);
+    const validEntry = value => {
+      const match = /^(\d{1,3}(?:\.\d{1,3}){3})(?:\/(\d{1,2}))?$/.exec(value);
+      return match && match[1].split('.').every(part => String(Number(part)) === part && Number(part) <= 255) &&
+        (match[2] === undefined || Number(match[2]) <= 32);
+    };
+    if (!entries.every(validEntry)) return toast('请填写有效的 IPv4 地址或 CIDR 网段，多个地址用逗号分隔');
+    cfg.ipWhitelist = [...new Set(entries)].join(', ');
     cfg.enabled = fd.get('enabled') !== null;
     saveApiCfg(tenantId, cfg);
     render();

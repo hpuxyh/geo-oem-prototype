@@ -2216,7 +2216,7 @@ function scaledTotalSpend(baseTotal) {
   return Math.round(baseTotal * accGetHiddenSourceRatio(curTenantId()) * (Number(cfg.markup) || 1));
 }
 
-const oemBrand = (oemParams.get('brand') || '').trim().slice(0, 24) || '青屿增长';
+const oemBrand = (oemParams.get('brand') || '').trim().slice(0, 24) || (curTenantId() === 'OEM-001' ? '青屿增长' : 'GEO 工作空间');
 const oemColor = oemParams.get('color') || '#1664ff';
 document.getElementById('oem-brand').textContent = oemBrand;
 document.getElementById('oem-mark').textContent = Array.from(oemBrand)[0];
@@ -2297,8 +2297,9 @@ function detailsTable(query='',type='all',page=1){
 "use strict";
 function loadClientCfg(){
  try{
-  const tid=oemParams.get('tenant')||'default';
-  return JSON.parse(localStorage.getItem('geo-oem-client-cfg-service-'+tid)||localStorage.getItem('geo-oem-client-cfg-service-default')||'null');
+  const tid=curTenantId();
+  const partner=JSON.parse(localStorage.getItem(_partnerStoreKey(tid)) || 'null');
+  return partner?.portalConfigs?.service || JSON.parse(localStorage.getItem('geo-oem-client-cfg-service-'+tid) || (tid==='OEM-001' && localStorage.getItem('geo-oem-client-cfg-service-default')) || 'null');
  }catch{return null;}
 }
 function navMarkup(){
@@ -7007,7 +7008,7 @@ function applyLiveClientCfg(){
  if(!cfg)return;
  if(cfg.brand){
   document.getElementById('oem-brand').textContent=cfg.brand;
-  document.getElementById('oem-footer-brand').textContent=cfg.brand;
+  if (cfg.brand !== oemBrand) document.title = document.title.replace(oemBrand, () => cfg.brand);
  }
  const c = cfg.color || oemParams.get('color');
  if(/^#[0-9a-f]{6}$/i.test(c||'')){
@@ -7023,8 +7024,9 @@ function applyLiveClientCfg(){
    markEl.style.overflow='hidden';
    let fav=document.querySelector('link[rel="icon"]');
    if(!fav){fav=document.createElement('link');fav.rel='icon';document.head.appendChild(fav);}
-   fav.href=cfg.logoIcon;
+   fav.dataset.brandIcon='true';fav.href=cfg.logoIcon;
   }else{
+   document.querySelector('link[rel="icon"][data-brand-icon]')?.remove();
    markEl.textContent=cfg.logoGlyph||Array.from(cfg.brand||oemBrand)[0];
    markEl.style.background='';
    markEl.style.padding='';
@@ -7032,7 +7034,7 @@ function applyLiveClientCfg(){
   }
  }
  const tagEl=document.querySelector('#sidebar .brand small');
- if(tagEl)tagEl.textContent=IS_SVC_CLIENT?'服务版 · 客户端':'服务版 · 优化师端';
+ if(tagEl)tagEl.textContent=IS_SVC_CLIENT ? (cfg.tagline || '服务版 · 客户端') : '服务版 · 优化师端';
  document.body.dataset.sidebarTheme=cfg.sidebarTheme||'light';
  document.body.dataset.hideDemo=cfg.hideDemoBadge?'true':'false';
  let banner=document.getElementById('oem-top-banner');
@@ -7052,8 +7054,8 @@ function applyLiveClientCfg(){
   if(p&&cfg.heroSubtitle)p.textContent=cfg.heroSubtitle;
  }
  const footer=document.querySelector('footer');
- if(footer&&cfg.footerText){
-  footer.innerHTML=`<span>${esc(cfg.footerText)}</span>`;
+ if(footer){
+  footer.textContent=cfg.footerText || '';
  }
 }
 window.addEventListener('storage',()=>render({preserveScroll:true}));
