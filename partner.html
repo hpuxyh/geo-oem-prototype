@@ -1677,6 +1677,24 @@ dd {
   background: #ecfdf5 !important; border: 1px solid #a7f3d0 !important; color: #047857 !important;
 }
 .alloc-btn:hover { background: #d1fae5 !important; border-color: #6ee7b7 !important; color: #065f46 !important; }
+.word-tier-wrap { grid-column: 1 / -1; display: grid; gap: 7px; }
+.word-tier-wrap > span { font-size: 13px; font-weight: 650; color: var(--ink); }
+.word-tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.word-tier-card {
+  position: relative; display: flex; flex-direction: column; gap: 4px;
+  padding: 11px 13px; border-radius: 11px; border: 1.5px solid var(--line);
+  background: #fff; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.word-tier-card:hover { border-color: #93c5fd; background: #f8fbff; }
+.word-tier-card.selected { border-color: var(--blue); background: #eff6ff; box-shadow: 0 0 0 3px rgba(22,100,255,.10); }
+.word-tier-card input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.word-tier-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.word-tier-head b { font-size: 14px; color: var(--ink); }
+.word-tier-price { font-size: 13px; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.word-tier-art { font-size: 12.5px; font-weight: 700; color: #0f172a; }
+.word-tier-sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.locked-field-input { background: #f1f5f9 !important; color: #475569 !important; font-weight: 650; cursor: not-allowed; }
+@media (max-width: 720px) { .word-tier-grid { grid-template-columns: 1fr; } }
 </style>
 <link rel="stylesheet" href="./admin-theme-pro.css">
 </head>
@@ -1985,11 +2003,11 @@ function orderTable(orders,grouped=false) {
       }
       return [
         grouped ? `<b style="white-space:nowrap">${esc(o.id)}</b>${platHtml}` : `<b>${esc(o.customer)}</b><br><small style="white-space:nowrap">${esc(o.id)}</small>${platHtml}`,
-        `${badge(orderVersion(o.package), svc?'blue':'green')}${isOrderApiAllowed(o) ? ' ' + badge('API','amber') : ''}`,
+        `${badge(orderVersion(o.package), svc?'blue':'green')} ${badge(orderWordTier(o)+' 词','')}${isOrderApiAllowed(o) ? ' ' + badge('API','amber') : ''}`,
         tag(o.service),
         `<b>${esc(o.sales)}</b>`,
         ownerCell,
-        `<small style="white-space:nowrap">${esc(o.start)}<br>至 ${esc(o.end)}</small>`,
+        `<small style="white-space:nowrap">${esc(o.start)}<br>至 ${esc(o.end)}（${o.months||3}个月）</small>`,
         tag(o.rank),
         `<b style="color:var(--blue)">¥${baseFee.toLocaleString('zh-CN')}</b>${o.amount ? `<br><small class="muted">客户 ${money(o.amount)}</small>` : ''}`,
         quickAssign + allocBtn + `<button class="link-button renew-btn" data-renew-order="${esc(o.id)}">续费</button>`+'　'+btn('order','详情',o.id)+'　'+`<button class="link-button" data-quota-edit="${esc(o.id)}">调额度</button>`+'　'+preview(o,true)
@@ -2476,25 +2494,56 @@ const defaultOrderAccounting = {
   'GEO-261070': { kbMarketing:{used:3,limit:8},  kwExpand:{used:14,limit:40}, articles:{used:30,limit:120}, imageText:{used:7,limit:30},  videoGen:{used:1,limit:8}, crawl:{used:36, limit:100}, sourceSpend:2000, sourceLimit:3000, expandFeeTotal:0 }
 };
 
-function getSkuDefaultQuota(ver) {
-  const base = DEFAULT_VER_DEFS[tenantId] || DEFAULT_VER_DEFS['OEM-001'];
-  return ver === '工具版' ? { ...base.tool } : { ...base.service };
+const WORD_TIERS = [1, 3, 5];
+const WORD_TIER_SKU = {
+  '服务版': {
+    1: { kbMarketing: 6,  kwExpand: 15, articles: 40,  imageText: 10, videoGen: 3,  crawlLimit: 80,  sourceLimit: 3000, feeRatio: 0.6 },
+    3: { kbMarketing: 10, kwExpand: 30, articles: 80,  imageText: 20, videoGen: 5,  crawlLimit: 150, sourceLimit: 5000, feeRatio: 1.0 },
+    5: { kbMarketing: 15, kwExpand: 50, articles: 150, imageText: 35, videoGen: 8,  crawlLimit: 240, sourceLimit: 8000, feeRatio: 1.5 }
+  },
+  '工具版': {
+    1: { kbMarketing: 4,  kwExpand: 20, articles: 60,  imageText: 15, videoGen: 4,  crawlLimit: 60,  sourceLimit: 1500, feeRatio: 0.6 },
+    3: { kbMarketing: 8,  kwExpand: 40, articles: 120, imageText: 30, videoGen: 8,  crawlLimit: 100, sourceLimit: 3000, feeRatio: 1.0 },
+    5: { kbMarketing: 12, kwExpand: 60, articles: 200, imageText: 50, videoGen: 12, crawlLimit: 160, sourceLimit: 5000, feeRatio: 1.5 }
+  }
+};
+function orderWordTier(o) {
+  const w = Number(o?.wordTier || 3);
+  return WORD_TIERS.includes(w) ? w : 3;
+}
+function getSkuDefaultQuota(ver, wordTier = 3) {
+  const w = WORD_TIERS.includes(Number(wordTier)) ? Number(wordTier) : 3;
+  const vKey = ver === '工具版' ? '工具版' : '服务版';
+  if (w === 3) {
+    const base = DEFAULT_VER_DEFS[tenantId] || DEFAULT_VER_DEFS['OEM-001'];
+    return vKey === '工具版' ? { ...base.tool, feeRatio: 1.0 } : { ...base.service, feeRatio: 1.0 };
+  }
+  return { ...WORD_TIER_SKU[vKey][w] };
+}
+function getOrderSkuFee(ver, wordTier = 3) {
+  const w = WORD_TIERS.includes(Number(wordTier)) ? Number(wordTier) : 3;
+  const rates = accGetHqRates(tenantId);
+  const isTool = ver === '工具版';
+  const base3m = (isTool ? rates.toolMonthly : rates.serviceMonthly) * 3;
+  const ratio = WORD_TIER_SKU[isTool ? '工具版' : '服务版'][w]?.feeRatio ?? 1.0;
+  return Number((base3m * ratio).toFixed(2));
 }
 
 function ensureOrderQuota(o) {
   const isTool = orderVersion(o.package) === '工具版';
   const ver = isTool ? '工具版' : '服务版';
-  const sku = getSkuDefaultQuota(ver);
+  const wTier = orderWordTier(o);
+  const sku = getSkuDefaultQuota(ver, wTier);
   const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
   const def = defaultOrderAccounting[o.id] || {
-    kbMarketing: { used: 0, limit: Math.min(vd.kbMarketing ?? sku.kbMarketing, sku.kbMarketing) },
-    kwExpand:    { used: 0, limit: Math.min(vd.kwExpand ?? sku.kwExpand, sku.kwExpand) },
-    articles:    { used: 0, limit: Math.min(vd.articles ?? sku.articles, sku.articles) },
-    imageText:   { used: 0, limit: Math.min(vd.imageText ?? sku.imageText, sku.imageText) },
-    videoGen:    { used: 0, limit: Math.min(vd.videoGen ?? sku.videoGen, sku.videoGen) },
-    crawl:       { used: 0, limit: Math.min(vd.crawlLimit ?? sku.crawlLimit, sku.crawlLimit) },
+    kbMarketing: { used: 0, limit: wTier === 3 ? Math.min(vd.kbMarketing ?? sku.kbMarketing, sku.kbMarketing) : sku.kbMarketing },
+    kwExpand:    { used: 0, limit: wTier === 3 ? Math.min(vd.kwExpand ?? sku.kwExpand, sku.kwExpand) : sku.kwExpand },
+    articles:    { used: 0, limit: wTier === 3 ? Math.min(vd.articles ?? sku.articles, sku.articles) : sku.articles },
+    imageText:   { used: 0, limit: wTier === 3 ? Math.min(vd.imageText ?? sku.imageText, sku.imageText) : sku.imageText },
+    videoGen:    { used: 0, limit: wTier === 3 ? Math.min(vd.videoGen ?? sku.videoGen, sku.videoGen) : sku.videoGen },
+    crawl:       { used: 0, limit: wTier === 3 ? Math.min(vd.crawlLimit ?? sku.crawlLimit, sku.crawlLimit) : sku.crawlLimit },
     sourceSpend: 0,
-    sourceLimit: vd.sourceLimit ?? sku.sourceLimit,
+    sourceLimit: wTier === 3 ? (vd.sourceLimit ?? sku.sourceLimit) : sku.sourceLimit,
     expandFeeTotal: 0
   };
   if (!o.quotas || typeof o.quotas !== 'object') o.quotas = {};
@@ -2519,7 +2568,8 @@ function ensureOrderQuota(o) {
 function calcQuotaExpandCost(o, nextMap) {
   const q = ensureOrderQuota(o);
   const ver = orderVersion(o.package);
-  const sku = getSkuDefaultQuota(ver);
+  const wTier = orderWordTier(o);
+  const sku = getSkuDefaultQuota(ver, wTier);
   const rates = accGetHqRates(tenantId);
   const bases = {};
   const extras = {};
@@ -2651,8 +2701,9 @@ function updateOrderQuotaPreview() {
 function openOrderQuotaModal(o, draft = null) {
   const q = ensureOrderQuota(o);
   const ver = orderVersion(o.package);
+  const wTier = orderWordTier(o);
   const isTool = ver === '工具版';
-  const sku = getSkuDefaultQuota(ver);
+  const sku = getSkuDefaultQuota(ver, wTier);
   const rates = accGetHqRates(tenantId);
   const curMap = {};
   PKG_QUOTA_META.forEach(m => {
@@ -2666,7 +2717,7 @@ function openOrderQuotaModal(o, draft = null) {
     `<form id="quotaEditForm" data-id="${esc(o.id)}">
       <div class="rate-alert-box" style="margin-bottom:14px">
         <span style="font-size:15px;line-height:1.2">ⓘ</span>
-        <div><b>方案 A · 套餐内含额度 + 扩容包制：</b>【${esc(ver)}】基础开单费已含 <b>6 项默认 SKU 额度</b>，额度内使用<b>不再重复扣单篇/单次费</b>；超出默认 SKU 向上调额 = <b>购买扩容包</b>（确认弹窗一次性预扣，消耗时不重复扣）。<b>三方信源独立结算</b>：下方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣${isTool ? '（工具版消耗划拨花费）' : '（扣代理商余额）'}。</div>
+        <div><b>方案 A · 套餐内含额度 + 扩容包制：</b>本单为【${esc(ver)} · <b>${wTier} 个词</b> · 固定 3 个月】SKU，基础开单费已含 <b>6 项默认额度</b>（含生文 <b>${sku.articles} 篇</b>），额度内使用<b>不再重复扣单篇/单次费</b>；超出默认 SKU 向上调额 = <b>购买扩容包</b>（确认弹窗一次性预扣，消耗时不重复扣）。<b>三方信源独立结算</b>：下方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣${isTool ? '（工具版消耗划拨花费）' : '（扣代理商余额）'}。</div>
       </div>
       <div style="font-size:12.5px;font-weight:750;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <span>① 套餐内含额度（6 项 · 超出默认 SKU 需购买扩容包）</span>
@@ -3072,20 +3123,20 @@ let walletOrderTerm = '';
 
 function openRateRulesModal() {
   const r = accGetHqRates(tenantId);
-  const skuSvc = getSkuDefaultQuota('服务版');
-  const skuTool = getSkuDefaultQuota('工具版');
+  const t1 = getSkuDefaultQuota('工具版', 1), t3 = getSkuDefaultQuota('工具版', 3), t5 = getSkuDefaultQuota('工具版', 5);
+  const s1 = getSkuDefaultQuota('服务版', 1), s3 = getSkuDefaultQuota('服务版', 3), s5 = getSkuDefaultQuota('服务版', 5);
   modal('账户计费标准（方案 A · 套餐内含额度 + 扩容包制）',
     `<div class="rate-alert-box">
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
-      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。费用分为三类——① <b>新建订单 / 续费基础费</b>：已包含对应 SKU 默认 6 项交付额度（企业营销知识库、生词、生文、图文、生视频、爬虫监测），<b>额度内使用不再扣单篇/单次费</b>；② <b>订单扩容包</b>：超出默认 SKU 向上调额时通过确认弹窗<b>一次性预扣扩容费</b>，消耗时不重复扣费；③ <b>三方信源 & 售前工具 & API 实扣</b>：三方信源按媒体标价实扣（信源上限仅作防超支风控阈值，调高不扣钱；工具版消耗划拨花费），销售售前工具与外部核心能力 API 按调用实扣（周报 API 不单独收费）。</div>
+      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。费用分为三类——① <b>新建订单 / 续费基础费（默认固定 3 个月）</b>：按所选版本与核心词数（<b>1 个词 / 3 个词 / 5 个词</b>）扣费，<b>已包含对应档位 6 项默认 SKU 额度（不同词数对应不同生文与套餐额度）</b>，额度内使用<b>不再重复扣单篇/单次费</b>；② <b>订单扩容包</b>：超出默认 SKU 向上调额时一次性预扣扩容费，消耗时不重复扣；③ <b>三方信源 & 售前工具 & API 实扣</b>：三方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣（工具版消耗划拨花费）；销售售前工具与纯 API 按调用实扣（周报 API 不单独收费）。</div>
     </div>` +
     table(['消费项目','计费方式','收费标准','说明'], [
-      ['<b style="white-space:nowrap">新建/续费（工具版）</b>','<span style="white-space:nowrap">基础费含默认 SKU</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.toolMonthly.toFixed(2)} / 月</b>`,`内含：生文 ${skuTool.articles} 篇 · 图文 ${skuTool.imageText} 篇 · 视频 ${skuTool.videoGen} 条 · 生词 ${skuTool.kwExpand} 次 · 营销知识库 ${skuTool.kbMarketing} 次 · 爬虫 ${skuTool.crawlLimit} 次`],
-      ['<b style="white-space:nowrap">新建/续费（服务版）</b>','<span style="white-space:nowrap">基础费含默认 SKU</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.serviceMonthly.toFixed(2)} / 月</b>`,`内含：生文 ${skuSvc.articles} 篇 · 图文 ${skuSvc.imageText} 篇 · 视频 ${skuSvc.videoGen} 条 · 生词 ${skuSvc.kwExpand} 次 · 营销知识库 ${skuSvc.kbMarketing} 次 · 爬虫 ${skuSvc.crawlLimit} 次`],
-      ['<b style="white-space:nowrap">6 项订单扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue);white-space:nowrap">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)} · 生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'仅当单笔订单向上突破默认 SKU 上限时按增量预扣，消耗时不重复扣费'],
-      ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">独立按媒体标价实扣</span>','<b style="white-space:nowrap">按所选媒体标价实扣</b>','不走扩容包：信源上限仅作防超支风控阈值（调高不扣钱）；服务版实扣代理商余额，工具版消耗划拨花费'],
-      ['<b style="white-space:nowrap">销售售前工具（4 项）</b>','<span style="white-space:nowrap">按实际调用次数实扣</span>',`<b style="color:var(--blue);white-space:nowrap">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)} · 基线 ¥${r.baseline.toFixed(2)} · 诊断报告 ¥${r.presales.toFixed(2)}</b>`,'按销售月度额度管控预算，实际使用时从代理商 CRM 余额实扣'],
-      ['<b style="white-space:nowrap">核心能力 API（12 项）</b>','<span style="white-space:nowrap">10 按次 / 1 信源 / 1 含于爬虫</span>','<b style="color:var(--blue);white-space:nowrap">与 SaaS 共用 CRM 余额</b>','10 项按调用次数实扣，发文（信源）API 按媒体标价实扣，周报 API 不单独收费（随爬虫 API 计费）；爬虫 API 不返回明细数据']
+      ['<b style="white-space:nowrap">工具版<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">按核心词数 SKU</span>',`<b style="color:var(--blue)">1 词 ¥${getOrderSkuFee('工具版',1)}<br>3 词 ¥${getOrderSkuFee('工具版',3)} · 5 词 ¥${getOrderSkuFee('工具版',5)}</b>`,`对应生文 <b>${t1.articles} / ${t3.articles} / ${t5.articles} 篇</b>（含图文、视频、生词、知识库、爬虫额度）`],
+      ['<b style="white-space:nowrap">服务版<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">按核心词数 SKU</span>',`<b style="color:var(--blue)">1 词 ¥${getOrderSkuFee('服务版',1)}<br>3 词 ¥${getOrderSkuFee('服务版',3)} · 5 词 ¥${getOrderSkuFee('服务版',5)}</b>`,`对应生文 <b>${s1.articles} / ${s3.articles} / ${s5.articles} 篇</b>（含图文、视频、生词、知识库、爬虫额度）`],
+      ['<b style="white-space:nowrap">6 项订单扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue)">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)}<br>生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'仅当单笔订单向上突破所属词数 SKU 上限时按增量预扣，消耗时不重复扣费'],
+      ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">按媒体标价实扣</span>','<b>按所选媒体标价实扣</b>','不走扩容包：信源上限仅作防超支风控阈值（调高不扣钱）；服务版实扣余额，工具版消耗划拨花费'],
+      ['<b style="white-space:nowrap">销售售前工具</b>','<span style="white-space:nowrap">按实际调用实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'按销售月度额度管控预算，实际使用时从代理商 CRM 余额实扣'],
+      ['<b style="white-space:nowrap">核心能力 API</b>','<span style="white-space:nowrap">10 按次 / 1 信源 / 1 含于爬虫</span>','<b style="color:var(--blue)">与 SaaS 共用 CRM 余额</b>','绑定已开 API 订单消耗套餐额度；纯 API 按次实扣；发文按媒体标价实扣；周报不单独收费（随爬虫计费）']
     ]),
     true
   );
@@ -3151,7 +3202,11 @@ function walletRulesPanel(vd, mCfg, rates) {
     </div>`;
   return `
   <section class="panel pad" style="margin-bottom:16px">
-    ${section('版本默认额度（6 项套餐额度上限为默认 SKU；三方信源为独立风控阈值）')}
+    ${section('版本默认额度（标准 3 词档 · 固定 3 个月周期）')}
+    <div style="padding:10px 14px;border-radius:10px;background:#f5f9ff;border:1px solid #dbeafe;font-size:12.5px;color:#1e3a8a;margin-bottom:14px;line-height:1.6">
+      <b>核心词数 SKU 对应默认生文额度（服务周期默认固定 3 个月不可选）：</b>
+      服务版 <b>1 词 40 篇</b> / <b>3 词 80 篇</b> / <b>5 词 150 篇</b> ｜ 工具版 <b>1 词 60 篇</b> / <b>3 词 120 篇</b> / <b>5 词 200 篇</b>（新建订单选择对应词数时自动匹配）。下方用于配置标准 <b>3 词档</b> 的初始分配默认值。
+    </div>
     <form id="verDefaultsForm">
       <div class="ver-defaults-grid">
         ${renderCard('svc', '服务版', 'blue', skuSvc, vd.service)}
@@ -3242,7 +3297,7 @@ function walletOrdersTable(list, vd, rates) {
         `<b>${esc(o.customer)}</b><br><small style="white-space:nowrap">${esc(o.id)} · ${esc(o.sales)}</small>`,
         `${badge(ver, isTool?'green':'blue')}${isOrderApiAllowed(o) ? '<br>' + badge('API 已开','amber') : ''}`,
         ownerAssignControl(o),
-        `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${o.months||3}个月</small>`,
+        `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${orderWordTier(o)} 词 · ${o.months||3}个月</small>`,
         `<b>生文 ${q.articles.used}/${q.articles.limit} · 爬虫 ${q.crawl.used}/${q.crawl.limit}</b><br><small class="muted">图文 ${q.imageText.used}/${q.imageText.limit} · 视频 ${q.videoGen.used}/${q.videoGen.limit} · 生词 ${q.kwExpand.used}/${q.kwExpand.limit} · 知识库 ${q.kbMarketing.used}/${q.kbMarketing.limit}</small>`,
         sourceCell,
         `<b style="color:var(--blue);white-space:nowrap">¥${totExtra.toFixed(2)}</b><br><small class="muted">扩容 ¥${expandFee.toFixed(0)} · 信源 ¥${effSourceSpend.toFixed(0)}</small>`,
@@ -3323,7 +3378,7 @@ function simpleWalletPage() {
     <div class="wallet-hero-foot">
       <div>
         <span class="wallet-rate-tag">ⓘ 方案 A 计费</span>
-        开单基础费（工具版 <b>¥${rates.toolMonthly}/月</b> · 服务版 <b>¥${rates.serviceMonthly}/月</b>）<b>已含 6 项默认 SKU 额度</b>，额度内消耗 <b>¥0</b>；超 SKU 调额一次性买扩容包；三方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣
+        开单基础费（默认固定 <b>3 个月</b>，按 <b>1 词 / 3 词 / 5 词</b> SKU 定价：服务版 <b>¥${getOrderSkuFee('服务版',1)}/¥${getOrderSkuFee('服务版',3)}/¥${getOrderSkuFee('服务版',5)}</b> · 工具版 <b>¥${getOrderSkuFee('工具版',1)}/¥${getOrderSkuFee('工具版',3)}/¥${getOrderSkuFee('工具版',5)}</b>）<b>已含对应 6 项套餐额度</b>，额度内消耗 <b>¥0</b>；超 SKU 调额买扩容包；三方信源上限为防超支风控阈值（调高不扣钱），发稿按媒体标价实扣
       </div>
       <button type="button" class="link-button" data-p-act="open-rates" style="font-weight:700">查看完整说明 →</button>
     </div>
@@ -3465,13 +3520,13 @@ document.addEventListener('click', e => {
     const f = $('#quotaEditForm');
     if (o && f) {
       const q = ensureOrderQuota(o);
-      const sku = getSkuDefaultQuota(orderVersion(o.package));
+      const sku = getSkuDefaultQuota(orderVersion(o.package), orderWordTier(o));
       PKG_QUOTA_META.forEach(m => {
         if (f.elements[m.field]) f.elements[m.field].value = Math.max(q[m.key].used, sku[m.skuKey]);
       });
       if (f.elements.lim_source) f.elements.lim_source.value = Math.max(Math.ceil(Number(q.sourceSpend || 0)), sku.sourceLimit);
       updateOrderQuotaPreview();
-      toast('已恢复该版本默认 SKU 6 项套餐额度与信源风控参考值（¥0.00）');
+      toast(`已恢复该订单【${orderWordTier(o)} 个词】默认 SKU 额度与信源风控参考值（¥0.00）`);
     }
   }
   const sl = e.target.closest('[data-p-sellerlim]');
@@ -4204,11 +4259,14 @@ function orderDetails(o) {
   const action = account && page==='sales' ? '' : btn('edit-order', actionLabel, o.id, true);
   const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (svc ? 4500 : 1500);
   const tw = !svc ? getToolWallet(o.id, o) : null;
+  const wTier = orderWordTier(o);
+  const wSku = getSkuDefaultQuota(orderVersion(o.package), wTier);
   const rowsDetail = [
     ['订单版本', orderVersion(o.package)],
+    ['核心词数 SKU', `${wTier} 个词（默认生文 ${wSku.articles} 篇 · 爬虫 ${wSku.crawlLimit} 次）`],
     ['开放 API 接入', isOrderApiAllowed(o) ? '已开启（调用校验本单套餐额度与信源风控）' : '未开启（仅限 SaaS 使用，外部 API 调用 403 拦截）'],
     ['生效平台', getOrderPlatforms(o).join('、')],
-    ['服务周期', o.start+' 至 '+o.end + `（${o.months||3}个月）`],
+    ['服务周期', o.start+' 至 '+o.end + `（固定 ${o.months||3} 个月）`],
     ['开单 / 续费基础费', `¥${baseFee.toLocaleString('zh-CN')}（已扣账户余额）`],
     ...(!svc ? [['账户信源花费（代理商划拨）', `剩余 ¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（累计划拨 ¥${tw.allocated.toLocaleString('zh-CN')} / 已耗 ¥${tw.spent.toLocaleString('zh-CN')}）`]] : []),
     ['客户成交价', o.amount ? money(o.amount) : '—'],
@@ -4244,7 +4302,8 @@ function showOrderDeliveryModal(o, paidFee) {
     </div>
     <div class="cred-box">
       <div class="cred-row"><span>客户企业</span><b>${esc(o.customer)}</b></div>
-      <div class="cred-row"><span>版本与周期</span><b>${esc(ver)} · ${esc(o.start)} 至 ${esc(o.end)}</b></div>
+      <div class="cred-row"><span>版本与核心词数</span><b>${esc(ver)} · ${orderWordTier(o)} 个词（默认生文 ${getSkuDefaultQuota(ver, orderWordTier(o)).articles} 篇）</b></div>
+      <div class="cred-row"><span>服务周期（固定）</span><b>${esc(o.start)} 至 ${esc(o.end)}（3 个月）</b></div>
       <div class="cred-row"><span>生效平台</span><b>${esc(getOrderPlatforms(o).join('、'))}</b></div>
       <div class="cred-row"><span>开放 API 接入</span><b>${isOrderApiAllowed(o) ? '已开启（绑定本单额度与风控）' : '未开启（防误刷 · 403 拦截）'}</b></div>
       ${isTool ? `<div class="cred-row"><span>账户信源发稿花费</span><b style="color:#047857">¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（发三方信源时直接抵扣）</b></div>` : ''}
@@ -4260,25 +4319,24 @@ function showOrderDeliveryModal(o, paidFee) {
       <button type="button" class="primary" onclick="document.getElementById('dialog').close()">完成</button>
     </div>`, true);
 }
-function renderRenewFeePreview(o, months) {
+function renderRenewFeePreview(o, months = 3) {
   const ver = orderVersion(o.package);
-  const rates = accGetHqRates(tenantId);
-  const unit = ver === '工具版' ? rates.toolMonthly : rates.serviceMonthly;
-  const fee = Number((unit * Number(months || 3)).toFixed(2));
+  const wTier = orderWordTier(o);
+  const fee = getOrderSkuFee(ver, wTier);
   const bal = accGetBalance(tenantId);
   const enough = bal >= fee;
-  const newEnd = calcEndDate(o.end, months);
+  const newEnd = calcEndDate(o.end, 3);
   return {
-    fee, enough, newEnd, unit,
+    fee, enough, newEnd, wTier,
     html: `
       <div>
         <div style="font-size:12.5px;color:${enough?'#1e40af':'#9f1239'};font-weight:650">
-          本次续费基础费（${esc(ver)} ¥${unit}/月 × ${months}个月）
+          本次续费基础费（${esc(ver)} · ${wTier} 个词 · 固定 3 个月）
         </div>
         <div style="font-size:22px;font-weight:800;color:${enough?'var(--blue)':'var(--red)'};margin-top:2px;font-variant-numeric:tabular-nums">
           ¥${fee.toLocaleString('zh-CN',{minimumFractionDigits:2})}
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px">到期日顺延至：<b>${esc(newEnd)}</b></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">到期日顺延至：<b>${esc(newEnd)}</b>（含新周期 ${wTier} 词 SKU 额度）</div>
       </div>
       <div style="text-align:right">
         <div style="font-size:12.5px;color:var(--muted)">当前账户可用余额：<b style="color:${enough?'var(--ink)':'var(--red)'}">¥${bal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></div>
@@ -4291,26 +4349,24 @@ function renderRenewFeePreview(o, months) {
 function openRenewModal(o) {
   if (!o) return;
   const ver = orderVersion(o.package);
+  const wTier = orderWordTier(o);
   const init = renderRenewFeePreview(o, 3);
   modal(`订单续费 · ${o.customer}（${o.id}）`, `<form id="renewOrderForm" data-id="${esc(o.id)}"><div class="form-grid">
-    <label>订单版本<input value="${esc(ver)}" readonly></label>
-    <label>当前到期日<input value="${esc(o.end)}" readonly></label>
-    <label class="wide">续费时长<select name="months" id="renewMonthsSel">
-      <option value="1">1 个月</option>
-      <option value="3" selected>3 个月（1 季）</option>
-      <option value="6">6 个月（半年）</option>
-      <option value="12">12 个月（1 年）</option>
-    </select></label>
+    <label>订单版本与核心词数<input class="locked-field-input" value="${esc(ver)} · ${wTier} 个词（生文 ${getSkuDefaultQuota(ver, wTier).articles} 篇）" readonly disabled></label>
+    <label>当前到期日<input class="locked-field-input" value="${esc(o.end)}" readonly disabled></label>
+    <label class="wide">续费服务周期（固定不可选）
+      <input class="locked-field-input" value="3 个月（默认 1 季）" readonly disabled>
+      <input type="hidden" name="months" value="3">
+    </label>
     <div id="renewFeePreview" class="order-fee-preview ${init.enough?'':'insufficient'}">${init.html}</div>
-  </div><button type="submit" class="primary" ${init.enough?'':'disabled'}>${init.enough?`确认续费并扣费 ¥${init.fee.toLocaleString('zh-CN')}`:'余额不足，请通过 CRM 充值入账'}</button></form>`, true);
+  </div><button type="submit" class="primary" ${init.enough?'':'disabled'}>${init.enough?`确认续费 3 个月并扣费 ¥${init.fee.toLocaleString('zh-CN')}`:'余额不足，请通过 CRM 充值入账'}</button></form>`, true);
 }
 function updateRenewFeeUI() {
   const f = $('#renewOrderForm');
   if (!f) return;
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
-  const months = Number(f.elements.months?.value || 3);
-  const preview = renderRenewFeePreview(o, months);
+  const preview = renderRenewFeePreview(o, 3);
   const box = $('#renewFeePreview');
   if (box) {
     box.className = 'order-fee-preview' + (preview.enough ? '' : ' insufficient');
@@ -4319,7 +4375,7 @@ function updateRenewFeeUI() {
   const btnEl = f.querySelector('button[type="submit"]');
   if (btnEl) {
     btnEl.disabled = !preview.enough;
-    btnEl.textContent = preview.enough ? `确认续费并扣费 ¥${preview.fee.toLocaleString('zh-CN')}` : '余额不足，请通过 CRM 充值入账';
+    btnEl.textContent = preview.enough ? `确认续费 3 个月并扣费 ¥${preview.fee.toLocaleString('zh-CN')}` : '余额不足，请通过 CRM 充值入账';
   }
 }
 function field(label,name,value='',type='text',attrs='required') {
@@ -4336,23 +4392,40 @@ function calcEndDate(startStr, months) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
 }
-function renderOrderFeePreview(pkg, months, toolAlloc = 0) {
-  const rates = accGetHqRates(tenantId);
+function renderWordTierCards(pkg, selectedTier = 3) {
+  const sel = WORD_TIERS.includes(Number(selectedTier)) ? Number(selectedTier) : 3;
+  return WORD_TIERS.map(w => {
+    const sku = getSkuDefaultQuota(pkg, w);
+    const fee = getOrderSkuFee(pkg, w);
+    const active = w === sel;
+    return `<label class="word-tier-card ${active ? 'selected' : ''}">
+      <input type="radio" name="word_tier" value="${w}" ${active ? 'checked' : ''}>
+      <div class="word-tier-head">
+        <b>${w} 个词${w === 3 ? ' · 推荐' : ''}</b>
+        <span class="word-tier-price">¥${fee.toLocaleString('zh-CN')} / 3月</span>
+      </div>
+      <div class="word-tier-art">内含生文 ${sku.articles} 篇</div>
+      <div class="word-tier-sub">图文 ${sku.imageText} · 视频 ${sku.videoGen} · 生词 ${sku.kwExpand} · 知识库 ${sku.kbMarketing} · 爬虫 ${sku.crawlLimit} 次</div>
+    </label>`;
+  }).join('');
+}
+function renderOrderFeePreview(pkg, wordTier = 3, toolAlloc = 0) {
   const isTool = pkg === '工具版';
-  const unit = isTool ? rates.toolMonthly : rates.serviceMonthly;
-  const baseFee = Number((unit * Number(months || 3)).toFixed(2));
+  const wTier = WORD_TIERS.includes(Number(wordTier)) ? Number(wordTier) : 3;
+  const sku = getSkuDefaultQuota(pkg, wTier);
+  const baseFee = getOrderSkuFee(pkg, wTier);
   const allocFee = isTool ? Math.max(0, Number(Number(toolAlloc || 0).toFixed(2))) : 0;
   const fee = Number((baseFee + allocFee).toFixed(2));
   const bal = accGetBalance(tenantId);
   const enough = bal >= fee;
   return {
-    fee, baseFee, allocFee, enough,
+    fee, baseFee, allocFee, enough, wTier, sku,
     html: `
       <div>
         <div style="font-size:12.5px;color:${enough?'#1e40af':'#9f1239'};font-weight:650">
           ${allocFee > 0
-            ? `基础费 ¥${baseFee.toLocaleString('zh-CN')} + 划拨信源花费 ¥${allocFee.toLocaleString('zh-CN')}`
-            : `本次建单基础费（${esc(pkg)} ¥${unit}/月 × ${months}个月）`}
+            ? `${esc(pkg)} · ${wTier} 个词（固定 3 个月）基础费 ¥${baseFee.toLocaleString('zh-CN')} + 划拨信源 ¥${allocFee.toLocaleString('zh-CN')}`
+            : `本次建单基础费（${esc(pkg)} · ${wTier} 个词 · 固定 3 个月）`}
         </div>
         <div style="font-size:22px;font-weight:800;color:${enough?'var(--blue)':'var(--red)'};margin-top:2px;font-variant-numeric:tabular-nums">
           ¥${fee.toLocaleString('zh-CN',{minimumFractionDigits:2})}
@@ -4361,23 +4434,61 @@ function renderOrderFeePreview(pkg, months, toolAlloc = 0) {
       <div style="text-align:right">
         <div style="font-size:12.5px;color:var(--muted)">当前账户可用余额：<b style="color:${enough?'var(--ink)':'var(--red)'}">¥${bal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></div>
         ${enough
-          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}${allocFee > 0 ? '（含默认 SKU 6 项套餐额度 + 划拨花费入账工具版账户）' : '（已含默认 SKU 6 项套餐额度，额度内消耗 ¥0；三方信源按媒体标价实扣）'}</div>`
+          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}${allocFee > 0 ? `（含 ${wTier} 词生文 ${sku.articles} 篇等 6 项额度 + 划拨花费入账）` : `（已含 ${wTier} 词生文 ${sku.articles} 篇等 6 项额度，额度内消耗 ¥0；三方信源实扣）`}</div>`
           : `<div style="font-size:12px;color:var(--red);font-weight:650;margin-top:5px">余额不足，请联系商务通过 CRM 充值入账</div>`}
       </div>`
   };
+}
+function getSelectedWordTier(f) {
+  const checked = f?.querySelector('input[name="word_tier"]:checked');
+  const w = Number(checked?.value || 3);
+  return WORD_TIERS.includes(w) ? w : 3;
+}
+function syncNewOrderSkuUI(resetQuotas = true) {
+  const f = $('#addOrder');
+  if (!f) return;
+  const pkg = f.elements.package?.value || '服务版';
+  const isTool = pkg === '工具版';
+  const wTier = getSelectedWordTier(f);
+  const grid = $('#newOrderWordTierGrid');
+  if (grid) grid.innerHTML = renderWordTierCards(pkg, wTier);
+  if (resetQuotas) {
+    const sku = getSkuDefaultQuota(pkg, wTier);
+    const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
+    PKG_QUOTA_META.forEach(m => {
+      const cap = sku[m.skuKey];
+      const nextVal = wTier === 3 ? Math.min(vd[m.skuKey] ?? cap, cap) : cap;
+      if (f.elements[m.field]) {
+        f.elements[m.field].max = cap;
+        f.elements[m.field].value = nextVal;
+      }
+      const capEl = $('#addOrdCap_' + m.key);
+      if (capEl) capEl.textContent = `${wTier} 词 SKU 最高 ${cap} ${m.unit}`;
+    });
+    if (f.elements.lim_source) f.elements.lim_source.value = wTier === 3 ? (vd.sourceLimit ?? sku.sourceLimit) : sku.sourceLimit;
+    const leg = $('#addOrdQuotaLegend');
+    if (leg) leg.textContent = `套餐内含初始额度（${pkg} · ${wTier} 个词 · 固定 3 个月；额度内消耗 ¥0，建单后可购扩容包）`;
+  }
+  const ownerSel = $('#addOrderOwner');
+  if (ownerSel) {
+    ownerSel.disabled = isTool;
+    ownerSel.options[0].textContent = isTool ? '客户自助（无需分配）' : '暂不分配（待派单）';
+    if (isTool) ownerSel.value = '';
+  }
+  updateNewOrderFeeUI();
 }
 function updateNewOrderFeeUI() {
   const f = $('#addOrder');
   if (!f) return;
   const pkg = f.elements.package?.value || '服务版';
   const isTool = pkg === '工具版';
-  const months = Number(f.elements.months?.value || 3);
+  const wTier = getSelectedWordTier(f);
   const start = f.elements.start?.value || demoDay;
-  if (f.elements.end) f.elements.end.value = calcEndDate(start, months);
+  if (f.elements.end) f.elements.end.value = calcEndDate(start, 3);
   const allocBox = $('#newOrderToolAllocBox');
   if (allocBox) allocBox.hidden = !isTool;
   const toolAlloc = isTool ? Number(f.elements.tool_alloc?.value || 0) : 0;
-  const preview = renderOrderFeePreview(pkg, months, toolAlloc);
+  const preview = renderOrderFeePreview(pkg, wTier, toolAlloc);
   const box = $('#addOrderFeePreview');
   if (box) {
     box.className = 'order-fee-preview' + (preview.enough ? '' : ' insufficient');
@@ -4389,7 +4500,7 @@ function updateNewOrderFeeUI() {
     btnEl.textContent = preview.enough ? `确认新建订单并扣费 ¥${preview.fee.toLocaleString('zh-CN')}` : '余额不足，请通过 CRM 充值入账';
   }
 }
-function newOrder(customer='') {
+function newOrder(customer='', initWordTier = 3) {
   if (!people('销售').some(p=>p.status==='在职')) {
     toast('请先在销售管理里新增在职销售');
     location.hash='sales';
@@ -4400,20 +4511,26 @@ function newOrder(customer='') {
   const customerInput = field('客户企业','customer',existing?.customer||'','text',
     existing?'required readonly':'required maxlength="40" list="customer-options"')+
     `<datalist id="customer-options">${options(companyNames)}</datalist>`;
-  const skuSvc = getSkuDefaultQuota('服务版');
+  const wTier = WORD_TIERS.includes(Number(initWordTier)) ? Number(initWordTier) : 3;
+  const skuSvc = getSkuDefaultQuota('服务版', wTier);
   const defSvc = accGetVerDefaults(tenantId).service;
-  const initSrc = defSvc.sourceLimit ?? skuSvc.sourceLimit;
+  const initSrc = wTier === 3 ? (defSvc.sourceLimit ?? skuSvc.sourceLimit) : skuSvc.sourceLimit;
   const activeOwners = people('优化师').filter(p=>p.status==='在职').map(p=>p.name);
-  const initPreview = renderOrderFeePreview('服务版', 3, 0);
+  const initPreview = renderOrderFeePreview('服务版', wTier, 0);
   modal(existing ? '新建订单 · '+existing.customer : '新建订单',
     `<form id="addOrder" data-id=""><div class="form-grid">` +
     customerInput +
     field('行业','industry',existing?.industry||'','text',existing?'required readonly':'required maxlength="24"') +
     select('订单版本','package',['服务版','工具版'],'服务版') +
-    `<label>服务时长<select name="months"><option value="1">1 个月</option><option value="3" selected>3 个月（1 季）</option><option value="6">6 个月（半年）</option><option value="12">12 个月（1 年）</option></select></label>` +
+    `<label>服务周期（默认固定，不可选）<input class="locked-field-input" value="3 个月（默认 1 季）" readonly disabled><input type="hidden" name="months" value="3"></label>` +
+    `<div class="word-tier-wrap">
+      <span>选择核心词数 SKU * <small class="muted" style="font-weight:500">（可选 1 个词 / 3 个词 / 5 个词，对应不同生文与套餐额度）</small></span>
+      <div class="word-tier-grid" id="newOrderWordTierGrid">${renderWordTierCards('服务版', wTier)}</div>
+    </div>` +
     select('跟单销售','sales',people('销售').filter(p=>p.status==='在职').map(p=>p.name),existing?.sales) +
     `<label id="addOrderOwnerLabel">优化师<select name="owner" id="addOrderOwner"><option value="">暂不分配（待派单）</option>${activeOwners.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>` +
-    field('服务开始','start',demoDay,'date') + field('服务结束','end',calcEndDate(demoDay,3),'date') +
+    field('服务开始','start',demoDay,'date') +
+    `<label>服务结束（自动 +3 个月，不可修改）<input name="end" type="date" class="locked-field-input" value="${calcEndDate(demoDay,3)}" readonly required></label>` +
     field('客户成交价（元，选填记录）','amount','19800','number','min="0" step="1"') +
     renderPlatformCheckField(DEFAULT_ORDER_PLATFORMS) +
     `<div id="newOrderToolAllocBox" class="tool-alloc-box" hidden>
@@ -4426,11 +4543,11 @@ function newOrder(customer='') {
         ${[0, 1000, 2000, 3000, 5000].map(v => `<button type="button" class="tool-alloc-pill" data-pick-alloc="${v}" data-target="newOrderToolAlloc">${v === 0 ? '暂不划拨 ¥0' : '¥' + v.toLocaleString('zh-CN')}</button>`).join('')}
       </div>
     </div>` +
-    '<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><legend>套餐内含初始额度（6 项 · 已含于开单基础费，额度内消耗 ¥0；建单后可购扩容包）</legend>' +
+    `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><legend id="addOrdQuotaLegend">套餐内含初始额度（服务版 · ${wTier} 个词 · 固定 3 个月；额度内消耗 ¥0，建单后可购扩容包）</legend>` +
       PKG_QUOTA_META.map(m => {
         const cap = skuSvc[m.skuKey];
-        const initVal = Math.min(defSvc[m.skuKey] ?? cap, cap);
-        return `<label>${esc(m.label)}（${m.unit}）<small id="addOrdCap_${m.key}">默认 SKU 最高 ${cap} ${m.unit}</small><input name="${m.field}" type="number" min="0" max="${cap}" step="${m.step}" value="${initVal}" required></label>`;
+        const initVal = wTier === 3 ? Math.min(defSvc[m.skuKey] ?? cap, cap) : cap;
+        return `<label>${esc(m.label)}（${m.unit}）<small id="addOrdCap_${m.key}">${wTier} 词 SKU 最高 ${cap} ${m.unit}</small><input name="${m.field}" type="number" min="0" max="${cap}" step="${m.step}" value="${initVal}" required></label>`;
       }).join('') +
     '</fieldset>' +
     `<div class="wide" style="padding:10px 12px;border-radius:10px;background:#f8fafd;border:1px solid #dbeafe;display:grid;grid-template-columns:minmax(180px,220px) 1fr;gap:12px;align-items:center">
@@ -4536,32 +4653,10 @@ document.addEventListener('change',event=>{
   }
   if (event.target.id === 'renewMonthsSel') updateRenewFeeUI();
   if (event.target.id==='opRank') filterOperations();
-  if (event.target.matches('#addOrder [name="package"]')) {
-    const isTool = event.target.value === '工具版';
-    const sku = getSkuDefaultQuota(isTool ? '工具版' : '服务版');
-    const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
-    const f = $('#addOrder');
-    if (f) {
-      PKG_QUOTA_META.forEach(m => {
-        const cap = sku[m.skuKey];
-        if (f.elements[m.field]) {
-          f.elements[m.field].max = cap;
-          f.elements[m.field].value = Math.min(vd[m.skuKey] ?? cap, cap);
-        }
-        const capEl = $('#addOrdCap_' + m.key);
-        if (capEl) capEl.textContent = `默认 SKU 最高 ${cap} ${m.unit}`;
-      });
-      if (f.elements.lim_source) f.elements.lim_source.value = vd.sourceLimit ?? sku.sourceLimit;
-      const ownerSel = $('#addOrderOwner');
-      if (ownerSel) {
-        ownerSel.disabled = isTool;
-        ownerSel.options[0].textContent = isTool ? '客户自助（无需分配）' : '暂不分配（待派单）';
-        if (isTool) ownerSel.value = '';
-      }
-      updateNewOrderFeeUI();
-    }
+  if (event.target.matches('#addOrder [name="package"], #addOrder [name="word_tier"]')) {
+    syncNewOrderSkuUI(true);
   }
-  if (event.target.matches('#addOrder [name="months"], #addOrder [name="start"]')) {
+  if (event.target.matches('#addOrder [name="start"]')) {
     updateNewOrderFeeUI();
   }
 });
@@ -4570,38 +4665,40 @@ const updates = {
     values.customer=values.customer.trim();
     const existing = data.orders.find(o=>o.customer===values.customer);
     values.industry=existing?.industry||values.industry.trim();
-    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package) || values.end<values.start) return '请检查客户、行业、跟单销售、版本和服务周期';
+    const months = 3;
+    const endDate = calcEndDate(values.start || demoDay, months);
+    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package) || !values.start) return '请检查客户、行业、跟单销售、版本和开始日期';
     const plats = Array.isArray(values.platforms) ? values.platforms : (values.platforms ? [values.platforms] : []);
     if (!plats.length) return '请至少勾选 1 个生效平台';
     const isTool = values.package === '工具版';
-    const months = Math.max(1, Number(values.months || 3));
-    const rates = accGetHqRates(tenantId);
-    const baseFee = Number(((isTool ? rates.toolMonthly : rates.serviceMonthly) * months).toFixed(2));
+    const wordTier = WORD_TIERS.includes(Number(values.word_tier)) ? Number(values.word_tier) : 3;
+    const baseFee = getOrderSkuFee(values.package, wordTier);
     const toolAlloc = isTool ? Math.max(0, Number(Number(values.tool_alloc || 0).toFixed(2))) : 0;
     const totalNeed = Number((baseFee + toolAlloc).toFixed(2));
     const curBal = accGetBalance(tenantId);
     if (curBal < totalNeed) {
       return `账户余额不足（当前余额 ¥${curBal.toFixed(2)}，基础费 ¥${baseFee.toFixed(2)}${toolAlloc > 0 ? ' + 划拨花费 ¥' + toolAlloc.toFixed(2) : ''} 共需 ¥${totalNeed.toFixed(2)}），请联系商务通过 CRM 充值入账。`;
     }
-    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${months}个月（开单基础费，含默认 SKU 6 项额度）`, baseFee);
+    const sku = getSkuDefaultQuota(isTool ? '工具版' : '服务版', wordTier);
+    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${wordTier}个词 · 3个月（开单基础费，含生文 ${sku.articles} 篇等 6 项 SKU 额度）`, baseFee);
     if (!pay.ok) return pay.msg;
     const id='GEO-'+String(Math.max(261107,...data.orders.map(o=>Number(o.id.slice(4))))+1);
-    const sku = getSkuDefaultQuota(isTool ? '工具版' : '服务版');
     const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
     const assignedOwner = isTool ? '' : (values.owner || '');
-    const quotasObj = { sourceSpend: 0, sourceLimit: Math.max(0, Number(values.lim_source ?? vd.sourceLimit ?? sku.sourceLimit)), expandFeeTotal: 0, paidBase: {} };
+    const quotasObj = { sourceSpend: 0, sourceLimit: Math.max(0, Number(values.lim_source ?? sku.sourceLimit)), expandFeeTotal: 0, paidBase: {} };
     PKG_QUOTA_META.forEach(m => {
       const cap = sku[m.skuKey];
-      const initLim = Math.min(cap, Math.max(0, Number(values[m.field] ?? vd[m.skuKey] ?? cap)));
+      const fallbackVal = wordTier === 3 ? Math.min(vd[m.skuKey] ?? cap, cap) : cap;
+      const initLim = Math.min(cap, Math.max(0, Number(values[m.field] ?? fallbackVal)));
       quotasObj[m.key] = { used: 0, limit: initLim };
       quotasObj.paidBase[m.key] = cap;
     });
     const newObj = {
       id, customer:values.customer, industry:values.industry, package:values.package,
-      months, baseFee,
+      months, wordTier, baseFee,
       amount:Number(values.amount || 0), sales:values.sales,
       owner:assignedOwner, service:isTool ? '使用中' : (assignedOwner ? '待启动' : '待派单'),
-      rank:ranks[0], start:values.start, end:values.end,
+      rank:ranks[0], start:values.start, end:endDate,
       published:0, renewal:'待联系', note:values.note || '',
       platforms: plats,
       allowApi: Boolean(values.allow_api),
@@ -5324,11 +5421,11 @@ document.addEventListener('submit', event => {
     event.preventDefault();
     const o = data.orders.find(x => x.id === f.dataset.id);
     if (!o) return;
-    const months = Math.max(1, Number(new FormData(f).get('months') || 3));
+    const months = 3;
     const ver = orderVersion(o.package);
-    const rates = accGetHqRates(tenantId);
-    const renewFee = Number(((ver === '工具版' ? rates.toolMonthly : rates.serviceMonthly) * months).toFixed(2));
-    const pay = accDeduct(tenantId, '订单续费', `续费${ver}订单「${o.customer}」${months}个月（续费基础费）`, renewFee);
+    const wTier = orderWordTier(o);
+    const renewFee = getOrderSkuFee(ver, wTier);
+    const pay = accDeduct(tenantId, '订单续费', `续费${ver}订单「${o.customer}」${wTier}个词 · 固定 3 个月（续费基础费）`, renewFee);
     if (!pay.ok) { toast(pay.msg); updateRenewFeeUI(); return; }
     o.end = calcEndDate(o.end, months);
     o.months = Number(o.months || 3) + months;
@@ -5337,7 +5434,7 @@ document.addEventListener('submit', event => {
     save(storageKey, data);
     $('#dialog').close();
     render();
-    toast(`续费成功！已扣 ¥${renewFee.toLocaleString('zh-CN')}，到期日顺延至 ${o.end}`);
+    toast(`续费成功！已扣 ¥${renewFee.toLocaleString('zh-CN')}（${wTier} 个词 · 3 个月），到期日顺延至 ${o.end}`);
     return;
   }
   if (f.id !== 'quotaEditForm') return;
@@ -5375,7 +5472,7 @@ addEventListener('hashchange',render);
 
 render();
 if (portalParams.get('open') === 'rates') openRateRulesModal();
-if (portalParams.get('open') === 'neworder') newOrder();
+if (portalParams.get('open') === 'neworder') newOrder('', Number(portalParams.get('tier') || 3));
 if (portalParams.get('open') === 'quota' && data.orders[0]) {
   const o0 = data.orders[0];
   openOrderQuotaModal(o0, { lim_kb: 10, lim_kwexpand: 30, lim_articles: 100, lim_imagetext: 25, lim_video: 7, lim_crawl: 200, lim_source: 8000 });
