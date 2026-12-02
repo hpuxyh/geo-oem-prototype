@@ -2246,7 +2246,7 @@ function orderTable(orders,grouped=false) {
   return table([grouped?'订单编号':'客户 / 订单编号','订单版本','状态','跟单销售','优化师','服务周期','榜单','操作'],
     orders.map(o=>{
       const svc = orderVersion(o.package)==='服务版';
-      const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">客户自助</span>';
+      const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">无需分配优化师</span>';
       return [
         grouped ? `<b>${esc(o.id)}</b>` : `<b>${esc(o.customer)}</b><br><small>${esc(o.id)}</small>`,
         badge(orderVersion(o.package), svc?'blue':'green'),
@@ -2457,7 +2457,7 @@ function orderDetails(o) {
     ['生效平台', (Array.isArray(o.platforms) && o.platforms.length ? o.platforms : ['Deepseek','豆包','元宝']).join('、')],
     ['服务周期', o.start+' 至 '+o.end],
     ['跟单销售', o.sales],
-    ['优化师', svc ? (o.owner || '待分配') : '客户自助'],
+    ['优化师', svc ? (o.owner || '待分配') : '无需分配优化师'],
     ['订单状态', o.service],
     ['榜单状态', o.rank],
     ['累计发布', o.published+' 篇'],
@@ -3359,7 +3359,7 @@ function followTable(list) {
     const config=orderSettings[o.id]||{};
     const svc = orderVersion(o.package)==='服务版';
     const remaining=Math.round((Date.parse(o.end)-today)/86400000);
-    const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">客户自助</span>';
+    const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">无需分配优化师</span>';
     const pwdSt = getCustPwdState(o);
     const pwdBtn = pwdSt.applied
       ? orderTool('order-reset','重置密码',o.id,'原密码不可查看；点击重置并一次性展示新密码')

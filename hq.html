@@ -1914,9 +1914,21 @@ function hqRechargeModal(pid) {
 }
 
 const BASE_REC_IDS = new Set(DEFAULT_RECORDS.map(r => r.id));
+function orderSourceDebits() {
+  const entries = [];
+  const wallets = accLoad('geo-oem-tool-wallet-v1', {});
+  for (const [orderId, wallet] of Object.entries(wallets)) {
+    for (const record of wallet.logs || []) {
+      // Existing sample wallet transactions are included in the seeded monthly totals.
+      if (record.type !== '三方信源发稿' || record.amount >= 0 || /^TW-\d{3}$/.test(record.id)) continue;
+      entries.push({ ...record, partner: wallet.tenant, orderId });
+    }
+  }
+  return entries;
+}
 function availableBillingPeriods() {
   const periods = new Set([...Object.keys(billingPeriods), accNow().slice(0, 7)]);
-  for (const record of accLoad(ACC_KEYS.records, DEFAULT_RECORDS)) {
+  for (const record of [...accLoad(ACC_KEYS.records, DEFAULT_RECORDS), ...orderSourceDebits()]) {
     const month = String(record.time || '').slice(0, 7);
     if (/^\d{4}-\d{2}$/.test(month)) periods.add(month);
   }
@@ -1925,7 +1937,7 @@ function availableBillingPeriods() {
 function getPeriodBillingRows(period) {
   const baseRows = (billingPeriods[period] || []).map(row => ({ ...row }));
   const byPartner = new Map(baseRows.map(r => [r.partner, r]));
-  const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS);
+  const recs = [...accLoad(ACC_KEYS.records, DEFAULT_RECORDS), ...orderSourceDebits()];
   for (const r of recs) {
     if (String(r.time || '').slice(0, 7) !== period || BASE_REC_IDS.has(r.id) || r.amount >= 0) continue;
     let row = byPartner.get(r.partner);
@@ -1952,19 +1964,22 @@ function getPeriodBillingRows(period) {
       const m = String(r.desc || '').match(/×\s*(\d+)/);
       const unit = priceFor(partner, billingItems[4]) || 200;
       row.crawlCount += m ? Number(m[1]) : Math.max(1, Math.round(cents / unit));
+    } else if (r.type === '交付报告') {
+      row.afterSalesReports = (row.afterSalesReports || 0) + 1;
+      row.afterSalesReportCents = (row.afterSalesReportCents || 0) + cents;
     } else if (r.type === 'API 调用') {
-      const d = String(r.desc || '');
-      if (d.startsWith('API 调用「售后报告 API」')) {
+      if (String(r.desc || '').startsWith('API 调用「售后报告 API」')) {
         row.afterSalesReports = (row.afterSalesReports || 0) + 1;
         row.afterSalesReportCents = (row.afterSalesReportCents || 0) + cents;
-      } else if (d.includes('生文')) row.articles += 1;
-      else if (d.includes('基线')) row.baseline += 1;
-      else if (d.includes('诊断')) row.presales += 1;
-      else if (d.includes('爬虫')) row.crawlCount += 1;
-      else row.keywordTool += 1;
-    } else if (r.type === '信源发稿') {
-      const mult = (priceFor(partner, billingItems[5]) || 120) / 100;
-      row.sourceSpend += mult > 0 ? Math.round(cents / mult) : cents;
+      } else {
+        row.apiCents = (row.apiCents || 0) + cents;
+      }
+    } else if (['订单扩容包', '订单调额扩容'].includes(r.type)) {
+      row.expansionCents = (row.expansionCents || 0) + cents;
+    } else if (r.type === '划拨信源花费') {
+      row.transferCents = (row.transferCents || 0) + cents;
+    } else if (r.type === '信源发稿' || r.type === '三方信源发稿') {
+      row.sourceDebitCents = (row.sourceDebitCents || 0) + cents;
     }
   }
   return baseRows;
@@ -1974,7 +1989,8 @@ function hqSimpleBillingPage() {
   const rows = getPeriodBillingRows(billingFilter.period).filter(bill=>!billingFilter.partner||bill.partner===billingFilter.partner);
   const total = rows.reduce((sum,bill)=>sum+billAmount(bill),0);
   const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r=>String(r.time || '').slice(0, 7) === billingFilter.period && (!billingFilter.partner || r.partner === billingFilter.partner));
-  const headings = ['代理商','当前余额','建单/续费基础费','生文','选词','基线测算','售前报告','爬虫','信源','售后报告 API','本期合计','操作'];
+  const headings = ['代理商','当前余额','建单/续费基础费','生文','选词','基线测算','售前报告','爬虫','信源','交付报告（含 API）','其他 API','扩容','信源划拨（转入订单）','本期消费','操作'];
+  const sourceEntries = orderSourceDebits().filter(r => r.time.startsWith(billingFilter.period) && (!billingFilter.partner || r.partner === billingFilter.partner)).sort((a,b) => b.time.localeCompare(a.time));
   const totBaseOrders = rows.reduce((s,b)=>s+(b.baseOrders||0),0);
   const totCrawlAndSource = rows.reduce((s,b)=>s+itemAmount(b,billingItems[4])+itemAmount(b,billingItems[5]),0);
   return introduction('余额与消费明细') +
@@ -1998,15 +2014,20 @@ function hqSimpleBillingPage() {
          `<b style="color:${bal<=0?'var(--red)':'var(--blue)'}">¥${bal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b>`,
          `<b>${billMoney(bill.baseOrders||0)}</b>`,
          ...billingItems.map(item => item.mode==='markup'
-           ? `<b>${billMoney(itemAmount(bill,item))}</b><br><small>成本 ${billMoney(bill[item.key])} × ${(priceFor(partner,item)/100).toFixed(2)}</small>`
+           ? `<b>${billMoney(itemAmount(bill,item))}</b><br><small>含订单实际发稿</small>`
            : `${quantity(bill[item.key]||0)} ${item.unit}<br><small>${billMoney(itemAmount(bill,item))}</small>`),
          `${quantity(bill.afterSalesReports || 0)} 份<br><small>${billMoney(bill.afterSalesReportCents || 0)}</small>`,
+         billMoney(bill.apiCents || 0), billMoney(bill.expansionCents || 0), billMoney(bill.transferCents || 0),
          `<b>${billMoney(billAmount(bill))}</b>`,
          `<div class="cell-actions"><button class="link-button hq-price-btn" data-hq="pricing" data-id="${esc(bill.partner)}">调价</button><button class="link-button" data-hq-charge="${esc(bill.partner)}">CRM 充值</button>${action('bill-details','明细',bill.partner)}</div>`
        ];
      }))}
      <div class="table-foot">共 ${rows.length} 家代理商 · 当期汇总已随实时流水同步更新</div>
    </section>
+   ${sourceEntries.length ? `<section class="panel"><div class="pad">${section('订单信源消费明细')}</div>
+     ${table(['发生时间','代理商','订单','发稿记录','实耗','本单剩余'], sourceEntries.map(r => [
+       esc(r.time), esc(r.partner), esc(r.orderId), esc(r.desc), billMoney(Math.round(-r.amount * 100)), billMoney(Math.round(r.after * 100))
+     ]))}</section>` : ''}
    <section class="panel"><div class="pad">${section('CRM 充值入账与扣费流水')}</div>
      ${table(['流水号','时间','代理商','类型','说明','变动金额','变动后余额'], recs.slice(0, 14).map(r => {
        const pt = findPartner(r.partner);
@@ -2091,9 +2112,9 @@ const quantity = number => number.toLocaleString('zh-CN');
 const priceFor = (partner,item) => partner?.prices?.[item.key] ?? item.price;
 const itemAmount = (bill,item) => {
   const val = priceFor(findPartner(bill.partner),item);
-  return item.mode==='markup' ? Math.round((bill[item.key]||0) * val / 100) : (bill[item.key]||0) * val;
+  return item.mode==='markup' ? (bill.sourceDebitCents || 0) + Math.round((bill[item.key]||0) * val / 100) : (bill[item.key]||0) * val;
 };
-const billAmount = bill => (bill.baseOrders||0) + (bill.afterSalesReportCents || 0) + billingItems.reduce((sum,item)=>sum+itemAmount(bill,item),0);
+const billAmount = bill => (bill.baseOrders||0) + (bill.apiCents||0) + (bill.expansionCents||0) + (bill.afterSalesReportCents || 0) + billingItems.reduce((sum,item)=>sum+itemAmount(bill,item),0);
 function priceInputFields(partner) {
   const unitItems = billingItems.filter(i => i.mode !== 'markup');
   const markupItems = billingItems.filter(i => i.mode === 'markup');
@@ -2140,11 +2161,13 @@ function showBillingDetail(partnerId) {
       ['<b>建单 / 续费基础费</b>','当期汇总','按版本和套餐档位季付',billMoney(bill.baseOrders||0)],
       ...billingItems.map(item=>[
         `<b>${item.name}</b>`,
-        item.mode==='markup' ? '成本 '+billMoney(bill[item.key]) : quantity(bill[item.key]||0)+' '+item.unit,
-        item.mode==='markup' ? (priceFor(partner,item)/100).toFixed(2)+' 倍' : billMoney(priceFor(partner,item))+' / '+item.unit,
+        item.mode==='markup' ? '信源发布流水' : quantity(bill[item.key]||0)+' '+item.unit,
+        item.mode==='markup' ? '按发稿金额' : billMoney(priceFor(partner,item))+' / '+item.unit,
         billMoney(itemAmount(bill,item))
       ]),
-      ['<b>售后报告 API</b>', quantity(bill.afterSalesReports || 0)+' 份', '按实际扣款', billMoney(bill.afterSalesReportCents || 0)]
+      ['其他 API', '按调用流水', '实际扣款', billMoney(bill.apiCents || 0)],
+      ['套餐扩容', '按订单', '实际扣款', billMoney(bill.expansionCents || 0)],
+      ['<b>交付报告（含 API）</b>', quantity(bill.afterSalesReports || 0)+' 份', '按实际扣款', billMoney(bill.afterSalesReportCents || 0)]
     ])+details([['本期合计',billMoney(total)]]));
 }
 function updateBillingFilter(field,value) {
