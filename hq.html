@@ -1482,7 +1482,7 @@ function getHqOrders() {
       const ver = orderVersion(o.package);
       const months = Number(o.months || 3);
       const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (ver === '工具版' ? 500 * months : 1500 * months);
-      return {id:o.id,partner,customer:o.customer,version:ver,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:o.service,end:o.end};
+      return {id:o.id,partner,customer:o.customer,version:ver,wordTier:o.wordTier,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:o.service,end:o.end};
     });
   });
 }
@@ -1581,14 +1581,14 @@ function partnerRows() {
   const term = partnerFilter.term.trim().toLowerCase();
   const filtered = partners.filter(p=>(partnerFilter.status==='全部状态'||p.status===partnerFilter.status) &&
     [p.name,p.brand,p.id].some(value=>value.toLowerCase().includes(term)));
-  return table(['代理商 / 编号','贴牌品牌 / 专属域名','开单基础价 / 服务价','可用余额','订单数','状态','操作'],filtered.map(p=>{
+  return table(['代理商 / 编号','贴牌品牌 / 专属域名','进阶套餐季付基准 / 服务价','可用余额','订单数','状态','操作'],filtered.map(p=>{
     const dm = getDomainCfg(p.id);
     const dmTone = dm.status==='已部署生效'?'green':(dm.status==='待部署审核'?'amber':'');
     const dmLine = dm.domain ? `<br><small style="color:var(--blue)">${esc(dm.domain)}</small> ${badge(dm.status==='已部署生效'?'已部署':(dm.status==='待部署审核'?'待部署':'未配置'), dmTone)}` : `<br><small class="muted">未配置独立域名</small>`;
     return [
       `<b>${esc(p.name)}</b><br><small>${esc(p.id)}</small>`,
       `<b>${esc(p.brand)}</b>${dmLine}`,
-      `<div style="font-size:12px;line-height:1.65">工具版 <b>${billMoney(priceFor(p,basePriceItems[0]))}/月</b> · 服务版 <b>${billMoney(priceFor(p,basePriceItems[1]))}/月</b><br><small class="muted">生文 ${billMoney(priceFor(p,billingItems[0]))} · 选词 ${billMoney(priceFor(p,billingItems[1]))} · 基线 ${billMoney(priceFor(p,billingItems[2]))} · 报告 ${billMoney(priceFor(p,billingItems[3]))} · 爬虫 ${billMoney(priceFor(p,billingItems[4]))}/次 · 信源 ${(priceFor(p,billingItems[5])/100).toFixed(2)}倍</small></div>`,
+      `<div style="font-size:12px;line-height:1.65">工具版 <b>${billMoney(priceFor(p,basePriceItems[0])*3)}/3 月</b> · 服务版 <b>${billMoney(priceFor(p,basePriceItems[1])*3)}/3 月</b><br><small class="muted">生文 ${billMoney(priceFor(p,billingItems[0]))} · 选词 ${billMoney(priceFor(p,billingItems[1]))} · 基线 ${billMoney(priceFor(p,billingItems[2]))} · 报告 ${billMoney(priceFor(p,billingItems[3]))} · 爬虫 ${billMoney(priceFor(p,billingItems[4]))}/次 · 信源 ${(priceFor(p,billingItems[5])/100).toFixed(2)}倍</small></div>`,
       `<b style="color:${accGetBalance(p.id)<=0?'var(--red)':'var(--blue)'}">¥${accGetBalance(p.id).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b><br><small>${accGetBalance(p.id)<=0?'余额不足':'正常'}</small>`,
       action('orders',String(count(p.id)),p.id),tone(p.status),`<button class="link-button hq-price-btn" data-hq="pricing" data-id="${esc(p.id)}">调整价格</button>`+'　'+`<button class="link-button" data-hq="domain" data-id="${esc(p.id)}">域名部署</button>`+'　'+action('details','管理',p.id)+'　'+`<button class="link-button" data-hq-charge="${esc(p.id)}">CRM 充值</button>`+'　'+passwordlessEntry(p)
     ];
@@ -1604,11 +1604,11 @@ function orderPage() {
 }
 function orderRows() {
   const orders = getHqOrders().filter(o=>(!sponsor||o.partner===sponsor) && (orderVerFilter==='全部版本'||o.version===orderVerFilter));
-  return table(['订单编号','代理商','客户','版本','周期','建单扣费(基础)','跟单销售','优化师','状态','到期日'],orders.map(o=>[
+  return table(['订单编号','代理商','客户','版本 / 套餐','周期','建单基础费','跟单销售','优化师','状态','到期日'],orders.map(o=>[
     `<b style="white-space:nowrap">${esc(o.id)}</b>`,
     esc(findPartner(o.partner)?.name||o.partner),
     esc(o.customer),
-    badge(o.version,o.version==='工具版'?'green':'blue'),
+    `${badge(o.version,o.version==='工具版'?'green':'blue')} <small>${({1:'基础版',3:'进阶版',5:'顶配版'})[o.wordTier] || '进阶版'}</small>`,
     `${o.months} 个月`,
     `<b style="color:var(--blue)">¥${Number(o.baseFee).toLocaleString('zh-CN')}</b>`,
     esc(o.sales||'—'),esc(o.owner),tone(o.status),`<small style="white-space:nowrap">${esc(o.end)}</small>`
@@ -1971,7 +1971,7 @@ function hqSimpleBillingPage() {
        `<option value="${esc(p.id)}" ${p.id===billingFilter.partner?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
    </div></section>
    <div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-     ${metric('建单 / 续费基础费', billMoney(totBaseOrders), '按版本与时长扣费')}
+     ${metric('建单 / 续费基础费', billMoney(totBaseOrders), '按版本和套餐档位季付')}
      ${metric('AI 生文', quantity(rows.reduce((s,b)=>s+(b.articles||0),0))+' 篇', '当期 '+billMoney(rows.reduce((s,b)=>s+itemAmount(b,billingItems[0]),0)))}
      ${metric('销售售前工具', billMoney(rows.reduce((s,b)=>s+itemAmount(b,billingItems[1])+itemAmount(b,billingItems[2])+itemAmount(b,billingItems[3]),0)), '选词 / 基线 / 报告')}
      ${metric('爬虫 + 信源', billMoney(totCrawlAndSource), '爬虫按次 · 信源含溢价')}
@@ -2084,12 +2084,12 @@ function priceInputFields(partner) {
   const unitItems = billingItems.filter(i => i.mode !== 'markup');
   const markupItems = billingItems.filter(i => i.mode === 'markup');
   const srcVal = priceFor(partner, markupItems[0]) / 100;
-  return `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>一、新建订单基础价（建单时扣费）</legend>
+  return `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>一、进阶套餐基础价（按月配置，按档位季付）</legend>
     ${basePriceItems.map(item => `<label>${item.name}（元/${item.unit}）
       <input type="number" name="price-${item.key}" min="0" max="1000000" step="10" required
       value="${(priceFor(partner,item)/100).toFixed(2)}"></label>`).join('')}
   </fieldset>
-  <fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>二、按篇 / 按次服务单价</legend>
+  <fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>二、扩容、纯 API 与售前服务单价</legend>
     ${unitItems.map(item => `<label>${item.name === '生文' ? 'AI 生文' : (item.name === '爬虫' ? '爬虫消耗' : item.name)}单价（元/${item.unit}）
       <input type="number" name="price-${item.key}" min="0" max="1000000" step="0.01" required
       value="${(priceFor(partner,item)/100).toFixed(2)}"></label>`).join('')}
@@ -2123,7 +2123,7 @@ function showBillingDetail(partnerId) {
   const partner = findPartner(partnerId);
   modal((partner?.name||partnerId)+' · 消费明细（'+esc(billingFilter.period)+'）',
     table(['项目','用量 / 原成本','单价 / 溢价','小计'],[
-      ['<b>建单 / 续费基础费</b>','当期汇总','按版本 × 时长',billMoney(bill.baseOrders||0)],
+      ['<b>建单 / 续费基础费</b>','当期汇总','按版本和套餐档位季付',billMoney(bill.baseOrders||0)],
       ...billingItems.map(item=>[
         `<b>${item.name}</b>`,
         item.mode==='markup' ? '成本 '+billMoney(bill[item.key]) : quantity(bill[item.key]||0)+' '+item.unit,

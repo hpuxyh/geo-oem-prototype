@@ -1903,7 +1903,6 @@ if (portalRole) {
   data.orders.forEach(o=>{ if (changes[o.id]) Object.assign(o,changes[o.id]); });
 }
 const people = role => data.people.filter(p=>p.role===role);
-const money = number => '¥'+Number(number).toLocaleString('zh-CN');
 const tag = value => badge(value,colors[value]);
 const btn = (action,label,id='',primary=false) => `<button class="${primary?'primary':'link-button'}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
 const link = (page,label) => `<a class="button" href="#${page}">${label} →</a>`;
@@ -2009,7 +2008,7 @@ function orderTable(orders,grouped=false) {
         ownerCell,
         `<small style="white-space:nowrap">${esc(o.start)}<br>至 ${esc(o.end)}（${o.months||3}个月）</small>`,
         tag(o.rank),
-        `<b style="color:var(--blue)">¥${baseFee.toLocaleString('zh-CN')}</b>${o.amount ? `<br><small class="muted">客户 ${money(o.amount)}</small>` : ''}`,
+        `<b style="color:var(--blue)">¥${baseFee.toLocaleString('zh-CN')}</b>`,
         quickAssign + allocBtn + `<button class="link-button renew-btn" data-renew-order="${esc(o.id)}">续费</button>`+'　'+btn('order','详情',o.id)+'　'+`<button class="link-button" data-quota-edit="${esc(o.id)}">调额度</button>`+'　'+preview(o,true)
       ];
     }));
@@ -2082,12 +2081,12 @@ function staff(role) {
     const orders = sales ? data.orders.filter(o=>o.sales===p.name) : data.orders.filter(o=>isServiceOrder(o)&&o.owner===p.name);
     const account = accountLink(sales ? 'sales' : 'optimizers',p.name);
     return [`<a href="${account}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a>`,esc(p.team),tag(p.status),orders.length + (sales?' 笔':' 笔服务版'),
-      sales?money(orders.reduce((sum,o)=>sum+o.amount,0)):orders.filter(active).length + ' 笔优化中',
+      ...(!sales ? [orders.filter(active).length + ' 笔优化中'] : []),
       `<a href="${account}" target="_blank" rel="noopener">进入优化师端 →</a>　`+btn('edit-person','编辑',p.name)];
   });
   return heading(sales?'销售管理':'优化师管理','',
     btn(sales?'add-sales':'add-optimizer','＋ 新增'+role,'',true))+
-    `<section class="panel">${table([role,sales?'团队':'擅长领域','状态',sales?'跟单订单':'服务版订单',sales?'累计金额':'在手优化','操作'],rows)}${foot(rows.length)}</section>`;
+    `<section class="panel">${table([role,sales?'团队':'擅长领域','状态',sales?'跟单订单':'服务版订单',...(!sales ? ['在手优化'] : []),'操作'],rows)}${foot(rows.length)}</section>`;
 }
 function accountLink(page,name) {
   const person = data.people.find(p=>p.name===name);
@@ -2110,7 +2109,6 @@ function staffAccount(page,name) {
   const stats = sales ? [
     metric('跟进客户',new Set(assigned.map(o=>o.customer)).size,'按企业去重'),
     metric('跟单订单',assigned.length,'包含服务版与工具版'),
-    metric('累计订单金额',money(assigned.reduce((sum,o)=>sum+o.amount,0)),'该销售名下'),
     metric('进行中订单',assigned.filter(o=>['待启动','优化中','使用中'].includes(o.service)).length,'含优化中与工具使用中')
   ] : [
     metric('在手服务版项目',assigned.filter(active).length,'待启动及优化中'),
@@ -3141,7 +3139,7 @@ function openRateRulesModal() {
   modal('账户计费标准（方案 A · 套餐内含额度 + 扩容包制）',
     `<div class="rate-alert-box">
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
-      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。费用分为三类——① <b>新建订单 / 续费基础费（默认固定 3 个月）</b>：按版本与套餐档位（<b>基础版 / 进阶版 / 顶配版</b>，分别建议优化 1 / 3 / 5 个词×平台使用；生效 AI 平台可自由勾选不做硬约束）扣费，<b>已含本档 6 项默认额度</b>，额度内使用<b>不再重复扣单篇/单次费</b>；② <b>订单扩容包</b>：超出本档默认额度向上调额时一次性预扣扩容费，消耗时不重复扣；③ <b>三方信源 & 售前工具 & API 实扣</b>：三方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣（工具版消耗划拨花费）；销售售前工具与纯 API 按调用实扣（周报 API 不单独收费）。</div>
+      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。费用分为三类——① <b>新建订单 / 续费基础费（默认固定 3 个月）</b>：按版本与套餐档位（<b>基础版 / 进阶版 / 顶配版</b>，分别建议优化 1 / 3 / 5 个词×平台使用；建单时默认启用所有支持的 AI 平台）扣费，<b>已含本档 6 项默认额度</b>，额度内使用<b>不再重复扣单篇/单次费</b>；② <b>订单扩容包</b>：超出本档默认额度向上调额时一次性预扣扩容费，消耗时不重复扣；③ <b>三方信源 & 售前工具 & API 实扣</b>：三方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣（工具版消耗划拨花费）；销售售前工具与纯 API 按调用实扣（周报 API 不单独收费）。</div>
     </div>` +
     table(['消费项目','计费方式','收费标准','说明'], [
       ['<b style="white-space:nowrap">工具版<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">基础 / 进阶 / 顶配套餐</span>',`<b style="color:var(--blue)">基础 ¥${getOrderSkuFee('工具版',1)} · 进阶 ¥${getOrderSkuFee('工具版',3)}<br>顶配 ¥${getOrderSkuFee('工具版',5)}</b>`,`分别建议优化 1 / 3 / 5 个词×平台使用，内含生文 <b>${t1.articles} / ${t3.articles} / ${t5.articles} 篇</b>（及图文/视频/生词/知识库/爬虫）`],
@@ -3217,9 +3215,9 @@ function walletRulesPanel(vd, mCfg, rates) {
   <section class="panel pad" style="margin-bottom:16px">
     ${section('版本默认额度（进阶版套餐标准档 · 固定 3 个月周期）')}
     <div style="padding:10px 14px;border-radius:10px;background:#f5f9ff;border:1px solid #dbeafe;font-size:12.5px;color:#1e3a8a;margin-bottom:14px;line-height:1.6">
-      <b>三档套餐规格与默认生文额度（服务周期默认固定 3 个月不可选；生效 AI 平台可自由勾选不做硬约束，由 6 项套餐额度统一兜底）：</b><br>
+      <b>三档套餐规格与默认生文额度（服务周期默认固定 3 个月不可选；建单时默认启用所有支持的 AI 平台，1 / 3 / 5 个词×平台仅用于选档）：</b><br>
       · <b>基础版套餐</b>（建议优化 1 个词×平台使用）：服务版生文 40 篇 / 工具版 60 篇<br>
-      · <b>进阶版套餐</b>（建议优化 3 个词×平台使用）：服务版生文 80 篇 / 工具版 120 篇<br>
+      · <b>进阶版套餐</b>（建议优化 3 个词×平台使用）：服务版生文 ${skuSvc.articles} 篇 / 工具版 ${skuTool.articles} 篇<br>
       · <b>顶配版套餐</b>（建议优化 5 个词×平台使用）：服务版生文 150 篇 / 工具版 200 篇
     </div>
     <form id="verDefaultsForm">
@@ -3423,7 +3421,6 @@ function simpleSalesPage() {
       `<a href="${account}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a><br><small>${esc(p.team)}</small>`,
       tag(p.status),
       `<b>${orders.length} 笔</b><br><small>服务 ${svcCnt} · 工具 ${toolCnt}</small>`,
-      money(orders.reduce((s,o)=>s+o.amount, 0)),
       `<b>${q.keywords.used} / ${q.keywords.limit} 次</b><br><small>¥${(q.keywords.used*rates.keywordTool).toFixed(0)}</small>`,
       `<b>${q.quote.used} / ${q.quote.limit} 次</b><br><small>¥${(q.quote.used*rates.quote).toFixed(0)}</small>`,
       `<b>${q.baseline.used} / ${q.baseline.limit} 次</b><br><small>¥${(q.baseline.used*rates.baseline).toFixed(0)}</small>`,
@@ -3448,7 +3445,7 @@ function simpleSalesPage() {
         </div>
       </form>
     </section>
-    <section class="panel">${table(['销售 / 团队','状态','跟单订单','订单总额','推词','报价','基线测算','诊断报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
+    <section class="panel">${table(['销售 / 团队','状态','跟单订单','推词','报价','基线测算','诊断报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
 }
 
 document.addEventListener('click', e => {
@@ -4285,7 +4282,6 @@ function orderDetails(o) {
     ['服务周期', o.start+' 至 '+o.end + `（固定 ${o.months||3} 个月）`],
     ['开单 / 续费基础费', `¥${baseFee.toLocaleString('zh-CN')}（已扣账户余额）`],
     ...(!svc ? [['账户信源花费（代理商划拨）', `剩余 ¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（累计划拨 ¥${tw.allocated.toLocaleString('zh-CN')} / 已耗 ¥${tw.spent.toLocaleString('zh-CN')}）`]] : []),
-    ['客户成交价', o.amount ? money(o.amount) : '—'],
     ['跟单销售', o.sales],
     ['优化师', svc ? (o.owner || '待分配') : '客户自助'],
     ['订单状态', o.service],
@@ -4411,7 +4407,11 @@ function todayDateStr() {
 function calcEndDate(startStr, months) {
   const d = new Date(startStr + 'T00:00:00');
   if (Number.isNaN(d.getTime())) return '2027-02-14';
+  const startDay = d.getDate();
+  d.setDate(1);
   d.setMonth(d.getMonth() + Number(months || 3));
+  const endOfMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(startDay, endOfMonth));
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
 }
@@ -4531,7 +4531,7 @@ function updateNewOrderFeeUI() {
     btnEl.textContent = preview.enough ? `确认新建订单并扣费 ¥${preview.fee.toLocaleString('zh-CN')}` : '余额不足，请通过 CRM 充值入账';
   }
 }
-function newOrder(customer='', initWordTier = 3) {
+function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
   if (!people('销售').some(p=>p.status==='在职')) {
     toast('请先在销售管理里新增在职销售');
     location.hash='sales';
@@ -4539,10 +4539,11 @@ function newOrder(customer='', initWordTier = 3) {
   }
   const existing = data.orders.find(o=>o.customer===customer);
   const companyNames = [...new Set(data.orders.map(o=>o.customer))];
-  const customerInput = field('客户企业','customer',existing?.customer||'','text',
+  const customerInput = field('客户企业','customer',existing?.customer || customer,'text',
     existing?'required readonly':'required maxlength="40" list="customer-options"')+
     `<datalist id="customer-options">${options(companyNames)}</datalist>`;
   const wTier = WORD_TIERS.includes(Number(initWordTier)) ? Number(initWordTier) : 3;
+  const activeSellers = people('销售').filter(p=>p.status==='在职').map(p=>p.name);
   const activeOwners = people('优化师').filter(p=>p.status==='在职').map(p=>p.name);
   const initPreview = renderOrderFeePreview('服务版', wTier, 0);
   const startToday = todayDateStr();
@@ -4554,14 +4555,13 @@ function newOrder(customer='', initWordTier = 3) {
     select('订单版本','package',['服务版','工具版'],'服务版') +
     `<label>服务周期（默认固定，不可选）<input class="locked-field-input" value="3 个月（默认 1 季）" readonly disabled><input type="hidden" name="months" value="3"></label>` +
     `<div class="word-tier-wrap">
-      <span>选择套餐档位 * <small class="muted" style="font-weight:500">（固定 3 个月周期；各档默认自带对应生文与 6 项额度，建单时自动下发）</small></span>
+      <span>选择套餐档位 * <small class="muted" style="font-weight:500">（固定 3 个月；自动下发该档 6 项额度，含生文）</small></span>
       <div class="word-tier-grid" id="newOrderWordTierGrid">${renderWordTierCards('服务版', wTier)}</div>
     </div>` +
-    select('跟单销售','sales',people('销售').filter(p=>p.status==='在职').map(p=>p.name),existing?.sales) +
+    select('跟单销售','sales',activeSellers,activeSellers.includes(preferredSeller) ? preferredSeller : existing?.sales) +
     `<label id="addOrderOwnerLabel">优化师<select name="owner" id="addOrderOwner"><option value="">暂不分配（待派单）</option>${activeOwners.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>` +
     `<label>服务开始（默认当天，不可修改）<input class="locked-field-input" value="${esc(startToday)}" readonly disabled><input type="hidden" name="start" value="${esc(startToday)}"></label>` +
     `<label>服务结束（自动 +3 个月，不可修改）<input class="locked-field-input" value="${esc(endAuto)}" readonly disabled><input type="hidden" name="end" value="${esc(endAuto)}"></label>` +
-    field('客户成交价（元，选填记录）','amount','19800','number','min="0" step="1"') +
     `<div id="newOrderToolAllocBox" class="tool-alloc-box" hidden>
       <div class="tool-alloc-head">
         <b>划拨信源发稿花费至该工具版账户（可选）</b>
@@ -4576,7 +4576,7 @@ function newOrder(customer='', initWordTier = 3) {
     `<div class="wide" style="padding:10px 12px;border-radius:10px;background:#fafcff;border:1px solid var(--line)">
       <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12.5px;line-height:1.5">
         <input type="checkbox" name="allow_api" value="1" style="margin-top:3px;min-height:auto;accent-color:var(--blue)">
-        <span><b>允许本单通过开放 API 接入</b>（默认关闭）<br><small class="muted">仅对需要 API 接入的客户开启；未勾选时，研发若误传本单 <code>order_id</code> 调用接口将被 <b>403 自动拦截</b>，避免普通 SaaS 客户被误刷 API 账单。</small></span>
+        <span><b>允许本单通过开放 API 接入</b>（默认关闭）<br><small class="muted">开启后，外部系统可通过本单编号调用 API，按本单额度和信源规则结算。关闭时外部调用返回 403，客户仍可在 SaaS 页面使用套餐。</small></span>
       </label>
     </div>` +
     `<div id="addOrderFeePreview" class="order-fee-preview ${initPreview.enough?'':'insufficient'}">${initPreview.html}</div>` +
@@ -4682,7 +4682,7 @@ const updates = {
     const startDate = todayDateStr();
     const endDate = calcEndDate(startDate, months);
     if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package)) return '请检查客户、行业、跟单销售与订单版本';
-    const plats = [...DEFAULT_ORDER_PLATFORMS];
+    const plats = [...ALL_AI_PLATFORMS];
     const wordTier = WORD_TIERS.includes(Number(values.word_tier)) ? Number(values.word_tier) : 3;
     const isTool = values.package === '工具版';
     const baseFee = getOrderSkuFee(values.package, wordTier);
@@ -4707,7 +4707,7 @@ const updates = {
     const newObj = {
       id, customer:values.customer, industry:values.industry, package:values.package,
       months, wordTier, baseFee,
-      amount:Number(values.amount || 0), sales:values.sales,
+      amount:0, sales:values.sales,
       owner:assignedOwner, service:isTool ? '使用中' : (assignedOwner ? '待启动' : '待派单'),
       rank:ranks[0], start:startDate, end:endDate,
       published:0, renewal:'待联系', note:values.note || '',
@@ -5484,7 +5484,9 @@ addEventListener('hashchange',render);
 
 render();
 if (portalParams.get('open') === 'rates') openRateRulesModal();
-if (portalParams.get('open') === 'neworder') newOrder('', Number(portalParams.get('tier') || 3));
+if (portalParams.get('open') === 'neworder') {
+  newOrder(portalParams.get('customer') || '', Number(portalParams.get('tier') || 3), portalParams.get('seller') || '');
+}
 if (portalParams.get('open') === 'quota' && data.orders[0]) {
   const o0 = data.orders[0];
   openOrderQuotaModal(o0, { lim_kb: 10, lim_kwexpand: 30, lim_articles: 100, lim_imagetext: 25, lim_video: 7, lim_crawl: 200, lim_source: 8000 });

@@ -2216,7 +2216,7 @@ function overview() {
   const dropped = data.orders.filter(o=>o.rank==='掉榜');
   const stats = [
     metric('客户企业', new Set(data.orders.map(o=>o.customer)).size,'按企业去重'),
-    metric('累计订单金额',money(data.orders.reduce((sum,o)=>sum+o.amount,0)),`${data.orders.length} 笔示例订单`),
+    metric('累计订单数',data.orders.length,'含服务版和工具版'),
     metric('待派单',unassigned.length,'等待分配优化师'),
     metric('在手交付',data.orders.filter(active).length,'待启动及优化中')
   ];
@@ -2237,7 +2237,7 @@ function overview() {
     </div><section class="panel"><div class="pad"><h2>近期订单</h2></div>${orderTable(data.orders.slice(0,4))}</section>`;
 }
 function orderTable(orders,grouped=false) {
-  return table([grouped?'订单编号':'客户 / 订单编号','订单版本','状态','跟单销售','优化师','服务周期','榜单','订单金额','操作'],
+  return table([grouped?'订单编号':'客户 / 订单编号','订单版本','状态','跟单销售','优化师','服务周期','榜单','操作'],
     orders.map(o=>{
       const svc = orderVersion(o.package)==='服务版';
       const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">客户自助</span>';
@@ -2249,7 +2249,6 @@ function orderTable(orders,grouped=false) {
         ownerCell,
         `<small style="white-space:nowrap">${esc(o.start)}<br>至 ${esc(o.end)}</small>`,
         tag(o.rank),
-        money(o.amount),
         btn('order','查看详情',o.id)+'　'+preview(o,true)
       ];
     }));
@@ -2306,12 +2305,12 @@ function staff(role) {
     const orders = data.orders.filter(o=>(sales?o.sales:o.owner)===p.name);
     const account = accountLink(sales ? 'sales' : 'optimizers',p.name);
     return [`<a href="${account}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a>`,esc(p.team),tag(p.status),orders.length,
-      sales?money(orders.reduce((sum,o)=>sum+o.amount,0)):orders.filter(active).length,
+      ...(!sales ? [orders.filter(active).length] : []),
       `<a href="${account}" target="_blank" rel="noopener">进入账号 →</a>　`+btn('edit-person','编辑',p.name)];
   });
-  return heading(sales?'销售管理':'优化师管理',sales?'查看销售归属、订单金额和跟进情况。':'维护优化师名单，查看在手订单和任务负载。',
+  return heading(sales?'销售管理':'优化师管理',sales?'查看销售归属和订单跟进情况。':'维护优化师名单，查看在手订单和任务负载。',
     btn(sales?'add-sales':'add-optimizer','＋ 新增'+role,'',true))+
-    `<section class="panel">${table([role,sales?'团队':'擅长领域','成员状态','关联订单',sales?'累计订单金额':'在手订单','操作'],rows)}${foot(rows.length)}</section>`;
+    `<section class="panel">${table([role,sales?'团队':'擅长领域','成员状态','关联订单',...(!sales ? ['在手订单'] : []),'操作'],rows)}${foot(rows.length)}</section>`;
 }
 function accountLink(page,name) {
   const person = data.people.find(p=>p.name===name);
@@ -2447,9 +2446,9 @@ function orderDetails(o) {
     : orderTool('order-apply-pwd','申请密码',o.id,'申请客户初始密码，仅展示一次');
   modal(o.customer+' · '+o.id,details([
     ['订单版本', orderVersion(o.package)],
+    ['套餐档位', ({1:'基础版',3:'进阶版',5:'顶配版'})[o.wordTier] || '进阶版'],
     ['生效平台', (Array.isArray(o.platforms) && o.platforms.length ? o.platforms : ['Deepseek','豆包','元宝']).join('、')],
     ['服务周期', o.start+' 至 '+o.end],
-    ['订单金额', money(o.amount)],
     ['跟单销售', o.sales],
     ['优化师', svc ? (o.owner || '待分配') : '客户自助'],
     ['订单状态', o.service],
@@ -2469,22 +2468,10 @@ function form(id,body,record='') {
   return `<form id="${id}" data-id="${esc(record)}"><div class="form-grid">${body}</div><button class="primary">保存</button></form>`;
 }
 function newOrder(customer='') {
-  if (!people('销售').some(p=>p.status==='在职')) {
-    toast('请先在销售管理里新增在职销售');
-    location.hash='sales';
-    return;
-  }
-  const existing = data.orders.find(o=>o.customer===customer);
-  const companyNames = [...new Set(data.orders.map(o=>o.customer))];
-  const customerInput = field('客户企业','customer',existing?.customer||'','text',
-    existing?'required readonly':'required maxlength="40" list="customer-options"')+
-    `<datalist id="customer-options">${options(companyNames)}</datalist>`;
-  modal(existing ? '新建订单 · '+existing.customer : '新建订单',form('addOrder',customerInput+
-    field('行业','industry',existing?.industry||'','text',existing?'required readonly':'required maxlength="24"')+
-    select('订单版本','package',orderVersions)+field('订单金额（元）','amount','','number','required min="0" step="1"')+
-    select('归属销售','sales',people('销售').filter(p=>p.status==='在职').map(p=>p.name),existing?.sales)+
-    field('服务开始','start',demoDay,'date')+field('服务结束','end','2027-02-14','date')+
-    '<label class="wide">订单备注<textarea name="note" maxlength="300"></textarea></label>'));
+  const params = new URLSearchParams({ tenant: tenantId, brand: data.brand, color: data.color, open: 'neworder' });
+  if (customer) params.set('customer', customer);
+  if (portalRole === '销售' && portalAccount) params.set('seller', portalAccount);
+  window.open('./partner.html?' + params.toString() + '#customers', '_blank', 'noopener');
 }
 function editOrder(o) {
   const owners = people('优化师').filter(p=>p.status==='在职'||p.name===o.owner).map(p=>p.name);
@@ -2518,10 +2505,6 @@ document.addEventListener('input',event=>{
     customerFilters.search=event.target.value;
     filterCustomers();
   }
-  if (event.target.matches('#addOrder [name="customer"]')) {
-    const existing = data.orders.find(o=>o.customer===event.target.value.trim());
-    if (existing) $('#addOrder [name="industry"]').value=existing.industry;
-  }
 });
 document.addEventListener('change',event=>{
   if (event.target.matches('#service,#seller,#version')) {
@@ -2531,14 +2514,6 @@ document.addEventListener('change',event=>{
   if (event.target.id==='opRank') filterOperations();
 });
 const updates = {
-  addOrder(values) {
-    values.customer=values.customer.trim();
-    const existing = data.orders.find(o=>o.customer===values.customer);
-    values.industry=existing?.industry||values.industry.trim();
-    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package) || values.end<values.start) return '请检查客户、行业、销售、版本和服务周期';
-    const id='GEO-'+String(Math.max(261107,...data.orders.map(o=>Number(o.id.slice(4))))+1);
-    data.orders.unshift({...values,id,amount:Number(values.amount),owner:'',service:'待派单',rank:ranks[0],published:0,renewal:'待联系'});
-  },
   editOrder(values,id) {
     values.owner=values.owner==='未分配'?'':values.owner;
     delete values.rank;
@@ -2576,12 +2551,7 @@ document.addEventListener('submit',event=>{
     stored = save(portalCacheKey,changes);
   } else stored = save(storageKey,data);
   if ($('#dialog').open) $('#dialog').close();
-  if (form.id==='addOrder') {
-    Object.assign(customerFilters,customerFilterDefaults);
-    expandedCustomers.add(data.orders[0].customer);
-  }
-  if (form.id==='addOrder' && location.hash!=='#customers') location.hash='customers';
-  else render();
+  render();
   toast(stored?'已保存在当前浏览器':'已更新本次预览');
 });
 if (portalRole) $('.brand').removeAttribute('href');
@@ -2598,7 +2568,7 @@ document.addEventListener('click',event=>{
 // ============================================================================
 // 代理商预存余额与两段式扣费逻辑（CRM 统一充值入账 + 建单基础费 + 额外服务实扣）
 //   - 代理商预存资金由商务通过 CRM 下单充值入账（不支持扫码充值）
-//   - 生文/售前工具/爬虫/信源按实际消耗直接扣代理商余额
+//   - 销售侧售前工具按实际调用直接扣代理商余额
 //   - 余额不足直接提示「余额不足，请联系商务通过 CRM 充值入账」
 // ============================================================================
 const ACC_KEYS = {
@@ -3273,7 +3243,7 @@ const filtersForSales={
 let salesOrderQuery={};
 const openSalesCustomers=new Set(data.orders.slice(0,2).map(o=>o.customer));
 function followOrdersPage() {
-  return heading('销售跟进订单','')+
+  return heading('销售跟进订单','',btn('add-order','＋ 新建订单','',true))+
     `<form id="sales-order-query"><div class="sales-order-filters">${Object.entries(filtersForSales).map(([key,[label,read]])=>
       `<select name="${key}" aria-label="${label}">${optionList([...new Set(data.orders.map(read))],salesOrderQuery[key],'全部'+label)}</select>`).join('')}</div>
       <div class="sales-order-search"><input name="term" type="search" value="${esc(salesOrderQuery.term)}" placeholder="搜索公司名称、订单 ID 或订单备注" aria-label="搜索订单">
@@ -3380,10 +3350,12 @@ $('#dialog')?.addEventListener('close', () => {
 });
 
 function followTable(list) {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return table(['订单 ID / 版本','跟单销售','优化师','状态','订单备注','续费','榜单','有效期','操作'],list.map(o=>{
     const config=orderSettings[o.id]||{};
     const svc = orderVersion(o.package)==='服务版';
-    const remaining=Math.round((Date.parse(o.end)-Date.parse(demoDay))/86400000);
+    const remaining=Math.round((Date.parse(o.end)-today)/86400000);
     const ownerCell = svc ? (o.owner ? `<b>${esc(o.owner)}</b>` : badge('待分配优化师','amber')) : '<span class="muted">客户自助</span>';
     const pwdSt = getCustPwdState(o);
     const pwdBtn = pwdSt.applied
