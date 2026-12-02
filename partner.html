@@ -1985,7 +1985,7 @@ function orderTable(orders,grouped=false) {
       }
       return [
         grouped ? `<b style="white-space:nowrap">${esc(o.id)}</b>${platHtml}` : `<b>${esc(o.customer)}</b><br><small style="white-space:nowrap">${esc(o.id)}</small>${platHtml}`,
-        badge(orderVersion(o.package), svc?'blue':'green'),
+        `${badge(orderVersion(o.package), svc?'blue':'green')}${isOrderApiAllowed(o) ? ' ' + badge('API','amber') : ''}`,
         tag(o.service),
         `<b>${esc(o.sales)}</b>`,
         ownerCell,
@@ -2444,6 +2444,28 @@ const PKG_QUOTA_META = [
   { key: 'crawl',       skuKey: 'crawlLimit',  field: 'lim_crawl',     rateKey: 'crawl',       label: '爬虫监测',       unit: '次', step: 10, max: 50000 }
 ];
 
+const DEFAULT_ORDER_API_ALLOW = {
+  'GEO-261107': true,
+  'GEO-261104': true,
+  'GEO-261098': true,
+  'GEO-261075': true,
+  'GEO-261092': true,
+  'GEO-261091': true
+};
+function isOrderApiAllowed(o) {
+  if (!o) return false;
+  if (typeof o.allowApi === 'boolean') return o.allowApi;
+  return Boolean(DEFAULT_ORDER_API_ALLOW[o.id]);
+}
+const API_KEY_TO_QUOTA = {
+  kb_marketing: { key: 'kbMarketing', label: '企业营销知识库', unit: '次' },
+  kw_expand:    { key: 'kwExpand',    label: '生词',           unit: '次' },
+  content_gen:  { key: 'articles',    label: '生文',           unit: '篇' },
+  image_text:   { key: 'imageText',   label: '图文',           unit: '篇' },
+  video_gen:    { key: 'videoGen',    label: '生视频',         unit: '条' },
+  crawler:      { key: 'crawl',       label: '爬虫监测',       unit: '次' }
+};
+
 const defaultOrderAccounting = {
   'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  imageText:{used:8,limit:20},  videoGen:{used:2,limit:5}, crawl:{used:64, limit:150}, sourceSpend:3680, sourceLimit:5000, expandFeeTotal:0 },
   'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  imageText:{used:0,limit:20},  videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150}, sourceSpend:0,    sourceLimit:5000, expandFeeTotal:0 },
@@ -2557,12 +2579,13 @@ function quotasPage() {
 
 let pendingQuotaCharge = null;
 
-function readQuotaFormMap(f, fallbackQ) {
+function readQuotaFormMap(f, fallbackQ, fallbackAllowApi = false) {
   const map = {};
   PKG_QUOTA_META.forEach(m => {
     map[m.key] = Math.max(0, Number(f.elements[m.field]?.value ?? fallbackQ[m.key].limit ?? 0));
   });
   map.sourceLimit = Math.max(0, Number(f.elements.lim_source?.value ?? fallbackQ.sourceLimit ?? 0));
+  map.allowApi = f.elements.allow_api ? Boolean(f.elements.allow_api.checked) : Boolean(fallbackAllowApi);
   return map;
 }
 
@@ -2612,7 +2635,7 @@ function updateOrderQuotaPreview() {
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
   const q = ensureOrderQuota(o);
-  const nextMap = readQuotaFormMap(f, q);
+  const nextMap = readQuotaFormMap(f, q, isOrderApiAllowed(o));
   const pv = renderQuotaExpandPreviewHtml(o, nextMap);
   const box = $('#quotaExpandPreview');
   if (box) box.innerHTML = pv.html;
@@ -2636,6 +2659,7 @@ function openOrderQuotaModal(o, draft = null) {
     curMap[m.key] = draft && draft[m.field] !== undefined ? Number(draft[m.field]) : Number(q[m.key].limit || 0);
   });
   curMap.sourceLimit = draft && draft.lim_source !== undefined ? Number(draft.lim_source) : Number(q.sourceLimit ?? sku.sourceLimit);
+  curMap.allowApi = draft && draft.allow_api !== undefined ? Boolean(draft.allow_api) : isOrderApiAllowed(o);
   const pv = renderQuotaExpandPreviewHtml(o, curMap);
   const minSrc = Math.ceil(Number(q.sourceSpend || 0));
   modal('调整订单额度与风控阈值 · ' + o.customer,
@@ -2658,7 +2682,7 @@ function openOrderQuotaModal(o, draft = null) {
           </label>`;
         }).join('')}
       </div>
-      <div style="padding:12px 14px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin-bottom:14px">
+      <div style="padding:12px 14px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin-bottom:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
           <b style="font-size:12.5px;color:#1e3a8a">② 三方信源防超支风控阈值（独立结算 · 调高不扣费）</b>
           ${badge('发稿按媒体标价实扣', 'blue')}
@@ -2672,6 +2696,12 @@ function openOrderQuotaModal(o, draft = null) {
             已实耗 <b style="color:var(--ink)">¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b>（默认风控参考 ¥${sku.sourceLimit.toLocaleString('zh-CN')}）。此项<b>不参与扩容包扣费</b>，仅防止单笔订单三方媒体发稿超支；${isTool ? '工具版客户实际发稿直接消耗代理商划拨的信源花费。' : '服务版实际发稿时按所选媒体标价从代理商 CRM 余额实扣。'}
           </div>
         </div>
+      </div>
+      <div style="padding:11px 14px;border-radius:12px;background:#fafcff;border:1px solid var(--line);margin-bottom:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:12.5px;line-height:1.5">
+          <input type="checkbox" name="allow_api" ${curMap.allowApi ? 'checked' : ''} style="margin-top:3px;min-height:auto;accent-color:var(--blue)">
+          <span><b>③ 允许本单通过开放 API 接入</b><br><small class="muted">关闭时，研发若误传本单 <code>order_id</code> 调用接口将被 <b>403 自动拦截</b>，防止非 API 客户刷出接口账单；开启后将实时校验并扣减本单 6 项套餐额度与信源风控阈值。</small></span>
+        </label>
       </div>
       <div id="quotaExpandPreview" style="margin-bottom:14px">${pv.html}</div>
       <div class="actions" style="justify-content:space-between">
@@ -3210,7 +3240,7 @@ function walletOrdersTable(list, vd, rates) {
         : `<b>¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b> <small class="muted">/ ¥${sLim ? sLim.toLocaleString('zh-CN') : '不限'}</small><br><small class="muted">按媒体标价实扣</small>`;
       return [
         `<b>${esc(o.customer)}</b><br><small style="white-space:nowrap">${esc(o.id)} · ${esc(o.sales)}</small>`,
-        badge(ver, isTool?'green':'blue'),
+        `${badge(ver, isTool?'green':'blue')}${isOrderApiAllowed(o) ? '<br>' + badge('API 已开','amber') : ''}`,
         ownerAssignControl(o),
         `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${o.months||3}个月</small>`,
         `<b>生文 ${q.articles.used}/${q.articles.limit} · 爬虫 ${q.crawl.used}/${q.crawl.limit}</b><br><small class="muted">图文 ${q.imageText.used}/${q.imageText.limit} · 视频 ${q.videoGen.used}/${q.videoGen.limit} · 生词 ${q.kwExpand.used}/${q.kwExpand.limit} · 知识库 ${q.kbMarketing.used}/${q.kbMarketing.limit}</small>`,
@@ -3742,8 +3772,8 @@ function renderApiOrderSummaryTable(logs) {
     if (!cur) {
       cur = {
         orderId: oid,
-        customer: l.customer || (oid === 'PRE-SALES' ? '售前商机调用' : oid),
-        version: l.version || (oid === 'PRE-SALES' ? '售前公共' : '服务版'),
+        customer: l.customer || (oid === 'PRE-SALES' ? '售前商机调用' : (oid === 'PURE-API' ? '纯 API 独立调用' : oid)),
+        version: l.version || (oid === 'PRE-SALES' ? '售前公共' : (oid === 'PURE-API' ? '纯 API 版' : '服务版')),
         calls: 0,
         callFee: 0,
         srcFee: 0,
@@ -3768,8 +3798,8 @@ function renderApiOrderSummaryTable(logs) {
     rows.map(r => {
       const vTone = r.version === '工具版' ? 'green' : (r.version === '服务版' ? 'blue' : 'amber');
       return [
-        r.orderId === 'PRE-SALES'
-          ? `<b>无绑定订单</b><br><small class="muted">${esc(r.customer)}</small>`
+        (r.orderId === 'PRE-SALES' || r.orderId === 'PURE-API')
+          ? `<b>无绑定 SaaS 订单</b><br><small class="muted">${esc(r.customer)}</small>`
           : `<b>${esc(r.orderId)}</b><br><small>${esc(r.customer)}</small>`,
         badge(r.version, vTone),
         `<b>${r.calls} 次</b>`,
@@ -3804,6 +3834,7 @@ function renderApiExportTab(cfg) {
       sales: o.sales,
       period: `${o.start} 至 ${o.end}`
     })),
+    ...(byOrder.has('PURE-API') ? [{ orderId: 'PURE-API', customer: '纯 API 独立调用', version: '纯 API 版', sales: '技术对接', period: '按量计费' }] : []),
     ...(byOrder.has('PRE-SALES') ? [{ orderId: 'PRE-SALES', customer: '售前商机调用', version: '售前公共', sales: '全部销售', period: '售前阶段' }] : [])
   ].map(item => {
     const list = byOrder.get(item.orderId) || [];
@@ -3834,7 +3865,7 @@ function renderApiExportTab(cfg) {
         )}
       </div>
       <div class="filters" style="padding-top:0">
-        <select id="apiExpVer" aria-label="筛选订单版本">${options(['全部版本','服务版','工具版','售前公共'], apiExportFilter.version)}</select>
+        <select id="apiExpVer" aria-label="筛选订单版本">${options(['全部版本','服务版','工具版','纯 API 版','售前公共'], apiExportFilter.version)}</select>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)">
           <span>计费时段</span>
           <input type="date" id="apiExpStart" value="${esc(apiExportFilter.startDate)}" aria-label="开始日期">
@@ -3898,14 +3929,14 @@ function renderApiLogsTable(logs) {
       const vTone = l.version === '工具版' ? 'green' : (l.version === '服务版' ? 'blue' : 'amber');
       return [
         `<small style="font-family:ui-monospace,monospace">${esc(l.id)}</small><br>${badge(String(l.status || 200) + ' OK', 'green')}`,
-        oid === 'PRE-SALES'
-          ? `<b>无订单</b> ${badge('售前公共', 'amber')}<br><small class="muted">${esc(l.customer || '售前商机调用')}</small>`
+        (oid === 'PRE-SALES' || oid === 'PURE-API')
+          ? `<b>无订单</b> ${badge(l.version || (oid === 'PURE-API' ? '纯 API 版' : '售前公共'), 'amber')}<br><small class="muted">${esc(l.customer || (oid === 'PURE-API' ? '纯 API 独立调用' : '售前商机调用'))}</small>`
           : `<b>${esc(oid)}</b> ${badge(l.version || '服务版', vTone)}<br><small>${esc(l.customer || '—')}</small>`,
         `<b>${esc(l.mod)}</b><br><small class="api-path-code">${esc(l.path)}</small>`,
         `<small style="white-space:nowrap">请求 ${esc(l.callTime || l.time || '—')}<br><span class="muted">扣费 ${esc(l.billTime || l.callTime || l.time || '—')}</span></small>`,
         `${badge(l.billingMode || '按调用次数', l.billingMode === '按媒体标价' ? 'amber' : (Number(l.cost) === 0 ? 'green' : 'blue'))}<br><small class="muted">${esc(l.qty || '1 次')} · ${l.ms} ms</small>`,
         Number(l.cost) === 0
-          ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted">随爬虫计费</small>`
+          ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted">${esc(l.quotaNote || (l.billingMode === '套餐额度抵扣' ? '扣本单套餐' : '随爬虫计费'))}</small>`
           : `<b style="color:var(--red);white-space:nowrap">-¥${Number(l.cost).toFixed(2)}</b>`,
         `<span style="white-space:nowrap">¥${Number(l.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`
       ];
@@ -3916,25 +3947,65 @@ function renderApiLogsTable(logs) {
 function apiPage() {
   const cfg = getApiCfg(tenantId);
   const catalog = getCoreApiCatalog(tenantId);
-  if (!apiTestOrderId || (apiTestOrderId !== 'PRE-SALES' && !data.orders.some(o => o.id === apiTestOrderId))) {
-    apiTestOrderId = data.orders[0]?.id || 'PRE-SALES';
+  if (!apiTestOrderId && portalParams.get('testOrder')) {
+    apiTestOrderId = portalParams.get('testOrder');
+  }
+  if (!apiTestOrderId || (!['PRE-SALES', 'PURE-API'].includes(apiTestOrderId) && !data.orders.some(o => o.id === apiTestOrderId))) {
+    apiTestOrderId = data.orders[0]?.id || 'PURE-API';
   }
   const totalCalls = catalog.reduce((s, item) => s + Number(cfg.usage[item.key] || 0), 0);
   const callApiFee = catalog.filter(i => !i.isSource).reduce((s, i) => s + Number(cfg.usage[i.key] || 0) * i.unit, 0);
   const srcApiFee = Number(cfg.sourceSpend || 0);
-  const distinctOrders = new Set((cfg.logs || []).map(l => l.orderId).filter(id => id && id !== 'PRE-SALES')).size;
+  const distinctOrders = new Set((cfg.logs || []).map(l => l.orderId).filter(id => id && !['PRE-SALES', 'PURE-API'].includes(id))).size;
   const orderOptionsHtml = data.orders.map(o =>
-    `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))}）</option>`
-  ).join('') + `<option value="PRE-SALES" ${apiTestOrderId === 'PRE-SALES' ? 'selected' : ''}>无绑定订单（售前公共调用）</option>`;
+    `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))} · ${isOrderApiAllowed(o) ? '✓ 已开 API' : '✕ 未开 API'}）</option>`
+  ).join('') +
+    `<option value="PURE-API" ${apiTestOrderId === 'PURE-API' ? 'selected' : ''}>纯 API 项目调用（无 SaaS 订单 · 按次实扣）</option>` +
+    `<option value="PRE-SALES" ${apiTestOrderId === 'PRE-SALES' ? 'selected' : ''}>售前商机调用（无绑定订单 · 按次实扣）</option>`;
   const filterOrderOpts = `<option value="all" ${apiLogFilter.orderId === 'all' ? 'selected' : ''}>全部归属订单</option>` +
     data.orders.map(o => `<option value="${esc(o.id)}" ${apiLogFilter.orderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}</option>`).join('') +
-    `<option value="PRE-SALES" ${apiLogFilter.orderId === 'PRE-SALES' ? 'selected' : ''}>无订单（售前公共调用）</option>`;
+    `<option value="PURE-API" ${apiLogFilter.orderId === 'PURE-API' ? 'selected' : ''}>无订单（纯 API 独立调用）</option>` +
+    `<option value="PRE-SALES" ${apiLogFilter.orderId === 'PRE-SALES' ? 'selected' : ''}>无订单（售前商机调用）</option>`;
 
   let tabPanelHtml = '';
   if (apiTab === 'catalog') {
     const visibleCatalog = apiCatalogGroup === '全部能力'
       ? catalog
       : catalog.filter(i => i.group === apiCatalogGroup);
+    const selOrd = !['PRE-SALES', 'PURE-API'].includes(apiTestOrderId) ? data.orders.find(o => o.id === apiTestOrderId) : null;
+    let orderGuardStrip = '';
+    if (selOrd) {
+      const sq = ensureOrderQuota(selOrd);
+      const allowed = isOrderApiAllowed(selOrd);
+      const chips = PKG_QUOTA_META.map(m => {
+        const cur = sq[m.key];
+        const full = cur.used >= cur.limit;
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:${full ? '#fff1f2' : '#fff'};border:1px solid ${full ? '#fecdd3' : '#dbeafe'};color:${full ? '#be123c' : '#1e3a8a'}">${esc(m.label === '企业营销知识库' ? '知识库' : m.label)} <b>${cur.used}/${cur.limit}</b></span>`;
+      }).join('');
+      const srcStr = `三方信源 ¥${Number(sq.sourceSpend || 0).toLocaleString('zh-CN')} / 阈值 ¥${Number(sq.sourceLimit || 0).toLocaleString('zh-CN')}`;
+      orderGuardStrip = allowed
+        ? `<div style="margin:0 20px 14px;padding:11px 14px;border-radius:11px;background:#f5f9ff;border:1px solid #cfe0fc;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${badge('✓ 本单已开 API 接入', 'green')}
+              <span style="font-size:12.5px;color:#1e3a8a;font-weight:650">调用 6 项交付接口将实时校验并扣减本单套餐额度（额度内 ¥0，超限 429 拦截）：</span>
+              ${chips}
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:#fff;border:1px solid #fed7aa;color:#9a3412">${srcStr}</span>
+            </div>
+            <button type="button" class="link-button" data-quota-edit="${esc(selOrd.id)}" style="font-weight:700;white-space:nowrap">调额度 / API 开关 →</button>
+          </div>`
+        : `<div style="margin:0 20px 14px;padding:11px 14px;border-radius:11px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="font-size:12.5px;line-height:1.5">
+              ${badge('✕ 本单未开 API 接入（403 拦截）', 'red')}
+              <b style="margin-left:6px">订单 ${esc(selOrd.id)}（${esc(selOrd.customer)}）为纯 SaaS 订单</b>：研发若误传此 <code>order_id</code> 调用接口将被 <b>403 自动拦截</b>，防止误刷账单。
+            </div>
+            <button type="button" class="link-button" data-quota-edit="${esc(selOrd.id)}" style="font-weight:700;white-space:nowrap">开启本单 API 接入 →</button>
+          </div>`;
+    } else {
+      orderGuardStrip = `<div style="margin:0 20px 14px;padding:10px 14px;border-radius:11px;background:#f8fafd;border:1px solid var(--line);font-size:12.5px;color:var(--ink-soft)">
+        ${badge(apiTestOrderId === 'PURE-API' ? '纯 API 项目模式' : '售前公共调用', 'amber')}
+        <span style="margin-left:6px">未绑定 SaaS 套餐订单：10 项按次 API 实时扣除代理商 CRM 余额，发文（信源）API 按媒体标价实扣，周报 API 不单独收费（随爬虫计费）。</span>
+      </div>`;
+    }
     tabPanelHtml = `
       <section class="panel">
         <div class="pad">
@@ -3951,6 +4022,7 @@ function apiPage() {
             </div>`
           )}
         </div>
+        ${orderGuardStrip}
         ${table(
           ['核心能力模块 / 接口路径', '计费方式', '收费标准', '本月调用', '本月小计', '操作'],
           visibleCatalog.map(item => {
@@ -4134,6 +4206,7 @@ function orderDetails(o) {
   const tw = !svc ? getToolWallet(o.id, o) : null;
   const rowsDetail = [
     ['订单版本', orderVersion(o.package)],
+    ['开放 API 接入', isOrderApiAllowed(o) ? '已开启（调用校验本单套餐额度与信源风控）' : '未开启（仅限 SaaS 使用，外部 API 调用 403 拦截）'],
     ['生效平台', getOrderPlatforms(o).join('、')],
     ['服务周期', o.start+' 至 '+o.end + `（${o.months||3}个月）`],
     ['开单 / 续费基础费', `¥${baseFee.toLocaleString('zh-CN')}（已扣账户余额）`],
@@ -4173,6 +4246,7 @@ function showOrderDeliveryModal(o, paidFee) {
       <div class="cred-row"><span>客户企业</span><b>${esc(o.customer)}</b></div>
       <div class="cred-row"><span>版本与周期</span><b>${esc(ver)} · ${esc(o.start)} 至 ${esc(o.end)}</b></div>
       <div class="cred-row"><span>生效平台</span><b>${esc(getOrderPlatforms(o).join('、'))}</b></div>
+      <div class="cred-row"><span>开放 API 接入</span><b>${isOrderApiAllowed(o) ? '已开启（绑定本单额度与风控）' : '未开启（防误刷 · 403 拦截）'}</b></div>
       ${isTool ? `<div class="cred-row"><span>账户信源发稿花费</span><b style="color:#047857">¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（发三方信源时直接抵扣）</b></div>` : ''}
       <div class="cred-row"><span>客户登录账号</span><code>${esc(pwdSt.account)}</code></div>
       <div class="cred-row"><span>初始登录密码</span><span style="color:#b45309;font-weight:650">待销售申请（仅展示一次，不保存明文）</span></div>
@@ -4366,6 +4440,12 @@ function newOrder(customer='') {
       </label>
       <small style="color:var(--muted);line-height:1.5">独立结算：此项仅作防超支风控上限（<b>建单与调高均不扣费 ¥0</b>），实际发三方信源按所选媒体标价实扣（工具版消耗划拨花费）。</small>
     </div>` +
+    `<div class="wide" style="padding:10px 12px;border-radius:10px;background:#fafcff;border:1px solid var(--line)">
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12.5px;line-height:1.5">
+        <input type="checkbox" name="allow_api" value="1" style="margin-top:3px;min-height:auto;accent-color:var(--blue)">
+        <span><b>允许本单通过开放 API 接入</b>（默认关闭）<br><small class="muted">仅对需要 API 接入的客户开启；未勾选时，研发若误传本单 <code>order_id</code> 调用接口将被 <b>403 自动拦截</b>，避免普通 SaaS 客户被误刷 API 账单。</small></span>
+      </label>
+    </div>` +
     `<div id="addOrderFeePreview" class="order-fee-preview ${initPreview.enough?'':'insufficient'}">${initPreview.html}</div>` +
     '<label class="wide">备注<textarea name="note" maxlength="300"></textarea></label>' +
     `</div><button type="submit" class="primary" ${initPreview.enough?'':'disabled'}>${initPreview.enough ? '确认新建订单并扣费 ¥'+initPreview.fee.toLocaleString('zh-CN') : '余额不足，请通过 CRM 充值入账'}</button></form>`,
@@ -4393,7 +4473,8 @@ function editOrder(o) {
       select('订单状态','service',statusList, statusList.includes(o.service) ? o.service : statusList[0]) +
       `<label>榜单状态（由后台爬虫自动同步）<input value="${esc(o.rank)}" readonly disabled></label>` +
       field('累计发布（篇）','published',o.published,'number','required min="0" step="1"') +
-      renderPlatformCheckField(getOrderPlatforms(o)),
+      renderPlatformCheckField(getOrderPlatforms(o)) +
+      `<label class="wide" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;padding:8px 10px;border-radius:9px;background:#fafcff;border:1px solid var(--line)"><input type="checkbox" name="allow_api" value="1" ${isOrderApiAllowed(o) ? 'checked' : ''} style="min-height:auto;accent-color:var(--blue)"><span><b>允许本单通过开放 API 接入</b>（关闭后外部传入本单 order_id 将被 403 拦截）</span></label>`,
       o.id));
 }
 function editPerson(role,p) {
@@ -4523,6 +4604,7 @@ const updates = {
       rank:ranks[0], start:values.start, end:values.end,
       published:0, renewal:'待联系', note:values.note || '',
       platforms: plats,
+      allowApi: Boolean(values.allow_api),
       quotas: quotasObj,
       modules:[...partnerClientModules]
     };
@@ -4550,7 +4632,8 @@ const updates = {
       owner: values.owner,
       service: values.service,
       published: Number(values.published),
-      platforms: plats
+      platforms: plats,
+      allowApi: Boolean(values.allow_api)
     });
   },
   editPerson(values,id) {
@@ -4813,48 +4896,164 @@ document.addEventListener('click', event => {
     if (!cfg.enabled) { toast('当前已暂停 API 调用鉴权，请先开启「允许调用核心能力 API」后再试'); return; }
     const item = getCoreApiCatalog(tenantId).find(x => x.key === apiTestBtn.dataset.apiTest);
     if (!item) return;
-    const selOrderId = $('#apiTestOrderSel')?.value || apiTestOrderId || 'PRE-SALES';
+    const selOrderId = $('#apiTestOrderSel')?.value || apiTestOrderId || 'PURE-API';
     apiTestOrderId = selOrderId;
-    const targetOrder = selOrderId !== 'PRE-SALES' ? data.orders.find(x => x.id === selOrderId) : null;
-    const orderId = targetOrder ? targetOrder.id : 'PRE-SALES';
-    const customer = targetOrder ? targetOrder.customer : '售前商机调用';
-    const version = targetOrder ? orderVersion(targetOrder.package) : '售前公共';
-    const orderTag = targetOrder ? `${customer} · ${orderId}` : '售前商机调用';
+    const isUnbound = selOrderId === 'PRE-SALES' || selOrderId === 'PURE-API';
+    const targetOrder = !isUnbound ? data.orders.find(x => x.id === selOrderId) : null;
+    const orderId = targetOrder ? targetOrder.id : selOrderId;
+    const customer = targetOrder ? targetOrder.customer : (selOrderId === 'PURE-API' ? '纯 API 独立调用' : '售前商机调用');
+    const version = targetOrder ? orderVersion(targetOrder.package) : (selOrderId === 'PURE-API' ? '纯 API 版' : '售前公共');
+    const orderTag = targetOrder ? `${customer} · ${orderId}` : customer;
+    const reqId = 'REQ-' + String(Date.now()).slice(-6);
+    const ms = 220 + Math.floor(Math.random() * 680);
+    const callTime = accNowSec(0);
+    const billTime = accNowSec(1);
+
+    // 校验 1：若绑定了具体 SaaS 订单，先校验「本单是否允许 API 接入」开关
+    if (targetOrder && !isOrderApiAllowed(targetOrder)) {
+      const errJson = JSON.stringify({
+        code: 40301,
+        http_status: 403,
+        error: 'ORDER_API_DISABLED',
+        message: `订单 ${targetOrder.id}（${targetOrder.customer}）未开启「允许 API 接入」，已拦截调用`,
+        request_id: reqId,
+        order_id: targetOrder.id,
+        call_time: callTime,
+        charged_cny: 0
+      }, null, 2);
+      modal(`API 调用被拦截 · 403 FORBIDDEN`, `
+        <div style="padding:12px 14px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:13px;font-weight:600;line-height:1.6">
+          ✕ 接口返回 <b>403 FORBIDDEN</b>（未扣费 ¥0.00）：订单 <b>${esc(orderTag)}</b> 未开启「允许本单通过开放 API 接入」，系统已自动拦截，避免给普通 SaaS 客户误刷 API 账单。
+        </div>
+        <pre class="api-json-pre">${esc(errJson)}</pre>
+        <div class="actions" style="justify-content:flex-end;margin-top:14px">
+          <button type="button" class="primary" data-quota-edit="${esc(targetOrder.id)}">去开启本单 API 接入 →</button>
+          <button type="button" onclick="document.getElementById('dialog').close()">关闭</button>
+        </div>
+      `);
+      return;
+    }
+
+    const qMeta = targetOrder ? API_KEY_TO_QUOTA[item.key] : null;
+    const targetQ = targetOrder ? ensureOrderQuota(targetOrder) : null;
+
+    // 校验 2：绑定订单调用 6 项交付 API，实时校验并扣减本单套餐额度（额度内 ¥0，超上限 429 拦截）
+    if (targetOrder && qMeta && targetQ) {
+      const cur = targetQ[qMeta.key];
+      if (cur.used + 1 > cur.limit) {
+        const errJson = JSON.stringify({
+          code: 42901,
+          http_status: 429,
+          error: 'ORDER_QUOTA_EXCEEDED',
+          message: `订单 ${targetOrder.id} 的「${qMeta.label}」套餐额度已用尽（${cur.used}/${cur.limit} ${qMeta.unit}），请购买扩容包`,
+          request_id: reqId,
+          order_id: targetOrder.id,
+          quota: { module: qMeta.label, used: cur.used, limit: cur.limit, remain: 0 },
+          call_time: callTime,
+          charged_cny: 0
+        }, null, 2);
+        modal(`API 调用被拦截 · 429 额度已用尽`, `
+          <div style="padding:12px 14px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:13px;font-weight:600;line-height:1.6">
+            ✕ 接口返回 <b>429 QUOTA_EXCEEDED</b>（未扣费 ¥0.00）：订单 <b>${esc(orderTag)}</b> 的「${esc(qMeta.label)}」套餐额度已达上限（<b>${cur.used} / ${cur.limit} ${qMeta.unit}</b>），已自动拦截。
+          </div>
+          <pre class="api-json-pre">${esc(errJson)}</pre>
+          <div class="actions" style="justify-content:flex-end;margin-top:14px">
+            <button type="button" class="primary" data-quota-edit="${esc(targetOrder.id)}">去购买本单扩容包 →</button>
+            <button type="button" onclick="document.getElementById('dialog').close()">关闭</button>
+          </div>
+        `);
+        return;
+      }
+    }
+
+    // 校验 3：绑定订单调用三方信源发文 API，先校验本单防超支风控阈值（超限 429 拦截）
+    if (targetOrder && item.isSource && targetQ && Number(targetQ.sourceLimit || 0) > 0) {
+      const spent = Number(targetQ.sourceSpend || 0);
+      const cap = Number(targetQ.sourceLimit);
+      if (spent + item.unit > cap) {
+        const errJson = JSON.stringify({
+          code: 42902,
+          http_status: 429,
+          error: 'SOURCE_CAP_EXCEEDED',
+          message: `订单 ${targetOrder.id} 三方信源花费将超防超支风控阈值（已耗 ¥${spent} / 阈值 ¥${cap}）`,
+          request_id: reqId,
+          order_id: targetOrder.id,
+          source_spend_cny: spent,
+          source_limit_cny: cap,
+          attempt_cost_cny: item.unit,
+          call_time: callTime,
+          charged_cny: 0
+        }, null, 2);
+        modal(`API 调用被拦截 · 429 超信源风控阈值`, `
+          <div style="padding:12px 14px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:13px;font-weight:600;line-height:1.6">
+            ✕ 接口返回 <b>429 SOURCE_CAP_EXCEEDED</b>（未扣费 ¥0.00）：本单三方信源已耗 <b>¥${spent.toLocaleString('zh-CN')}</b>，加上本次发稿 ¥${item.unit.toFixed(2)} 将超过风控阈值 <b>¥${cap.toLocaleString('zh-CN')}</b>。可在订单额度里<b>免费调高</b>风控阈值后重试。
+          </div>
+          <pre class="api-json-pre">${esc(errJson)}</pre>
+          <div class="actions" style="justify-content:flex-end;margin-top:14px">
+            <button type="button" class="primary" data-quota-edit="${esc(targetOrder.id)}">去免费调高信源风控阈值 →</button>
+            <button type="button" onclick="document.getElementById('dialog').close()">关闭</button>
+          </div>
+        `);
+        return;
+      }
+    }
+
     const recType = item.isSource ? '信源发稿' : 'API 调用';
+    const usePkgQuota = Boolean(targetOrder && qMeta && targetQ);
     let pay = { ok: true, balance: accGetBalance(tenantId) };
-    if (!item.isFree) {
+    let actualCost = 0;
+    let billingModeLabel = item.mode;
+    let quotaNote = '';
+    let quotaSnap = null;
+
+    if (item.isFree) {
+      billingModeLabel = '含于爬虫计费';
+      quotaNote = '随爬虫计费';
+    } else if (usePkgQuota) {
+      targetQ[qMeta.key].used += 1;
+      save(storageKey, data);
+      const cur = targetQ[qMeta.key];
+      const rem = Math.max(0, cur.limit - cur.used);
+      billingModeLabel = '套餐额度抵扣';
+      quotaNote = `扣套餐 1 ${qMeta.unit}（余 ${rem}）`;
+      quotaSnap = { module: qMeta.label, used: cur.used, limit: cur.limit, remain: rem };
+    } else {
       const desc = item.isSource
         ? `API 调用「${item.name}」（${orderTag} · 长三角城市网 × 1 篇）`
         : `API 调用「${item.name}」× 1 次（${orderTag} · ¥${item.unit.toFixed(2)}/次）`;
       pay = accDeduct(tenantId, recType, desc, item.unit);
       if (!pay.ok) { toast(pay.msg); return; }
+      actualCost = item.unit;
+      if (targetOrder && item.isSource && targetQ) {
+        targetQ.sourceSpend = Number((Number(targetQ.sourceSpend || 0) + item.unit).toFixed(2));
+        save(storageKey, data);
+      }
     }
-    const reqId = 'REQ-' + String(Date.now()).slice(-6);
-    const ms = 220 + Math.floor(Math.random() * 680);
-    const callTime = accNowSec(0);
-    const billTime = accNowSec(1);
+
     cfg.usage[item.key] = Number(cfg.usage[item.key] || 0) + 1;
     if (item.isSource) cfg.sourceSpend = Number((Number(cfg.sourceSpend || 0) + item.unit).toFixed(2));
     cfg.logs = cfg.logs || [];
     cfg.logs.unshift({
       id: reqId, orderId, customer, version, modKey: item.key,
-      mod: item.name, path: item.path, billingMode: item.isFree ? '含于爬虫计费' : item.mode,
+      mod: item.name, path: item.path, billingMode: billingModeLabel, quotaNote,
       callTime, billTime, ms, status: 200, qty: item.isSource ? '1 篇' : (item.key === 'weekly_report' ? '1 份' : '1 次'),
-      cost: item.isFree ? 0.00 : item.unit, after: pay.balance
+      cost: actualCost, after: pay.balance
     });
     saveApiCfg(tenantId, cfg);
     render();
     const respJson = JSON.stringify({
       code: 0,
       request_id: reqId,
-      order_id: orderId === 'PRE-SALES' ? null : orderId,
+      order_id: isUnbound ? null : orderId,
       customer,
       edition: version,
       module: item.name,
-      billing_mode: item.isFree ? 'bundled_with_crawler' : (item.isSource ? 'media_price' : 'per_call'),
+      billing_mode: item.isFree ? 'bundled_with_crawler' : (usePkgQuota ? 'order_package_quota' : (item.isSource ? 'media_price' : 'per_call')),
+      ...(quotaSnap ? { order_quota: quotaSnap } : {}),
+      ...(targetOrder && item.isSource && targetQ ? { order_source_spend: { spent_cny: targetQ.sourceSpend, limit_cny: targetQ.sourceLimit } } : {}),
       call_time: callTime,
       billed_at: billTime,
-      charged_cny: item.isFree ? 0 : item.unit,
+      charged_cny: actualCost,
       remaining_balance_cny: pay.balance,
       data: item.isSource
         ? { media: '长三角城市网', task_status: 'submitted' }
@@ -4862,9 +5061,14 @@ document.addEventListener('click', event => {
             ? { status: 'success', latency_ms: ms, rank_summary: '在榜 · 第 2 位', raw_crawl_details: null }
             : { status: 'success', latency_ms: ms })
     }, null, 2);
+    const bannerBillingMsg = item.isFree
+      ? `<b>不单独扣费 ¥0.00</b>（已含于爬虫 API 监测计费，当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`
+      : (usePkgQuota
+          ? `已同步扣减本单「${esc(qMeta.label)}」套餐额度 <b>1 ${qMeta.unit}</b>（已用 ${quotaSnap.used}/${quotaSnap.limit}，余 ${quotaSnap.remain} ${qMeta.unit} · <b>套餐内不重复扣余额 ¥0.00</b>）`
+          : `已实时扣除 <b>¥${actualCost.toFixed(2)}</b>${targetOrder && item.isSource && targetQ ? `（同步累加本单信源已耗至 ¥${targetQ.sourceSpend.toLocaleString('zh-CN')} / 阈值 ¥${Number(targetQ.sourceLimit || 0).toLocaleString('zh-CN')}）` : ''}（剩余余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`);
     modal(`API 调试调用成功 · ${item.name}`, `
       <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
-        ✓ 接口返回 <b>200 OK</b>，归属 <b>${esc(orderTag)}</b>，${item.isFree ? '<b>不单独扣费 ¥0.00</b>（已含于爬虫 API 监测计费，当前余额 ¥' + pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) + '）' : `已实时扣除 <b>¥${item.unit.toFixed(2)}</b>（剩余余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`}<br>
+        ✓ 接口返回 <b>200 OK</b>，归属 <b>${esc(orderTag)}</b>，${bannerBillingMsg}<br>
         <small style="font-weight:500">请求时间：${esc(callTime)} ｜ 扣费结算时间：${esc(billTime)}</small>
       </div>
       <pre class="api-json-pre">${esc(respJson)}</pre>
@@ -4920,7 +5124,7 @@ document.addEventListener('click', event => {
     if (o) {
       let draft = null;
       if (pendingQuotaCharge && pendingQuotaCharge.orderId === o.id) {
-        draft = { lim_source: pendingQuotaCharge.nextMap.sourceLimit };
+        draft = { lim_source: pendingQuotaCharge.nextMap.sourceLimit, allow_api: pendingQuotaCharge.nextMap.allowApi };
         PKG_QUOTA_META.forEach(m => { draft[m.field] = pendingQuotaCharge.nextMap[m.key]; });
       }
       openOrderQuotaModal(o, draft);
@@ -4942,8 +5146,9 @@ document.addEventListener('click', event => {
       q.paidBase[m.key] = Math.max(calc.bases[m.key], nextMap[m.key]);
     });
     q.sourceLimit = nextMap.sourceLimit;
+    o.allowApi = Boolean(nextMap.allowApi);
     q.expandFeeTotal = Number((Number(q.expandFeeTotal || 0) + calc.total).toFixed(2));
-    appendOrderQuotaLog(o.id, `购买扩容包（一次性预扣 ¥${calc.total.toFixed(2)}）：${summaryParts}；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
+    appendOrderQuotaLog(o.id, `购买扩容包（一次性预扣 ¥${calc.total.toFixed(2)}）：${summaryParts}；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}；API 接入：${o.allowApi ? '已开启' : '未开启'}`);
     pendingQuotaCharge = null;
     save(storageKey, data);
     $('#dialog').close();
@@ -5009,6 +5214,7 @@ document.addEventListener('change', event => {
   }
   if (event.target.id === 'apiTestOrderSel') {
     apiTestOrderId = event.target.value;
+    render();
     return;
   }
   if (event.target.id === 'apiFilterOrder') {
@@ -5139,7 +5345,7 @@ document.addEventListener('submit', event => {
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
   const q = ensureOrderQuota(o);
-  const nextMap = readQuotaFormMap(f, q);
+  const nextMap = readQuotaFormMap(f, q, isOrderApiAllowed(o));
   for (const m of PKG_QUOTA_META) {
     if (nextMap[m.key] < q[m.key].used) {
       toast(`${m.label}上限不能低于已用 ${q[m.key].used} ${m.unit}`);
@@ -5157,11 +5363,12 @@ document.addEventListener('submit', event => {
   }
   PKG_QUOTA_META.forEach(m => { q[m.key].limit = nextMap[m.key]; });
   q.sourceLimit = nextMap.sourceLimit;
-  appendOrderQuotaLog(o.id, `代理商调整额度（免费 ¥0）：生文 ${nextMap.articles} 篇、图文 ${nextMap.imageText} 篇、生视频 ${nextMap.videoGen} 条、生词 ${nextMap.kwExpand} 次、知识库 ${nextMap.kbMarketing} 次、爬虫 ${nextMap.crawl} 次；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
+  o.allowApi = Boolean(nextMap.allowApi);
+  appendOrderQuotaLog(o.id, `代理商调整额度（免费 ¥0）：生文 ${nextMap.articles} 篇、图文 ${nextMap.imageText} 篇、生视频 ${nextMap.videoGen} 条、生词 ${nextMap.kwExpand} 次、知识库 ${nextMap.kbMarketing} 次、爬虫 ${nextMap.crawl} 次；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}；API 接入：${o.allowApi ? '已开启' : '未开启'}`);
   save(storageKey, data);
   $('#dialog').close();
   render();
-  toast(`已更新「${o.customer}」的订单额度与信源风控阈值（未产生额外扣费 ¥0.00）`);
+  toast(`已更新「${o.customer}」的订单额度、信源风控阈值与 API 接入权限（¥0.00）`);
 });
 
 addEventListener('hashchange',render);
