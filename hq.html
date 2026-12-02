@@ -1365,6 +1365,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -1483,7 +1484,7 @@ function getHqOrders() {
       const ver = orderVersion(o.package);
       const months = Number(o.months || 3);
       const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (ver === '工具版' ? 500 * months : 1500 * months);
-      return {id:o.id,partner,customer:o.customer,version:ver,wordTier:o.wordTier,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:normalizeOrderStatus(o.service, ver),end:o.end};
+      return {id:o.id,partner,customer:o.customer,industry:o.industry,version:ver,wordTier:o.wordTier,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:normalizeOrderStatus(o.service, ver),end:o.end};
     });
   });
 }
@@ -1605,10 +1606,11 @@ function orderPage() {
 }
 function orderRows() {
   const orders = getHqOrders().filter(o=>(!sponsor||o.partner===sponsor) && (orderVerFilter==='全部版本'||o.version===orderVerFilter));
-  return table(['订单编号','代理商','客户','版本 / 套餐','周期','建单基础费','跟单销售','优化师','状态','到期日'],orders.map(o=>[
+  return table(['订单编号','代理商','客户','一级 / 二级行业','版本 / 套餐','周期','建单基础费','跟单销售','优化师','状态','到期日'],orders.map(o=>[
     `<b style="white-space:nowrap">${esc(o.id)}</b>`,
     esc(findPartner(o.partner)?.name||o.partner),
     esc(o.customer),
+    esc(geoIndustryLabel(o.industry)),
     `${badge(o.version,o.version==='工具版'?'green':'blue')} <small>${({1:'基础版',3:'进阶版',5:'顶配版'})[o.wordTier] || '进阶版'}</small>`,
     `${o.months} 个月`,
     `<b style="color:var(--blue)">¥${Number(o.baseFee).toLocaleString('zh-CN')}</b>`,

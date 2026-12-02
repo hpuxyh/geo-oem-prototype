@@ -2030,6 +2030,7 @@ body[data-role="销售"] {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -2279,7 +2280,7 @@ function filterCustomers() {
   const cards = [];
   let matches = 0;
   for (const [name,all] of groups) {
-    const visible = all.filter(o=>[o.customer,o.industry,o.id,o.note].some(v=>v.toLowerCase().includes(term)) &&
+    const visible = all.filter(o=>[o.customer,o.industry,geoIndustryLabel(o.industry),o.id,o.note].some(v=>String(v ?? '').toLowerCase().includes(term)) &&
       (customerFilters.service==='全部服务状态'||o.service===customerFilters.service) &&
       (customerFilters.seller==='全部销售'||o.sales===customerFilters.seller) &&
       (customerFilters.version==='全部订单版本'||orderVersion(o.package)===customerFilters.version));
@@ -2288,7 +2289,7 @@ function filterCustomers() {
     const sales = [...new Set(all.map(o=>o.sales))].join('、');
     const orderCount = visible.length===all.length ? all.length+' 笔订单' : '显示 '+visible.length+' / '+all.length+' 笔订单';
     cards.push(`<details class="customer-group" data-customer="${esc(name)}" ${customerFilterActive()||expandedCustomers.has(name)?'open':''}>
-      <summary><span><b>${esc(name)}</b><small>${esc(all[0].industry)} · 归属销售 ${esc(sales)}</small></span>
+      <summary><span><b>${esc(name)}</b><small>${esc(geoIndustryLabel(all[0].industry))} · 归属销售 ${esc(sales)}</small></span>
         ${badge(orderCount,'blue')}</summary>
       <div class="customer-orders">
         <div class="section-head"><h2>客户订单</h2>${btn('add-order','＋ 为该客户新增订单',name)}</div>
@@ -2450,6 +2451,7 @@ function orderDetails(o) {
     ? orderTool('order-reset','重置密码',o.id,'重置后原密码失效，新密码仅展示一次')
     : orderTool('order-apply-pwd','申请密码',o.id,'申请客户初始密码，仅展示一次');
   modal(o.customer+' · '+o.id,details([
+    ...geoIndustryRows(o.industry),
     ['订单版本', orderVersion(o.package)],
     ['套餐档位', ({1:'基础版',3:'进阶版',5:'顶配版'})[o.wordTier] || '进阶版'],
     ['生效平台', (Array.isArray(o.platforms) && o.platforms.length ? o.platforms : ['Deepseek','豆包','元宝']).join('、')],
@@ -2827,14 +2829,7 @@ document.addEventListener('submit',event=>{
 });
 const keywordStore = 'geo-oem-estimates-'+portalAccount+tenantSuffix;
 const estimates = load(keywordStore,[]);
-const industryTree = {
-  '工业制造':['工业设备','仪器仪表','材料与零部件'],
-  '企业服务':['企业软件','咨询服务','营销服务'],
-  '消费品':['数码家电','食品饮料','个护美妆'],
-  '家居建材':['装修服务','门窗与建材','家具'],
-  '生活服务':['餐饮服务','医疗健康','教育培训'],
-  '其他':['综合服务']
-};
+const industryTree = GEO_INDUSTRIES;
 const must = '<span class="sales-required" aria-hidden="true">*</span>';
 const splitValues = (value='') => [...new Set(value.split(/[\n,，、；;]+/).map(v=>v.trim()).filter(Boolean))];
 function salesField(label,name,{placeholder='',hint='',value='',multi=false,required=true}={}) {
@@ -3254,20 +3249,20 @@ function followOrdersPage() {
   return heading('销售跟进订单','',btn('add-order','＋ 新建订单','',true))+
     `<form id="sales-order-query"><div class="sales-order-filters">${Object.entries(filtersForSales).map(([key,[label,read]])=>
       `<select name="${key}" aria-label="${label}">${optionList([...new Set(data.orders.map(read))],salesOrderQuery[key],'全部'+label)}</select>`).join('')}</div>
-      <div class="sales-order-search"><input name="term" type="search" value="${esc(salesOrderQuery.term)}" placeholder="搜索公司名称、订单 ID 或订单备注" aria-label="搜索订单">
+      <div class="sales-order-search"><input name="term" type="search" value="${esc(salesOrderQuery.term)}" placeholder="搜索公司、行业、订单 ID 或备注" aria-label="搜索订单">
         <button class="primary">查询订单</button><button type="button" data-sales-click="reset-filters">重置</button></div></form>
     <section class="panel" id="follow-order-results">${followOrderGroups()}</section>`;
 }
 function followOrderGroups() {
   const term=(salesOrderQuery.term||'').toLowerCase();
   const filtering=Object.values(salesOrderQuery).some(Boolean);
-  const orders=data.orders.filter(o=>[o.customer,o.id,o.note].some(v=>String(v||'').toLowerCase().includes(term)) &&
+  const orders=data.orders.filter(o=>[o.customer,o.industry,geoIndustryLabel(o.industry),o.id,o.note].some(v=>String(v||'').toLowerCase().includes(term)) &&
     Object.entries(filtersForSales).every(([key,[,read]])=>!salesOrderQuery[key]||read(o)===salesOrderQuery[key]));
   const byCustomer=Map.groupBy(orders,o=>o.customer);
   const grouped = [...byCustomer].map(([name,list])=>{
     const total=data.orders.filter(o=>o.customer===name).length;
     return `<details class="customer-group sales-order-group" data-sales-customer="${esc(name)}" ${filtering||openSalesCustomers.has(name)?'open':''}>
-      <summary><strong>${esc(name)}</strong><span>${badge(list[0].industry)}</span><b>${list.length===total?total:list.length+' / '+total}</b></summary>
+      <summary><strong>${esc(name)}</strong><span>${badge(geoIndustryLabel(list[0].industry))}</span><b>${list.length===total?total:list.length+' / '+total}</b></summary>
       <div class="customer-orders">${followTable(list)}</div></details>`;
   }).join('');
   return '<div class="sales-order-head"><span>客户企业</span><span>行业</span><span>订单总数</span></div>'+

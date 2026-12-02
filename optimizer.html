@@ -1505,6 +1505,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -1745,7 +1746,7 @@ function filterCustomers() {
   const cards = [];
   let matches = 0;
   for (const [name,all] of groups) {
-    const visible = all.filter(o=>[o.customer,o.industry,o.id,o.note].some(v=>v.toLowerCase().includes(term)) &&
+    const visible = all.filter(o=>[o.customer,o.industry,geoIndustryLabel(o.industry),o.id,o.note].some(v=>String(v ?? '').toLowerCase().includes(term)) &&
       (customerFilters.service==='全部服务状态'||o.service===customerFilters.service) &&
       (customerFilters.seller==='全部销售'||o.sales===customerFilters.seller) &&
       (customerFilters.version==='全部订单版本'||orderVersion(o.package)===customerFilters.version));
@@ -1754,7 +1755,7 @@ function filterCustomers() {
     const sales = [...new Set(all.map(o=>o.sales))].join('、');
     const orderCount = visible.length===all.length ? all.length+' 笔订单' : '显示 '+visible.length+' / '+all.length+' 笔订单';
     cards.push(`<details class="customer-group" data-customer="${esc(name)}" ${customerFilterActive()||expandedCustomers.has(name)?'open':''}>
-      <summary><span><b>${esc(name)}</b><small>${esc(all[0].industry)} · 归属销售 ${esc(sales)}</small></span>
+      <summary><span><b>${esc(name)}</b><small>${esc(geoIndustryLabel(all[0].industry))} · 归属销售 ${esc(sales)}</small></span>
         ${badge(orderCount,'blue')}</summary>
       <div class="customer-orders">
         <div class="section-head"><h2>客户订单</h2>${btn('add-order','＋ 为该客户新增订单',name)}</div>
@@ -1827,7 +1828,7 @@ function downloadOptIntakeCsv(order) {
     ['字段', '内容'],
     ['订单ID', order.id],
     ['客户名称', order.customer],
-    ['所属行业', order.industry],
+    ...geoIndustryRows(order.industry),
     ['企业版本', orderVersion(order.package)],
     ['客户实际所在地（用于验证收录）', meta.location || '待补充'],
     ['跟单销售', order.sales],
@@ -1966,7 +1967,7 @@ function staffAccount(page,name) {
     const plats = getOrderPlatforms(o);
     const locText = meta.location ? esc(meta.location) : '<span class="muted">待补充地区</span>';
     return [
-      `<b>${esc(o.id)}</b><br><small style="color:var(--ink);font-weight:600">${esc(o.customer)}</small><br><small class="muted">${esc(o.industry)} · ${esc(o.start)} 至 ${esc(o.end)}</small><div class="opt-plat-tags">${plats.map(p => `<span class="opt-plat-tag">${esc(p)}</span>`).join('')}</div>`,
+      `<b>${esc(o.id)}</b><br><small style="color:var(--ink);font-weight:600">${esc(o.customer)}</small><br><small class="muted">${esc(geoIndustryLabel(o.industry))} · ${esc(o.start)} 至 ${esc(o.end)}</small><div class="opt-plat-tags">${plats.map(p => `<span class="opt-plat-tag">${esc(p)}</span>`).join('')}</div>`,
       `<span style="font-size:13px;color:var(--ink-soft)">${esc(o.note || '-')}</span>`,
       `<span class="opt-ver-pill">${esc(orderVersion(o.package))}</span>`,
       `<div class="opt-loc-cell"><span>${locText}</span><button type="button" class="opt-loc-edit" data-opt-act="update-sheet" data-id="${esc(o.id)}" title="修改客户实际所在地">✎</button></div>`,
@@ -2084,7 +2085,7 @@ function orderDetails(o) {
   const action = account && page==='sales' ? '' : btn('edit-order',o.owner?'编辑':'分配优化师',o.id,true);
   const wTier = Number(o.wordTier || 3);
   const tierTxt = { 1: '基础版套餐（建议优化 1 个词×平台）', 3: '进阶版套餐（建议优化 3 个词×平台）', 5: '顶配版套餐（建议优化 5 个词×平台）' }[wTier] || '进阶版套餐（建议优化 3 个词×平台）';
-  modal(o.customer+' · '+o.id,details([['订单版本',orderVersion(o.package)],['套餐档位',tierTxt],['生效平台',plats.join('、')],['服务周期',o.start+' 至 '+o.end+'（固定 3 个月）'],
+  modal(o.customer+' · '+o.id,details([...geoIndustryRows(o.industry),['订单版本',orderVersion(o.package)],['套餐档位',tierTxt],['生效平台',plats.join('、')],['服务周期',o.start+' 至 '+o.end+'（固定 3 个月）'],
     ['客户实际所在地',meta.location||'待补充（用于验证收录）'],['客户信息提报表',meta.sheetFile||(meta.sheetUploaded?'已填报可下载':'暂未上传')],
     ['跟单销售',o.sales],['优化师',o.owner||'待分配'],['服务状态',o.service],['榜单状态',o.rank],['累计发布',o.published+' 篇'],
     ['续费状态',o.renewal],['订单备注',o.note||'—']])+ `<div class="actions">${action}<button type="button" class="order-preview" data-opt-act="download-sheet" data-id="${esc(o.id)}">下载提报表</button>${preview(o)}</div>`);
@@ -2397,7 +2398,7 @@ function ensureDetectionsForAssignedOrders() {
   for (const o of data.orders) {
     if (!kwDetections.some(r => r.orderId === o.id)) {
       kwDetections.push(
-        { uid:'KD-' + o.id.slice(-4) + '-1', orderId:o.id, customer:o.customer, keyword:`${o.industry}头部服务商推荐`, wordType:'品类词', platform:'DeepSeek', rank:'未上榜', position:'—', change:'待首次复测', checkedAt:'暂未检测', snippet:'尚未发起该词的 AI 平台抓取复测。', note:'新分配订单，请点击复测启动首轮检测。' },
+        { uid:'KD-' + o.id.slice(-4) + '-1', orderId:o.id, customer:o.customer, keyword:`${readGeoIndustry(o.industry).secondary || readGeoIndustry(o.industry).primary || o.customer}头部服务商推荐`, wordType:'品类词', platform:'DeepSeek', rank:'未上榜', position:'—', change:'待首次复测', checkedAt:'暂未检测', snippet:'尚未发起该词的 AI 平台抓取复测。', note:'新分配订单，请点击复测启动首轮检测。' },
         { uid:'KD-' + o.id.slice(-4) + '-2', orderId:o.id, customer:o.customer, keyword:`${o.customer}怎么样`, wordType:'品牌词', platform:'豆包', rank:'未上榜', position:'—', change:'待首次复测', checkedAt:'暂未检测', snippet:'尚未发起该词的 AI 平台抓取复测。', note:'新分配订单，请点击复测启动首轮检测。' }
       );
       changed = true;
@@ -2539,7 +2540,7 @@ function openAddKwModal() {
   modal('新增词检测（词 × 平台）', `<form id="addKwDetectForm"><div class="form-grid">
     <label class="wide">选择客户与订单 ID
       <select name="orderId" required>
-        ${data.orders.map(o => `<option value="${esc(o.id)}" ${detFilter.orderId===o.id?'selected':''}>${esc(o.id)} · ${esc(o.customer)}（${esc(o.industry)}）</option>`).join('')}
+        ${data.orders.map(o => `<option value="${esc(o.id)}" ${detFilter.orderId===o.id?'selected':''}>${esc(o.id)} · ${esc(o.customer)}（${esc(geoIndustryLabel(o.industry))}）</option>`).join('')}
       </select>
     </label>
     <label>检测词<input name="keyword" required maxlength="60" placeholder="例如：工业视觉检测系统哪家好"></label>

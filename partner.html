@@ -1667,6 +1667,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -1993,7 +1994,7 @@ function filterCustomers() {
   const cards = [];
   let matches = 0;
   for (const [name,all] of groups) {
-    const visible = all.filter(o=>[o.customer,o.industry,o.id,o.note].some(v=>v.toLowerCase().includes(term)) &&
+    const visible = all.filter(o=>[o.customer,o.industry,geoIndustryLabel(o.industry),o.id,o.note].some(v=>String(v ?? '').toLowerCase().includes(term)) &&
       (customerFilters.service==='全部服务状态'||o.service===customerFilters.service) &&
       (customerFilters.seller==='全部销售'||o.sales===customerFilters.seller) &&
       (customerFilters.version==='全部订单版本'||orderVersion(o.package)===customerFilters.version) &&
@@ -2007,7 +2008,7 @@ function filterCustomers() {
     const sales = [...new Set(all.map(o=>o.sales))].join('、');
     const orderCount = visible.length===all.length ? all.length+' 笔订单' : '显示 '+visible.length+' / '+all.length+' 笔订单';
     cards.push(`<details class="customer-group" data-customer="${esc(name)}" ${customerFilterActive()||expandedCustomers.has(name)?'open':''}>
-      <summary><span><b>${esc(name)}</b><small>${esc(all[0].industry)} · 跟单销售 ${esc(sales)}</small></span>
+      <summary><span><b>${esc(name)}</b><small>${esc(geoIndustryLabel(all[0].industry))} · 跟单销售 ${esc(sales)}</small></span>
         ${badge(orderCount,'blue')}</summary>
       <div class="customer-orders">
         <div class="section-head"><h2>客户订单</h2>${btn('add-order','＋ 为该客户新增订单',name)}</div>
@@ -2585,7 +2586,7 @@ function quotasPage() {
   return simpleWalletPage();
 }
 
-let pendingQuotaCharge = null;
+const SOURCE_LIMIT_STEP = 100;
 
 function readQuotaFormMap(f, fallbackQ) {
   const map = {};
@@ -2628,12 +2629,18 @@ function renderQuotaExpandPreviewHtml(o, nextMap) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px">
         <span>当前代理商余额：<b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></span>
         ${enough
-          ? `<span style="color:#047857;font-weight:650">预扣后余额 ¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（下一步弹出扩容包扣费确认）</span>`
+          ? `<span style="color:#047857;font-weight:650">预扣后余额 ¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`
           : `<span style="color:var(--red);font-weight:700">余额不足，请联系商务通过 CRM 充值入账</span>`}
       </div>
       ${srcNote}
     </div>`
   };
+}
+
+function quotaSaveLabel(preview) {
+  if (!preview.enough) return '余额不足，请通过 CRM 充值';
+  if (preview.calc.total === 0) return '保存本单额度';
+  return `扣款 ¥${preview.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} 并保存`;
 }
 
 function updateOrderQuotaPreview() {
@@ -2649,9 +2656,8 @@ function updateOrderQuotaPreview() {
   const submitBtn = $('#quotaEditSubmitBtn');
   if (submitBtn) {
     submitBtn.disabled = !pv.enough;
-    submitBtn.textContent = pv.calc.total > 0
-      ? (pv.enough ? `下一步：确认购买扩容包 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值')
-      : '保存本单额度';
+    submitBtn.textContent = quotaSaveLabel(pv);
+    f.dataset.expansionFee = String(pv.calc.total);
   }
 }
 
@@ -2669,12 +2675,15 @@ function openOrderQuotaModal(o, draft = null) {
   });
   curMap.sourceLimit = draft && draft.lim_source !== undefined ? Number(draft.lim_source) : Number(q.sourceLimit ?? sku.sourceLimit);
   const pv = renderQuotaExpandPreviewHtml(o, curMap);
-  const minSrc = Number(q.sourceSpend || 0);
+  const baseCents = Math.round(Number(q.sourceLimit ?? sku.sourceLimit) * 100);
+  const usedCents = Math.round(Number(q.sourceSpend || 0) * 100);
+  const stepCents = SOURCE_LIMIT_STEP * 100;
+  const minSrc = (baseCents + Math.ceil((usedCents - baseCents) / stepCents) * stepCents) / 100;
   modal('调整订单额度与风控阈值 · ' + o.customer,
-    `<form id="quotaEditForm" data-id="${esc(o.id)}">
+    `<form id="quotaEditForm" data-id="${esc(o.id)}" data-expansion-fee="${pv.calc.total}">
       <div class="rate-alert-box" style="margin-bottom:14px">
         <span style="font-size:15px;line-height:1.2">ⓘ</span>
-        <div><b>方案 A · 套餐内含额度 + 扩容包制：</b>本单为【${esc(ver)} · <b>${esc(ti.fullName)}</b>（${esc(ti.advise)}）· 固定 3 个月】，基础开单费已含 <b>6 项默认额度</b>（含生文 <b>${sku.articles} 篇</b>），额度内使用<b>不再重复扣单篇/单次费</b>；超出本档默认上限向上调额 = <b>购买扩容包</b>（确认弹窗一次性预扣，消耗时不重复扣）。<b>三方信源独立结算</b>：下方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣${isTool ? '（工具版消耗划拨花费）' : '（扣代理商余额）'}。</div>
+        <div><b>方案 A · 套餐内含额度 + 扩容包制：</b>本单为【${esc(ver)} · <b>${esc(ti.fullName)}</b>（${esc(ti.advise)}）· 固定 3 个月】，基础开单费已含 <b>6 项默认额度</b>（含生文 <b>${sku.articles} 篇</b>），额度内使用<b>不再重复扣单篇/单次费</b>；超出本档默认上限向上调额 = <b>购买扩容包</b>（保存时一次性扣款，使用时不重复收费）。<b>三方信源独立结算</b>：下方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣${isTool ? '（工具版消耗划拨花费）' : '（扣代理商余额）'}。</div>
       </div>
       <div style="font-size:12.5px;font-weight:750;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <span>① 套餐内含额度（6 项 · 超出默认 SKU 需购买扩容包）</span>
@@ -2695,11 +2704,15 @@ function openOrderQuotaModal(o, draft = null) {
           <b style="font-size:12.5px;color:#1e3a8a">② 三方信源防超支风控阈值（独立结算 · 调高不扣费）</b>
           ${badge('发稿按媒体标价实扣', 'blue')}
         </div>
-        <div style="display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:12px;align-items:center">
-          <label style="display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--ink-soft)">
-            <span>本单信源花费上限（元）</span>
-            <input type="number" name="lim_source" min="${minSrc}" max="500000" step="0.01" value="${curMap.sourceLimit}" required style="min-height:36px;padding:5px 10px;font-weight:700">
-          </label>
+        <div style="display:grid;grid-template-columns:minmax(200px,270px) 1fr;gap:12px;align-items:center">
+          <div style="display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--ink-soft)">
+            <label for="quotaSourceLimit">本单信源花费上限（元，每次增减 ¥${SOURCE_LIMIT_STEP}）</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button type="button" data-source-limit-step="-1" aria-label="减少 ${SOURCE_LIMIT_STEP} 元">−${SOURCE_LIMIT_STEP}</button>
+              <input id="quotaSourceLimit" type="number" name="lim_source" min="${minSrc}" max="500000" step="${SOURCE_LIMIT_STEP}" value="${curMap.sourceLimit}" required style="flex:1;min-width:0;min-height:36px;padding:5px 10px;font-weight:700">
+              <button type="button" data-source-limit-step="1" aria-label="增加 ${SOURCE_LIMIT_STEP} 元">+${SOURCE_LIMIT_STEP}</button>
+            </div>
+          </div>
           <div style="font-size:12px;color:var(--muted);line-height:1.55">
             已实耗 <b style="color:var(--ink)">¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b>（默认风控参考 ¥${sku.sourceLimit.toLocaleString('zh-CN')}）。此项<b>不参与扩容包扣费</b>，仅防止单笔订单三方媒体发稿超支；${isTool ? '工具版客户实际发稿直接消耗代理商划拨的信源花费。' : '服务版实际发稿时按所选媒体标价从代理商 CRM 余额实扣。'}
           </div>
@@ -2708,53 +2721,12 @@ function openOrderQuotaModal(o, draft = null) {
       <div id="quotaExpandPreview" style="margin-bottom:14px">${pv.html}</div>
       <div class="actions" style="justify-content:space-between">
         <button type="button" data-reset-ver-default="${esc(o.id)}">↺ 恢复${esc(ver)}默认 SKU 额度</button>
-        <button type="submit" id="quotaEditSubmitBtn" class="primary" ${pv.enough ? '' : 'disabled'}>${pv.calc.total > 0 ? (pv.enough ? `下一步：确认购买扩容包 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值') : '保存本单额度'}</button>
+        <button type="submit" id="quotaEditSubmitBtn" class="primary" ${pv.enough ? '' : 'disabled'}>${quotaSaveLabel(pv)}</button>
       </div>
     </form>`,
     true
   );
 }
-
-function openQuotaChargeConfirmModal(o, nextMap) {
-  const calc = calcQuotaExpandCost(o, nextMap);
-  const bal = accGetBalance(tenantId);
-  if (bal < calc.total) {
-    toast(`账户余额不足（当前余额 ¥${bal.toFixed(2)}，本次扩容包需扣 ¥${calc.total.toFixed(2)}），请联系商务通过 CRM 充值入账。`);
-    return;
-  }
-  pendingQuotaCharge = { orderId: o.id, nextMap, calc };
-  modal('确认购买订单扩容包 · 一次性预扣代理商余额', `
-    <div style="padding:12px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;line-height:1.6;margin-bottom:14px">
-      <b>⚠ 扩容包扣费确认：</b>订单 <b>${esc(o.id)}（${esc(o.customer)} · ${esc(calc.ver)}）</b>向上调增的套餐额度已超出默认 SKU 上限。确认后将<b>一次性预扣</b>代理商 CRM 余额；扩容生效后，本单在扩容额度内消耗<b>不再重复扣单篇/单次费</b>。
-    </div>
-    ${table(
-      ['扩容包项目', '原上限 → 新上限', '超 SKU 增量', '扩容单价', '本次一次性预扣'],
-      calc.items.map(it => [
-        `<b>${esc(it.label)}</b>`,
-        `${esc(it.prev)} → <b style="color:var(--blue)">${esc(it.next)}</b>`,
-        badge(it.delta, 'amber'),
-        `<small>${esc(it.unit)}</small>`,
-        `<b style="color:var(--red)">-¥${it.cost.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`
-      ])
-    )}
-    ${calc.srcChanged ? `<div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:12.5px">ℹ 同步更新三方信源防超支风控阈值：¥${calc.prevSrcLim.toLocaleString('zh-CN')} → <b>¥${calc.nextSrcLim.toLocaleString('zh-CN')}</b>（风控阈值不扣费 ¥0.00，实际发稿按媒体标价实扣）。</div>` : ''}
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 16px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin:14px 0 16px">
-      <div>
-        <div style="font-size:12px;color:var(--muted)">本次扩容包一次性实扣</div>
-        <div style="font-size:24px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums">-¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
-      </div>
-      <div style="text-align:right;font-size:12.5px;line-height:1.7">
-        <div>当前可用余额：<b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>
-        <div style="color:#047857;font-weight:700">预扣后预计余额：¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
-      </div>
-    </div>
-    <div class="actions" style="justify-content:space-between">
-      <button type="button" data-quota-back-edit="${esc(o.id)}">← 返回修改额度</button>
-      <button type="button" id="confirmQuotaChargeBtn" class="primary">确认预扣 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} 并生效</button>
-    </div>
-  `, true);
-}
-
 
 // ============================================================================
 // 极简账户余额、版本默认额度（6项套餐+风控阈值）与销售四项售前工具额度逻辑
@@ -3204,7 +3176,7 @@ function walletOrdersPanel(vd, rates) {
 
 function walletOrdersTable(list, vd, rates) {
   return table(
-    ['客户 / 单号','版本','优化师','基础费','套餐额度（6 项 · 额度内 ¥0）','三方信源（实扣/阈值）','扩容 + 信源实耗','操作'],
+    ['客户 / 单号','版本','优化师','基础费','套餐额度（6 项 · 额度内 ¥0）','三方信源（独立结算）','套餐扩容实扣','操作'],
     list.map(o => {
       const q = ensureOrderQuota(o);
       const ver = orderVersion(o.package);
@@ -3213,9 +3185,7 @@ function walletOrdersTable(list, vd, rates) {
       const sLim = typeof q.sourceLimit === 'number' ? q.sourceLimit : defV.sourceLimit;
       const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (isTool ? 1500 : 4500);
       const tw = isTool ? getToolWallet(o.id, o) : null;
-      const effSourceSpend = isTool ? tw.spent : Number(q.sourceSpend || 0);
       const expandFee = Number(q.expandFeeTotal || 0);
-      const totExtra = Number((expandFee + effSourceSpend).toFixed(2));
       const sourceCell = isTool
         ? `<span class="tool-wallet-chip ${tw.balance<=0?'empty':(tw.balance<300?'low':'')}">余 ¥${tw.balance.toLocaleString('zh-CN')}</span><br><small class="muted">耗 ¥${tw.spent.toLocaleString('zh-CN')} / 划 ¥${tw.allocated.toLocaleString('zh-CN')}</small>`
         : `<b>¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b> <small class="muted">/ ¥${sLim ? sLim.toLocaleString('zh-CN') : '不限'}</small><br><small class="muted">按媒体标价实扣</small>`;
@@ -3226,7 +3196,7 @@ function walletOrdersTable(list, vd, rates) {
         `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${orderTierInfo(o).shortBadge} · ${o.months||3}个月</small>`,
         `<b>生文 ${q.articles.used}/${q.articles.limit} · 爬虫 ${q.crawl.used}/${q.crawl.limit}</b><br><small class="muted">图文 ${q.imageText.used}/${q.imageText.limit} · 视频 ${q.videoGen.used}/${q.videoGen.limit} · 生词 ${q.kwExpand.used}/${q.kwExpand.limit} · 知识库 ${q.kbMarketing.used}/${q.kbMarketing.limit}</small>`,
         sourceCell,
-        `<b style="color:var(--blue);white-space:nowrap">¥${totExtra.toFixed(2)}</b><br><small class="muted">扩容 ¥${expandFee.toFixed(0)} · 信源 ¥${effSourceSpend.toFixed(0)}</small>`,
+        `<b style="color:var(--blue);white-space:nowrap">¥${expandFee.toFixed(2)}</b>`,
         `<div class="cell-actions">${isTool ? `<button class="link-button alloc-btn" data-alloc-tool="${esc(o.id)}">划拨</button>` : ''}<button class="link-button" data-quota-edit="${esc(o.id)}">调额度</button>${preview(o,true)}</div>`
       ];
     })
@@ -3409,6 +3379,14 @@ document.addEventListener('click', e => {
       toast(`已更新全部销售的月度默认上限（推词 ${sd.keywords} / 报价 ${sd.quote} / 基线 ${sd.baseline} / 报告 ${sd.diagnosis}）`);
     }
   }
+  const sourceStep = e.target.closest('[data-source-limit-step]');
+  if (sourceStep) {
+    const input = sourceStep.form.elements.lim_source;
+    if (sourceStep.dataset.sourceLimitStep === '1') input.stepUp();
+    else input.stepDown();
+    updateOrderQuotaPreview();
+    return;
+  }
   const rstBtn = e.target.closest('[data-reset-ver-default]');
   if (rstBtn) {
     const o = data.orders.find(x => x.id === rstBtn.dataset.resetVerDefault);
@@ -3419,9 +3397,8 @@ document.addEventListener('click', e => {
       PKG_QUOTA_META.forEach(m => {
         if (f.elements[m.field]) f.elements[m.field].value = Math.max(q[m.key].used, sku[m.skuKey]);
       });
-      if (f.elements.lim_source) f.elements.lim_source.value = Math.max(Math.ceil(Number(q.sourceSpend || 0)), sku.sourceLimit);
       updateOrderQuotaPreview();
-      toast(`已恢复该订单【${orderTierInfo(o).fullName}】默认 SKU 额度与信源风控参考值（¥0.00）`);
+      toast(`已填入【${orderTierInfo(o).fullName}】默认套餐额度，保存后生效`);
     }
   }
   const sl = e.target.closest('[data-p-sellerlim]');
@@ -4126,11 +4103,13 @@ function orderDetails(o) {
   const ti = getTierInfo(wTier);
   const wSku = getSkuDefaultQuota(orderVersion(o.package), wTier);
   const rowsDetail = [
+    ...geoIndustryRows(o.industry),
     ['订单版本', orderVersion(o.package)],
     ['套餐档位', `${ti.fullName}（${ti.advise} · 默认生文 ${wSku.articles} 篇 / 爬虫 ${wSku.crawlLimit} 次）`],
     ['生效平台', getOrderPlatforms(o).join('、')],
     ['服务周期', o.start+' 至 '+o.end + `（固定 ${o.months||3} 个月）`],
     ['开单 / 续费基础费', `¥${baseFee.toLocaleString('zh-CN')}（已扣账户余额）`],
+    ...(svc ? [['第三方信源实耗', `¥${Number(ensureOrderQuota(o).sourceSpend || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（按媒体标价独立结算）`]] : []),
     ...(!svc ? [['账户信源花费（代理商划拨）', `剩余 ¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（累计划拨 ¥${tw.allocated.toLocaleString('zh-CN')} / 已耗 ¥${tw.spent.toLocaleString('zh-CN')}）`]] : []),
     ['跟单销售', o.sales],
     ['优化师', svc ? (o.owner || '待分配') : '客户自助'],
@@ -4164,6 +4143,7 @@ function showOrderDeliveryModal(o, paidFee) {
     </div>
     <div class="cred-box">
       <div class="cred-row"><span>客户企业</span><b>${esc(o.customer)}</b></div>
+      <div class="cred-row"><span>一级 / 二级行业</span><b>${esc(geoIndustryLabel(o.industry))}</b></div>
       <div class="cred-row"><span>版本与套餐档位</span><b>${esc(ver)} · ${esc(orderTierInfo(o).fullName)}（${esc(orderTierInfo(o).advise)} · 生文 ${getSkuDefaultQuota(ver, orderWordTier(o)).articles} 篇）</b></div>
       <div class="cred-row"><span>服务周期（固定）</span><b>${esc(o.start)} 至 ${esc(o.end)}（3 个月）</b></div>
       <div class="cred-row"><span>生效平台</span><b>${esc(getOrderPlatforms(o).join('、'))}</b></div>
@@ -4379,6 +4359,31 @@ function updateNewOrderFeeUI() {
     btnEl.textContent = preview.enough ? `确认新建订单并扣费 ¥${preview.fee.toLocaleString('zh-CN')}` : '余额不足，请通过 CRM 充值入账';
   }
 }
+function getCustomerIndustry(customer) {
+  const orders = data.orders.filter(o => o.customer === customer);
+  const industries = orders.map(o => readGeoIndustry(o.industry));
+  return industries.find(({ primary, secondary }) => isGeoIndustryPair(primary, secondary))
+    || industries[0] || readGeoIndustry('');
+}
+
+function orderIndustryOptions(values, current, placeholder) {
+  return `<option value="">${placeholder}</option>` + options(values, current);
+}
+
+function renderOrderIndustryFields({ primary, secondary }) {
+  const selectedPrimary = Object.hasOwn(GEO_INDUSTRIES, primary) ? primary : '';
+  const locked = isGeoIndustryPair(primary, secondary);
+  return `
+    <label>一级行业${selectedPrimary ? '（只读）' : ''}<select name="industryPrimary" required ${selectedPrimary ? 'disabled' : ''}>
+      ${orderIndustryOptions(Object.keys(GEO_INDUSTRIES), selectedPrimary, '请选择一级行业')}
+    </select></label>
+    <label>二级行业${locked ? '（只读）' : ''}<select name="industrySecondary" required ${!selectedPrimary || locked ? 'disabled' : ''}>
+      ${orderIndustryOptions(GEO_INDUSTRIES[selectedPrimary] ?? [], secondary, selectedPrimary ? '请选择二级行业' : '请先选择一级行业')}
+    </select></label>
+    ${!locked && secondary ? `<small class="muted wide">原行业记录：${esc(secondary)}。请选择对应的行业分类。</small>` : ''}
+  `;
+}
+
 function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
   if (!people('销售').some(p=>p.status==='在职')) {
     toast('请先在销售管理里新增在职销售');
@@ -4399,7 +4404,7 @@ function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
   modal(existing ? '新建订单 · '+existing.customer : '新建订单',
     `<form id="addOrder" data-id=""><div class="form-grid">` +
     customerInput +
-    field('行业','industry',existing?.industry||'','text',existing?'required readonly':'required maxlength="24"') +
+    `<div id="orderIndustryFields" class="form-grid wide" style="margin:0" data-customer="${esc(existing?.customer || '')}">${renderOrderIndustryFields(getCustomerIndustry(customer))}</div>` +
     select('订单版本','package',['服务版','工具版'],'服务版') +
     `<label>服务周期（只读 · 固定 3 个月）<input class="locked-field-input" value="3 个月（默认 1 季）" readonly disabled></label>` +
     `<div class="word-tier-wrap">
@@ -4484,8 +4489,13 @@ document.addEventListener('input',event=>{
     filterCustomers();
   }
   if (event.target.matches('#addOrder [name="customer"]')) {
-    const existing = data.orders.find(o=>o.customer===event.target.value.trim());
-    if (existing) $('#addOrder [name="industry"]').value=existing.industry;
+    const customer = event.target.value.trim();
+    const fields = $('#orderIndustryFields');
+    const matched = data.orders.some(o => o.customer === customer) ? customer : '';
+    if (fields.dataset.customer !== matched) {
+      fields.dataset.customer = matched;
+      fields.innerHTML = renderOrderIndustryFields(getCustomerIndustry(matched));
+    }
   }
   if (event.target.id === 'newOrderToolAlloc') {
     updateNewOrderFeeUI();
@@ -4509,6 +4519,12 @@ document.addEventListener('change',event=>{
     filterCustomers();
   }
   if (event.target.id==='opRank') filterOperations();
+  if (event.target.matches('#addOrder [name="industryPrimary"]')) {
+    const primary = event.target.value;
+    const secondary = event.target.form.elements.industrySecondary;
+    secondary.innerHTML = orderIndustryOptions(GEO_INDUSTRIES[primary] ?? [], '', primary ? '请选择二级行业' : '请先选择一级行业');
+    secondary.disabled = !primary;
+  }
   if (event.target.matches('#addOrder [name="package"], #addOrder [name="word_tier"]')) {
     syncNewOrderSkuUI();
   }
@@ -4516,12 +4532,15 @@ document.addEventListener('change',event=>{
 const updates = {
   addOrder(values) {
     values.customer=values.customer.trim();
-    const existing = data.orders.find(o=>o.customer===values.customer);
-    values.industry=existing?.industry||values.industry.trim();
+    const existing = getCustomerIndustry(values.customer);
+    const primary = Object.hasOwn(GEO_INDUSTRIES, existing.primary) ? existing.primary : values.industryPrimary;
+    const secondary = isGeoIndustryPair(existing.primary, existing.secondary) ? existing.secondary : values.industrySecondary;
+    if (!isGeoIndustryPair(primary, secondary)) return '请选择有效的一级与二级行业';
+    const industry = `${primary} / ${secondary}`;
     const months = 3;
     const startDate = todayDateStr();
     const endDate = calcEndDate(startDate, months);
-    if (!values.customer || !values.industry || !values.sales || !orderVersions.includes(values.package)) return '请检查客户、行业、跟单销售与订单版本';
+    if (!values.customer || !values.sales || !orderVersions.includes(values.package)) return '请检查客户、行业、跟单销售与订单版本';
     const plats = [...ALL_AI_PLATFORMS];
     const wordTier = WORD_TIERS.includes(Number(values.word_tier)) ? Number(values.word_tier) : 3;
     const isTool = values.package === '工具版';
@@ -4545,7 +4564,7 @@ const updates = {
       quotasObj.paidBase[m.key] = cap;
     });
     const newObj = {
-      id, customer:values.customer, industry:values.industry, package:values.package,
+      id, customer:values.customer, industry, package:values.package,
       months, wordTier, baseFee,
       amount:0, sales:values.sales,
       owner:assignedOwner, service:isTool ? '使用中' : '优化中',
@@ -5059,43 +5078,6 @@ document.addEventListener('click', event => {
     if (o) openOrderQuotaModal(o);
     return;
   }
-  const qBackBtn = event.target.closest('[data-quota-back-edit]');
-  if (qBackBtn) {
-    const o = data.orders.find(x => x.id === qBackBtn.dataset.quotaBackEdit);
-    if (o) {
-      let draft = null;
-      if (pendingQuotaCharge && pendingQuotaCharge.orderId === o.id) {
-        draft = { lim_source: pendingQuotaCharge.nextMap.sourceLimit };
-        PKG_QUOTA_META.forEach(m => { draft[m.field] = pendingQuotaCharge.nextMap[m.key]; });
-      }
-      openOrderQuotaModal(o, draft);
-    }
-    return;
-  }
-  if (event.target.closest('#confirmQuotaChargeBtn')) {
-    if (!pendingQuotaCharge) return;
-    const { orderId, nextMap } = pendingQuotaCharge;
-    const o = data.orders.find(x => x.id === orderId);
-    if (!o) { pendingQuotaCharge = null; return; }
-    const calc = calcQuotaExpandCost(o, nextMap);
-    const summaryParts = calc.items.map(it => `${it.label}${it.delta}（¥${it.cost.toFixed(2)}）`).join(' + ');
-    const pay = accDeduct(tenantId, '订单扩容包', `订单「${o.customer} · ${o.id}」购买扩容包（一次性预扣，消耗时不重复扣）：${summaryParts}`, calc.total);
-    if (!pay.ok) { toast(pay.msg); return; }
-    const q = ensureOrderQuota(o);
-    PKG_QUOTA_META.forEach(m => {
-      q[m.key].limit = nextMap[m.key];
-      q.paidBase[m.key] = Math.max(calc.bases[m.key], nextMap[m.key]);
-    });
-    q.sourceLimit = nextMap.sourceLimit;
-    q.expandFeeTotal = Number((Number(q.expandFeeTotal || 0) + calc.total).toFixed(2));
-    appendOrderQuotaLog(o.id, `购买扩容包（一次性预扣 ¥${calc.total.toFixed(2)}）：${summaryParts}；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
-    pendingQuotaCharge = null;
-    save(storageKey, data);
-    $('#dialog').close();
-    render();
-    toast(`扩容包已生效！一次性预扣 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（消耗时不重复扣费），当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`);
-    return;
-  }
   const qfBtn = event.target.closest('[data-quick-cust-filter]');
   if (qfBtn) {
     Object.assign(customerFilters, customerFilterDefaults, { quick: qfBtn.dataset.quickCustFilter });
@@ -5283,6 +5265,8 @@ document.addEventListener('submit', event => {
   }
   if (f.id !== 'quotaEditForm') return;
   event.preventDefault();
+  data.orders = load(storageKey, data).orders;
+  normalizeOrders(data.orders);
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
   const q = ensureOrderQuota(o);
@@ -5305,18 +5289,35 @@ document.addEventListener('submit', event => {
     toast(`三方信源风控阈值不能低于已耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}`);
     return;
   }
-  const calc = calcQuotaExpandCost(o, nextMap);
-  if (calc.total > 0) {
-    openQuotaChargeConfirmModal(o, nextMap);
+  const sourceChangeCents = Math.round(nextMap.sourceLimit * 100) - Math.round(Number(q.sourceLimit || 0) * 100);
+  if (sourceChangeCents % (SOURCE_LIMIT_STEP * 100) !== 0) {
+    toast(`信源风控阈值需以 ¥${SOURCE_LIMIT_STEP} 为单位增减`);
     return;
   }
-  PKG_QUOTA_META.forEach(m => { q[m.key].limit = nextMap[m.key]; });
+  const calc = calcQuotaExpandCost(o, nextMap);
+  if (calc.total !== Number(f.dataset.expansionFee)) {
+    updateOrderQuotaPreview();
+    toast('扩容费用已更新，请核对后保存');
+    return;
+  }
+  const fee = calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+  if (calc.total > 0) {
+    const items = calc.items.map(item => `${item.label}${item.delta}`).join('、');
+    const payment = accDeduct(tenantId, '订单扩容包', `订单「${o.customer} · ${o.id}」扩容：${items}`, calc.total);
+    if (!payment.ok) { toast(payment.msg); updateOrderQuotaPreview(); return; }
+  }
+  PKG_QUOTA_META.forEach(m => {
+    q[m.key].limit = nextMap[m.key];
+    q.paidBase[m.key] = Math.max(calc.bases[m.key], nextMap[m.key]);
+  });
   q.sourceLimit = nextMap.sourceLimit;
-  appendOrderQuotaLog(o.id, `代理商调整额度（免费 ¥0）：生文 ${nextMap.articles} 篇、图文 ${nextMap.imageText} 篇、生视频 ${nextMap.videoGen} 条、生词 ${nextMap.kwExpand} 次、知识库 ${nextMap.kbMarketing} 次、爬虫 ${nextMap.crawl} 次；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
+  q.expandFeeTotal = Number((Number(q.expandFeeTotal || 0) + calc.total).toFixed(2));
+  const limits = PKG_QUOTA_META.map(m => `${m.label} ${nextMap[m.key]} ${m.unit}`).join('、');
+  appendOrderQuotaLog(o.id, `调整订单额度（本次扩容 ¥${fee}）：${limits}；信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
   save(storageKey, data);
   $('#dialog').close();
   render();
-  toast(`已更新「${o.customer}」的订单额度与信源风控阈值（¥0.00）`);
+  toast(`已保存「${o.customer}」的额度，本次扩容扣款 ¥${fee}`);
 });
 
 addEventListener('hashchange',render);
@@ -5331,7 +5332,7 @@ if (portalParams.get('open') === 'quota' && data.orders[0]) {
   openOrderQuotaModal(o0, { lim_kb: 10, lim_kwexpand: 30, lim_articles: 100, lim_imagetext: 25, lim_video: 7, lim_crawl: 200, lim_source: 8000 });
 }
 if (portalParams.get('open') === 'quota-confirm' && data.orders[0]) {
-  openQuotaChargeConfirmModal(data.orders[0], { kbMarketing: 10, kwExpand: 30, articles: 100, imageText: 25, videoGen: 7, crawl: 200, sourceLimit: 8000 });
+  openOrderQuotaModal(data.orders[0], { lim_kb: 10, lim_kwexpand: 30, lim_articles: 100, lim_imagetext: 25, lim_video: 7, lim_crawl: 200, lim_source: 8000 });
 }
 
 </script>
