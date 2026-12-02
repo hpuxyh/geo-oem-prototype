@@ -1476,45 +1476,6 @@ dd {
 .icon-preset-btn:hover { border-color: var(--blue); color: var(--blue); }
 .icon-preset-btn img { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; display: block; }
 .brand-mark img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
-.plat-check-fieldset {
-  grid-column: 1 / -1;
-  border: 1px solid var(--line);
-  background: #f8fafd;
-  border-radius: 12px;
-  padding: 11px 14px 13px;
-}
-.plat-check-fieldset legend {
-  padding: 0 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-.plat-check-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.plat-check-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1.5px solid var(--line-strong);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition: all .14s ease;
-}
-.plat-check-pill:hover { border-color: var(--blue); color: var(--blue); }
-.plat-check-pill:has(input:checked) {
-  background: #eff6ff;
-  border-color: #2563eb;
-  color: #1d4ed8;
-}
-.plat-check-pill input { min-height: auto; margin: 0; accent-color: #2563eb; }
 .order-plat-mini { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .order-plat-mini span {
   display: inline-block; padding: 1px 6px; border-radius: 5px;
@@ -1900,7 +1861,10 @@ if (!portalRole) {
 }
 if (portalRole) {
   const changes = load(portalCacheKey,{});
-  data.orders.forEach(o=>{ if (changes[o.id]) Object.assign(o,changes[o.id]); });
+  data.orders.forEach(o => {
+    const change = changes[o.id];
+    if (change?.service) o.service = change.service;
+  });
 }
 const people = role => data.people.filter(p=>p.role===role);
 const tag = value => badge(value,colors[value]);
@@ -1966,14 +1930,6 @@ const ALL_AI_PLATFORMS = ['Deepseek', '豆包', '元宝', '千问', '文心一�
 const DEFAULT_ORDER_PLATFORMS = ['Deepseek', '豆包', '元宝'];
 function getOrderPlatforms(o) {
   return Array.isArray(o?.platforms) && o.platforms.length ? o.platforms : [...DEFAULT_ORDER_PLATFORMS];
-}
-function renderPlatformCheckField(selected = DEFAULT_ORDER_PLATFORMS) {
-  const set = new Set(Array.isArray(selected) && selected.length ? selected : DEFAULT_ORDER_PLATFORMS);
-  return `<fieldset class="plat-check-fieldset"><legend>生效 AI 平台 *（至少勾选 1 个 AI 平台）</legend>
-    <div class="plat-check-list">
-      ${ALL_AI_PLATFORMS.map(p => `<label class="plat-check-pill"><input type="checkbox" name="platforms" value="${esc(p)}" ${set.has(p)?'checked':''}><span>${esc(p)}</span></label>`).join('')}
-    </div>
-  </fieldset>`;
 }
 function appendOrderQuotaLog(orderId, desc) {
   const k = 'geo-oem-quota-logs-v1-' + tenantId;
@@ -4573,12 +4529,6 @@ function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
       </div>
     </div>` +
     `<div id="newOrderQuotaSummary" class="wide">${renderNewOrderQuotaSummary('服务版', wTier)}</div>` +
-    `<div class="wide" style="padding:10px 12px;border-radius:10px;background:#fafcff;border:1px solid var(--line)">
-      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:12.5px;line-height:1.5">
-        <input type="checkbox" name="allow_api" value="1" style="margin-top:3px;min-height:auto;accent-color:var(--blue)">
-        <span><b>允许本单通过开放 API 接入</b>（默认关闭）<br><small class="muted">开启后，外部系统可通过本单编号调用 API，按本单额度和信源规则结算。关闭时外部调用返回 403，客户仍可在 SaaS 页面使用套餐。</small></span>
-      </label>
-    </div>` +
     `<div id="addOrderFeePreview" class="order-fee-preview ${initPreview.enough?'':'insufficient'}">${initPreview.html}</div>` +
     '<label class="wide">备注<textarea name="note" maxlength="300"></textarea></label>' +
     `</div><button type="submit" class="primary" ${initPreview.enough?'':'disabled'}>${initPreview.enough ? '确认新建订单并扣费 ¥'+initPreview.fee.toLocaleString('zh-CN') : '余额不足，请通过 CRM 充值入账'}</button></form>`,
@@ -4604,10 +4554,11 @@ function editOrder(o) {
     form('editOrder',
       salesField + assignment +
       select('订单状态','service',statusList, statusList.includes(o.service) ? o.service : statusList[0]) +
-      `<label>榜单状态（由后台爬虫自动同步）<input value="${esc(o.rank)}" readonly disabled></label>` +
-      field('累计发布（篇）','published',o.published,'number','required min="0" step="1"') +
-      renderPlatformCheckField(getOrderPlatforms(o)) +
-      `<label class="wide" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;padding:8px 10px;border-radius:9px;background:#fafcff;border:1px solid var(--line)"><input type="checkbox" name="allow_api" value="1" ${isOrderApiAllowed(o) ? 'checked' : ''} style="min-height:auto;accent-color:var(--blue)"><span><b>允许本单通过开放 API 接入</b>（关闭后外部传入本单 order_id 将被 403 拦截）</span></label>`,
+      `<label>榜单状态<input value="${esc(o.rank)}" readonly></label>` +
+      `<label>累计发布<input value="${esc(o.published ?? 0)} 篇" readonly></label>` +
+      `<label>套餐<input value="${esc(orderVersion(o.package))} · ${esc(orderTierInfo(o).fullName)}" readonly></label>` +
+      `<label class="wide">服务周期<input value="${esc(o.start)} 至 ${esc(o.end)}" readonly></label>` +
+      `<label class="wide">生效 AI 平台<input value="${esc(getOrderPlatforms(o).join('、'))}" readonly></label>`,
       o.id));
 }
 function editPerson(role,p) {
@@ -4712,7 +4663,7 @@ const updates = {
       rank:ranks[0], start:startDate, end:endDate,
       published:0, renewal:'待联系', note:values.note || '',
       platforms: plats,
-      allowApi: Boolean(values.allow_api),
+      allowApi: false,
       quotas: quotasObj,
       modules:[...partnerClientModules]
     };
@@ -4733,15 +4684,11 @@ const updates = {
       if (!values.owner && values.service!=='待派单') return '服务版订单进入交付前请先分配优化师';
       if (values.owner && values.service==='待派单') values.service = '待启动';
     }
-    const plats = Array.isArray(values.platforms) ? values.platforms : (values.platforms ? [values.platforms] : []);
-    if (!plats.length) return '请至少勾选 1 个生效平台';
+    if (svc && !serviceStatuses.includes(values.service)) return '请选择有效的订单状态';
     Object.assign(o, {
       sales: values.sales || o.sales,
       owner: values.owner,
-      service: values.service,
-      published: Number(values.published),
-      platforms: plats,
-      allowApi: Boolean(values.allow_api)
+      service: values.service
     });
   },
   editPerson(values,id) {
@@ -4804,10 +4751,9 @@ document.addEventListener('submit',event=>{
   const form = event.target;
   if (!Object.hasOwn(updates,form.id)) return;
   event.preventDefault();
-  const fd = new FormData(form);
-  const formValues = Object.fromEntries(fd);
-  if (form.id === 'addOrder' || form.id === 'editOrder') {
-    formValues.platforms = fd.getAll('platforms');
+  const formValues = Object.fromEntries(new FormData(form));
+  if (form.id === 'editOrder' && !portalRole) {
+    data.orders = load(storageKey, data).orders;
   }
   const error = updates[form.id](formValues,form.dataset.id);
   if (error) { toast(error); return; }
@@ -4817,7 +4763,7 @@ document.addEventListener('submit',event=>{
     const id = form.dataset.id;
     changes[id] = {...changes[id],...Object.fromEntries(new FormData(form))};
     delete changes[id].owner;
-    if (form.id==='editOrder') changes[id].published=Number(changes[id].published);
+    if (form.id==='editOrder') delete changes[id].published;
     stored = save(portalCacheKey,changes);
   } else stored = save(storageKey,data);
   if ($('#dialog').open) $('#dialog').close();

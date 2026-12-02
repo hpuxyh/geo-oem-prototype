@@ -2182,7 +2182,10 @@ function syncLivePartnerOrders() {
   }));
   data.orders = allOrders.filter(o => o.sales === portalAccount);
   const changes = load('geo-oem-account-'+portalRole+'-'+portalAccount+tenantSuffix, {});
-  data.orders.forEach(o=>{ if (changes[o.id]) Object.assign(o,changes[o.id]); });
+  data.orders.forEach(o => {
+    const change = changes[o.id];
+    if (change?.service) o.service = change.service;
+  });
 }
 syncLivePartnerOrders();
 const people = role => data.people.filter(p=>p.role===role);
@@ -2481,7 +2484,7 @@ function editOrder(o) {
     select('优化师','owner',['未分配',...owners],o.owner||'未分配');
   modal('编辑交付 · '+o.customer,form('editOrder',assignment+
     select('服务状态','service',staffView ? statuses.slice(1) : statuses,o.service)+`<label>榜单状态（由后台爬虫自动同步）<input value="${esc(o.rank)}" readonly disabled></label>`+
-    field('累计发布（篇）','published',o.published,'number','required min="0" step="1"'),o.id));
+    `<label>累计发布<input value="${esc(o.published ?? 0)} 篇" readonly></label>`,o.id));
 }
 function editPerson(role,p) {
   modal((p?'编辑':'新增')+role,form('editPerson',field('姓名','name',p?.name||'','text',p?'required readonly':'required maxlength="20"')+
@@ -2519,7 +2522,9 @@ const updates = {
     delete values.rank;
     if (!values.owner && values.service!=='待派单') return '请先分配优化师';
     if (values.owner && values.service==='待派单') values.service='待启动';
-    Object.assign(data.orders.find(o=>o.id===id),values,{published:Number(values.published)});
+    const order = data.orders.find(o => o.id === id);
+    if (!order) return '未找到订单';
+    Object.assign(order, { owner: values.owner, service: values.service });
   },
   editPerson(values,id) {
     values.name=values.name.trim();
@@ -2547,7 +2552,7 @@ document.addEventListener('submit',event=>{
     const id = form.dataset.id;
     changes[id] = {...changes[id],...Object.fromEntries(new FormData(form))};
     delete changes[id].owner;
-    if (form.id==='editOrder') changes[id].published=Number(changes[id].published);
+    if (form.id==='editOrder') delete changes[id].published;
     stored = save(portalCacheKey,changes);
   } else stored = save(storageKey,data);
   if ($('#dialog').open) $('#dialog').close();

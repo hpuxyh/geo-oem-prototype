@@ -1758,7 +1758,11 @@ function syncLiveOptimizerOrders() {
   // 仅承接「服务版」且已分配给当前优化师的订单（工具版客户自助，不进入优化师系统）
   data.orders = (live.orders || initial.orders).filter(o => orderVersion(o.package)==='服务版' && o.owner === portalAccount);
   const changes = load('geo-oem-account-'+portalRole+'-'+portalAccount+tenantSuffix, {});
-  data.orders.forEach(o=>{ if (changes[o.id]) Object.assign(o,changes[o.id]); });
+  data.orders.forEach(o => {
+    const change = changes[o.id];
+    if (change?.service) o.service = change.service;
+    if (Array.isArray(change?.platforms) && change.platforms.length) o.platforms = change.platforms;
+  });
 }
 function persistOptimizerOrderPatch(id, patch) {
   const live = load(storageKey, structuredClone(initial));
@@ -2246,7 +2250,6 @@ function editOrder(o) {
   modal('编辑', `
     <form id="editOrder" data-id="${esc(o.id)}">
       <input type="hidden" name="owner" value="${esc(o.owner)}">
-      <input type="hidden" name="published" value="${esc(o.published)}">
       <div class="form-grid" style="margin-bottom:0">
         <label class="wide">客户名称<input class="opt-ro-input" value="${esc(o.customer)}" readonly></label>
         <label>归属服务商<input class="opt-ro-input" value="${esc(data.brand || '青屿增长')}" readonly></label>
@@ -2359,7 +2362,9 @@ const updates = {
     if (!Array.isArray(plats) || !plats.length) return '请至少选择 1 个生效平台';
     if (!values.owner && values.service!=='待派单') return '请先分配优化师';
     if (values.owner && values.service==='待派单') values.service='待启动';
-    Object.assign(data.orders.find(o=>o.id===id),values,{published:Number(values.published), platforms:plats});
+    const order = data.orders.find(o => o.id === id);
+    if (!order) return '未找到订单';
+    Object.assign(order, { owner: values.owner, service: values.service, platforms: plats });
   },
   editPerson(values,id) {
     values.name=values.name.trim();
@@ -2393,9 +2398,9 @@ document.addEventListener('submit',event=>{
       let plats = [];
       try { plats = JSON.parse(changes[id].platformsJson || '[]'); } catch {}
       delete changes[id].platformsJson;
-      changes[id].published=Number(changes[id].published);
+      delete changes[id].published;
       if (Array.isArray(plats) && plats.length) changes[id].platforms = plats;
-      persistOptimizerOrderPatch(id, { service:changes[id].service, published:changes[id].published, platforms:changes[id].platforms });
+      persistOptimizerOrderPatch(id, { service:changes[id].service, platforms:changes[id].platforms });
     }
     stored = save(cacheKey,changes);
   } else stored = save(storageKey,data);
