@@ -3060,7 +3060,7 @@ function openRateRulesModal() {
       ['<b style="white-space:nowrap">6 项订单扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue)">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)}<br>生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'仅当单笔订单向上突破所属词数 SKU 上限时按增量预扣，消耗时不重复扣费'],
       ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">按媒体标价实扣</span>','<b>按所选媒体标价实扣</b>','不走扩容包：信源上限仅作防超支风控阈值（调高不扣钱）；服务版实扣余额，工具版消耗划拨花费'],
       ['<b style="white-space:nowrap">销售售前工具</b>','<span style="white-space:nowrap">按实际调用实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'按销售月度额度管控预算，实际使用时从代理商 CRM 余额实扣'],
-      ['<b style="white-space:nowrap">核心能力 API</b>','<span style="white-space:nowrap">10 按次 / 1 信源 / 1 含于爬虫</span>','<b style="color:var(--blue)">与 SaaS 共用 CRM 余额</b>','绑定已开 API 订单消耗套餐额度；纯 API 按次实扣；发文按媒体标价实扣；周报不单独收费（随爬虫计费）']
+      ['<b style="white-space:nowrap">核心能力 API</b>','<span style="white-space:nowrap">10 按次 / 1 按份 / 1 信源 / 1 随爬虫</span>','<b style="color:var(--blue)">与 SaaS 共用 CRM 余额</b>','订单内的交付 API 使用套餐额度；售后报告按份独立扣费；发文按媒体标价实扣；周报随爬虫计费']
     ]),
     true
   );
@@ -3650,7 +3650,8 @@ function getCoreApiCatalog(tid = tenantId) {
     { key: 'source_pub',    group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',       mode: '按媒体标价', unit: srcUnit, isSource: true, desc: '提交稿件发布至第三方权威信源媒体（测试默认：长三角城市网）' },
     { key: 'crawler',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: '按调用次数', unit: r.crawl,       desc: '实时抓取指定 AI 平台回答并判定在榜/掉榜与占位结果（注：不返回爬虫明细数据）' },
     { key: 'baseline',      group: '监测复盘',       name: '基线 API',           path: '/v1/geo/baseline/check',       mode: '按调用次数', unit: r.baseline,    desc: '多 AI 平台品牌提及率、排名位次与竞品对比基线测算' },
-    { key: 'weekly_report', group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: '不单独收费', unit: 0.00, isFree: true, desc: '自动汇总 12 平台曝光、在榜趋势与信源引用的交付周报数据（不单独收费，按爬虫 API 监测费用计收）' }
+    { key: 'after_sales_report', group: '监测复盘', name: '售后报告 API', path: '/v1/geo/report/after-sales', mode: '按份收费', unit: 25.00, quantityUnit: '份', requiresOrder: true, desc: '根据客户订单生成交付总结。原型参考价 ¥25/份，从代理商账户余额扣费。' },
+    { key: 'weekly_report', group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: '不单独收费', unit: 0.00, isFree: true, quantityUnit: '份', desc: '自动汇总 12 平台曝光、在榜趋势与信源引用的交付周报数据（不单独收费，按爬虫 API 监测费用计收）' }
   ];
 }
 
@@ -3703,7 +3704,7 @@ function renderApiOrderSummaryTable(logs) {
   });
   const rows = [...map.values()].sort((a, b) => b.total - a.total);
   return table(
-    ['归属订单 / 客户企业', '订单版本', 'API 调用次数', '按次能力 API 费用', '三方信源 API 费用', '本单 API 合计扣费', '首次 / 最近调用时间', '操作'],
+    ['归属订单 / 客户企业', '订单版本', 'API 调用次数', '能力 API 费用（含按份）', '三方信源 API 费用', '本单 API 合计扣费', '首次 / 最近调用时间', '操作'],
     rows.map(r => {
       const vTone = r.version === '工具版' ? 'green' : (r.version === '服务版' ? 'blue' : 'amber');
       return [
@@ -3862,10 +3863,22 @@ function apiPage() {
   if (!apiTestOrderId || (!['PRE-SALES', 'PURE-API'].includes(apiTestOrderId) && !data.orders.some(o => o.id === apiTestOrderId))) {
     apiTestOrderId = data.orders[0]?.id || 'PURE-API';
   }
-  const totalCalls = catalog.reduce((s, item) => s + Number(cfg.usage[item.key] || 0), 0);
-  const callApiFee = catalog.filter(i => !i.isSource).reduce((s, i) => s + Number(cfg.usage[i.key] || 0) * i.unit, 0);
-  const srcApiFee = Number(cfg.sourceSpend || 0);
-  const distinctOrders = new Set((cfg.logs || []).map(l => l.orderId).filter(id => id && !['PRE-SALES', 'PURE-API'].includes(id))).size;
+  const month = accNow().slice(0, 7);
+  const monthLogs = (cfg.logs || []).filter(log => String(log.billTime || log.callTime || log.time || '').startsWith(month));
+  const monthTotals = new Map();
+  let callApiFee = 0;
+  let srcApiFee = 0;
+  for (const log of monthLogs) {
+    const totals = monthTotals.get(log.modKey) || { count: 0, cost: 0 };
+    const cost = Number(log.cost || 0);
+    totals.count += 1;
+    totals.cost += cost;
+    monthTotals.set(log.modKey, totals);
+    if (log.modKey === 'source_pub') srcApiFee += cost;
+    else callApiFee += cost;
+  }
+  const totalCalls = monthLogs.length;
+  const distinctOrders = new Set(monthLogs.map(l => l.orderId).filter(id => id && !['PRE-SALES', 'PURE-API'].includes(id))).size;
   const orderOptionsHtml = data.orders.map(o =>
     `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))}）</option>`
   ).join('') +
@@ -3899,7 +3912,7 @@ function apiPage() {
     } else {
       orderGuardStrip = `<div style="margin:0 20px 14px;padding:10px 14px;border-radius:11px;background:#f8fafd;border:1px solid var(--line);font-size:12.5px;color:var(--ink-soft)">
         ${badge(apiTestOrderId === 'PURE-API' ? '纯 API 项目模式' : '售前公共调用', 'amber')}
-        <span style="margin-left:6px">未绑定 SaaS 套餐订单：10 项按次 API 实时扣除代理商 CRM 余额，发文（信源）API 按媒体标价实扣，周报 API 不单独收费（随爬虫计费）。</span>
+        <span style="margin-left:6px">未绑定 SaaS 套餐订单：10 项按次 API 实时扣除代理商 CRM 余额，发文（信源）API 按媒体标价实扣，周报 API 随爬虫计费。售后报告须绑定客户订单。</span>
       </div>`;
     }
     tabPanelHtml = `
@@ -3922,8 +3935,7 @@ function apiPage() {
         ${table(
           ['核心能力模块 / 接口路径', '计费方式', '收费标准', '本月调用', '本月小计', '操作'],
           visibleCatalog.map(item => {
-            const cnt = Number(cfg.usage[item.key] || 0);
-            const sub = item.isSource ? Number(cfg.sourceSpend || 0) : cnt * item.unit;
+            const { count: cnt, cost: sub } = monthTotals.get(item.key) || { count: 0, cost: 0 };
             const gTone = item.group === '售前规划' ? 'amber' : (item.group === '知识底座' ? 'green' : (item.group === '监测复盘' ? '' : 'blue'));
             return [
               `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>${esc(item.name)}</b>${badge(item.group, gTone)}</div><span class="api-method-tag">POST</span><span class="api-path-code">${esc(item.path)}</span><br><small class="muted">${esc(item.desc)}</small>`,
@@ -3932,8 +3944,8 @@ function apiPage() {
                 ? `<b>按媒体标价</b><br><small class="muted">示例媒体 ¥${item.unit.toFixed(2)}/篇</small>`
                 : (item.isFree
                     ? `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫 API 计费</small>`
-                    : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / 次</b>`),
-              `<b>${cnt} 次</b>`,
+                    : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / ${item.quantityUnit || '次'}</b>`),
+              `<b>${cnt} ${item.isSource ? '篇' : (item.quantityUnit || '次')}</b>`,
               item.isFree ? `<b style="color:var(--green)">¥0.00</b>` : `<b>¥${sub.toFixed(2)}</b>`,
               `<button type="button" class="link-button" data-api-test="${esc(item.key)}">测试调用</button>`
             ];
@@ -3984,7 +3996,7 @@ function apiPage() {
         ${section('接口凭证与安全配置', badge(cfg.enabled ? '鉴权已开启' : '已暂停调用', cfg.enabled ? 'green' : 'amber'))}
         <div class="rate-alert-box" style="margin-bottom:14px">
           <span style="font-size:16px;line-height:1.2">ⓘ</span>
-          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；推词、报价、诊断报告、企业营销知识库、生词、生文、图文、生视频、爬虫、基线等<b>10 项核心能力 API 按调用次数实时扣费</b>，发文（信源）API 按所选媒体标价实扣，<b>周报 API 不单独收费（随爬虫 API 计费）</b>，且爬虫 API 不返回爬虫明细数据。每笔调用精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
+          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；推词、报价、诊断报告、企业营销知识库、生词、生文、图文、生视频、爬虫、基线等<b>10 项核心能力 API 按调用次数实时扣费</b>。售后报告须绑定客户订单，按份从代理商余额单独扣费；发文（信源）API 按所选媒体标价实扣，<b>周报 API 不单独收费（随爬虫 API 计费）</b>，且爬虫 API 不返回爬虫明细数据。每笔调用精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
         </div>
         <div class="api-cred-grid">
           <div class="api-cred-item">
@@ -4023,7 +4035,7 @@ function apiPage() {
     heading('核心能力 API 接入', '开放平台核心能力模块 API，扣费细化至订单维度与精确请求/扣费时间，共用 CRM 充值余额。') +
     `<div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       ${metric('本月 API 总调用', totalCalls.toLocaleString('zh-CN') + ' 次', `覆盖 ${distinctOrders} 笔绑定订单及售前调用`)}
-      ${metric('核心能力 API 消费', '¥' + callApiFee.toLocaleString('zh-CN', { minimumFractionDigits: 2 }), '按接口调用次数实时扣费')}
+      ${metric('核心能力 API 消费', '¥' + callApiFee.toLocaleString('zh-CN', { minimumFractionDigits: 2 }), '按本月扣费明细汇总')}
       ${metric('三方信源接口消费', '¥' + srcApiFee.toLocaleString('zh-CN', { minimumFractionDigits: 2 }), '按所选媒体标价实时扣费')}
       ${metric('API 鉴权状态', cfg.enabled ? '已启用' : '已暂停', cfg.enabled ? '可正常发起签名请求' : '已暂停外部调用')}
     </div>
@@ -4862,6 +4874,10 @@ document.addEventListener('click', event => {
     apiTestOrderId = selOrderId;
     const isUnbound = selOrderId === 'PRE-SALES' || selOrderId === 'PURE-API';
     const targetOrder = !isUnbound ? data.orders.find(x => x.id === selOrderId) : null;
+    if (item.requiresOrder && !targetOrder) {
+      toast('请选择客户订单后再测试售后报告 API');
+      return;
+    }
     const orderId = targetOrder ? targetOrder.id : selOrderId;
     const customer = targetOrder ? targetOrder.customer : (selOrderId === 'PURE-API' ? '纯 API 独立调用' : '售前商机调用');
     const version = targetOrder ? orderVersion(targetOrder.package) : (selOrderId === 'PURE-API' ? '纯 API 版' : '售前公共');
@@ -4960,6 +4976,7 @@ document.addEventListener('click', event => {
     }
 
     const recType = item.isSource ? '信源发稿' : 'API 调用';
+    const quantityUnit = item.isSource ? '篇' : (item.quantityUnit || '次');
     const usePkgQuota = Boolean(targetOrder && qMeta && targetQ);
     let pay = { ok: true, balance: accGetBalance(tenantId) };
     let actualCost = 0;
@@ -4981,7 +4998,7 @@ document.addEventListener('click', event => {
     } else {
       const desc = item.isSource
         ? `API 调用「${item.name}」（${orderTag} · 长三角城市网 × 1 篇）`
-        : `API 调用「${item.name}」× 1 次（${orderTag} · ¥${item.unit.toFixed(2)}/次）`;
+        : `API 调用「${item.name}」× 1 ${quantityUnit}（${orderTag} · ¥${item.unit.toFixed(2)}/${quantityUnit}）`;
       pay = accDeduct(tenantId, recType, desc, item.unit);
       if (!pay.ok) { toast(pay.msg); return; }
       actualCost = item.unit;
@@ -4997,7 +5014,7 @@ document.addEventListener('click', event => {
     cfg.logs.unshift({
       id: reqId, orderId, customer, version, modKey: item.key,
       mod: item.name, path: item.path, billingMode: billingModeLabel, quotaNote,
-      callTime, billTime, ms, status: 200, qty: item.isSource ? '1 篇' : (item.key === 'weekly_report' ? '1 份' : '1 次'),
+      callTime, billTime, ms, status: 200, qty: `1 ${quantityUnit}`,
       cost: actualCost, after: pay.balance
     });
     saveApiCfg(tenantId, cfg);
@@ -5009,7 +5026,7 @@ document.addEventListener('click', event => {
       customer,
       edition: version,
       module: item.name,
-      billing_mode: item.isFree ? 'bundled_with_crawler' : (usePkgQuota ? 'order_package_quota' : (item.isSource ? 'media_price' : 'per_call')),
+      billing_mode: item.isFree ? 'bundled_with_crawler' : (usePkgQuota ? 'order_package_quota' : (item.isSource ? 'media_price' : item.quantityUnit === '份' ? 'per_report' : 'per_call')),
       ...(quotaSnap ? { order_quota: quotaSnap } : {}),
       ...(targetOrder && item.isSource && targetQ ? { order_source_spend: { spent_cny: targetQ.sourceSpend, limit_cny: targetQ.sourceLimit } } : {}),
       call_time: callTime,
@@ -5018,7 +5035,9 @@ document.addEventListener('click', event => {
       remaining_balance_cny: pay.balance,
       data: item.isSource
         ? { media: '长三角城市网', task_status: 'submitted' }
-        : (item.key === 'crawler'
+        : item.key === 'after_sales_report'
+          ? { status: 'success', report_id: `REPORT-${reqId}`, report_type: 'after_sales', order_id: orderId }
+          : (item.key === 'crawler'
             ? { status: 'success', latency_ms: ms, rank_summary: '在榜 · 第 2 位', raw_crawl_details: null }
             : { status: 'success', latency_ms: ms })
     }, null, 2);

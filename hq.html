@@ -1914,13 +1914,20 @@ function hqRechargeModal(pid) {
 }
 
 const BASE_REC_IDS = new Set(DEFAULT_RECORDS.map(r => r.id));
+function availableBillingPeriods() {
+  const periods = new Set([...Object.keys(billingPeriods), accNow().slice(0, 7)]);
+  for (const record of accLoad(ACC_KEYS.records, DEFAULT_RECORDS)) {
+    const month = String(record.time || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(month)) periods.add(month);
+  }
+  return [...periods].sort().reverse();
+}
 function getPeriodBillingRows(period) {
   const baseRows = (billingPeriods[period] || []).map(row => ({ ...row }));
-  if (period !== Object.keys(billingPeriods)[0]) return baseRows;
   const byPartner = new Map(baseRows.map(r => [r.partner, r]));
   const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS);
   for (const r of recs) {
-    if (BASE_REC_IDS.has(r.id) || r.amount >= 0) continue;
+    if (String(r.time || '').slice(0, 7) !== period || BASE_REC_IDS.has(r.id) || r.amount >= 0) continue;
     let row = byPartner.get(r.partner);
     if (!row) {
       row = { partner: r.partner, baseOrders: 0, articles: 0, keywordTool: 0, baseline: 0, presales: 0, crawlCount: 0, sourceSpend: 0 };
@@ -1947,7 +1954,10 @@ function getPeriodBillingRows(period) {
       row.crawlCount += m ? Number(m[1]) : Math.max(1, Math.round(cents / unit));
     } else if (r.type === 'API 调用') {
       const d = String(r.desc || '');
-      if (d.includes('生文')) row.articles += 1;
+      if (d.startsWith('API 调用「售后报告 API」')) {
+        row.afterSalesReports = (row.afterSalesReports || 0) + 1;
+        row.afterSalesReportCents = (row.afterSalesReportCents || 0) + cents;
+      } else if (d.includes('生文')) row.articles += 1;
       else if (d.includes('基线')) row.baseline += 1;
       else if (d.includes('诊断')) row.presales += 1;
       else if (d.includes('爬虫')) row.crawlCount += 1;
@@ -1963,13 +1973,13 @@ function getPeriodBillingRows(period) {
 function hqSimpleBillingPage() {
   const rows = getPeriodBillingRows(billingFilter.period).filter(bill=>!billingFilter.partner||bill.partner===billingFilter.partner);
   const total = rows.reduce((sum,bill)=>sum+billAmount(bill),0);
-  const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r=>!billingFilter.partner||r.partner===billingFilter.partner);
-  const headings = ['代理商','当前余额','建单/续费基础费','生文','选词','基线测算','售前报告','爬虫','信源','本期合计','操作'];
+  const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r=>String(r.time || '').slice(0, 7) === billingFilter.period && (!billingFilter.partner || r.partner === billingFilter.partner));
+  const headings = ['代理商','当前余额','建单/续费基础费','生文','选词','基线测算','售前报告','爬虫','信源','售后报告 API','本期合计','操作'];
   const totBaseOrders = rows.reduce((s,b)=>s+(b.baseOrders||0),0);
   const totCrawlAndSource = rows.reduce((s,b)=>s+itemAmount(b,billingItems[4])+itemAmount(b,billingItems[5]),0);
   return introduction('余额与消费明细') +
   `<section class="panel"><div class="filters">
-     <label>账期 <select id="billing-period">${options(Object.keys(billingPeriods),billingFilter.period)}</select></label>
+     <label>账期 <select id="billing-period">${options(availableBillingPeriods(),billingFilter.period)}</select></label>
      <label>代理商 <select id="billing-partner"><option value="">全部代理商</option>${partners.map(p=>
        `<option value="${esc(p.id)}" ${p.id===billingFilter.partner?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
    </div></section>
@@ -1990,6 +2000,7 @@ function hqSimpleBillingPage() {
          ...billingItems.map(item => item.mode==='markup'
            ? `<b>${billMoney(itemAmount(bill,item))}</b><br><small>成本 ${billMoney(bill[item.key])} × ${(priceFor(partner,item)/100).toFixed(2)}</small>`
            : `${quantity(bill[item.key]||0)} ${item.unit}<br><small>${billMoney(itemAmount(bill,item))}</small>`),
+         `${quantity(bill.afterSalesReports || 0)} 份<br><small>${billMoney(bill.afterSalesReportCents || 0)}</small>`,
          `<b>${billMoney(billAmount(bill))}</b>`,
          `<div class="cell-actions"><button class="link-button hq-price-btn" data-hq="pricing" data-id="${esc(bill.partner)}">调价</button><button class="link-button" data-hq-charge="${esc(bill.partner)}">CRM 充值</button>${action('bill-details','明细',bill.partner)}</div>`
        ];
@@ -2082,7 +2093,7 @@ const itemAmount = (bill,item) => {
   const val = priceFor(findPartner(bill.partner),item);
   return item.mode==='markup' ? Math.round((bill[item.key]||0) * val / 100) : (bill[item.key]||0) * val;
 };
-const billAmount = bill => (bill.baseOrders||0) + billingItems.reduce((sum,item)=>sum+itemAmount(bill,item),0);
+const billAmount = bill => (bill.baseOrders||0) + (bill.afterSalesReportCents || 0) + billingItems.reduce((sum,item)=>sum+itemAmount(bill,item),0);
 function priceInputFields(partner) {
   const unitItems = billingItems.filter(i => i.mode !== 'markup');
   const markupItems = billingItems.filter(i => i.mode === 'markup');
@@ -2117,7 +2128,7 @@ function pricesFrom(formData) {
   }
   return prices;
 }
-const billingFilter = {period:Object.keys(billingPeriods)[0],partner:''};
+const billingFilter = {period:accNow().slice(0, 7),partner:''};
 function billingPage() { return hqSimpleBillingPage(); }
 function showBillingDetail(partnerId) {
   const bill = getPeriodBillingRows(billingFilter.period).find(row=>row.partner===partnerId);
@@ -2132,7 +2143,8 @@ function showBillingDetail(partnerId) {
         item.mode==='markup' ? '成本 '+billMoney(bill[item.key]) : quantity(bill[item.key]||0)+' '+item.unit,
         item.mode==='markup' ? (priceFor(partner,item)/100).toFixed(2)+' 倍' : billMoney(priceFor(partner,item))+' / '+item.unit,
         billMoney(itemAmount(bill,item))
-      ])
+      ]),
+      ['<b>售后报告 API</b>', quantity(bill.afterSalesReports || 0)+' 份', '按实际扣款', billMoney(bill.afterSalesReportCents || 0)]
     ])+details([['本期合计',billMoney(total)]]));
 }
 function updateBillingFilter(field,value) {
