@@ -2208,7 +2208,8 @@ function orderDetails(o) {
   const plats = getOrderPlatforms(o);
   const action = account && page==='sales' ? '' : btn('edit-order',o.owner?'编辑':'分配优化师',o.id,true);
   const wTier = Number(o.wordTier || 3);
-  modal(o.customer+' · '+o.id,details([['订单版本',orderVersion(o.package)],['词×平台组合 SKU',wTier + ' 个词×平台'],['生效平台',plats.join('、')],['服务周期',o.start+' 至 '+o.end+'（固定 3 个月）'],['订单金额',money(o.amount)],
+  const tierTxt = { 1: '基础版套餐（建议优化 1 个词×平台）', 3: '进阶版套餐（建议优化 3 个词×平台）', 5: '顶配版套餐（建议优化 5 个词×平台）' }[wTier] || '进阶版套餐（建议优化 3 个词×平台）';
+  modal(o.customer+' · '+o.id,details([['订单版本',orderVersion(o.package)],['套餐档位',tierTxt],['生效平台',plats.join('、')],['服务周期',o.start+' 至 '+o.end+'（固定 3 个月）'],['订单金额',money(o.amount)],
     ['客户实际所在地',meta.location||'待补充（用于验证收录）'],['客户信息提报表',meta.sheetFile||(meta.sheetUploaded?'已填报可下载':'暂未上传')],
     ['跟单销售',o.sales],['优化师',o.owner||'待分配'],['服务状态',o.service],['榜单状态',o.rank],['累计发布',o.published+' 篇'],
     ['续费状态',o.renewal],['订单备注',o.note||'—']])+ `<div class="actions">${action}<button type="button" class="order-preview" data-opt-act="download-sheet" data-id="${esc(o.id)}">下载提报表</button>${preview(o)}</div>`);
@@ -2266,12 +2267,12 @@ function editOrder(o) {
         <label>订单ID<input class="opt-ro-input" value="${esc(o.id)}" readonly></label>
         <label>服务状态<select name="service">${options(statusList, statusList.includes(o.service) ? o.service : statusList[0])}</select></label>
         <div class="wide" style="display:grid;gap:6px">
-          <span style="font-size:13px;font-weight:600;color:var(--ink)">生效平台（本单「${Number(o.wordTier || 3)} 个词×平台」最多选 ${Number(o.wordTier || 3)} 个）</span>
-          <div class="plat-ms-wrap" id="optPlatPicker" data-max-plats="${Number(o.wordTier || 3)}"></div>
+          <span style="font-size:13px;font-weight:600;color:var(--ink)">生效平台</span>
+          <div class="plat-ms-wrap" id="optPlatPicker"></div>
         </div>
       </div>
 
-      <div class="opt-sec-title">订单套餐额度（${Number(o.wordTier || 3)} 个词×平台 SKU · 固定 3 个月 · 额度内消耗 ¥0）</div>
+      <div class="opt-sec-title">订单套餐额度（${({1:'基础版套餐',3:'进阶版套餐',5:'顶配版套餐'})[Number(o.wordTier || 3)] || '进阶版套餐'} · 固定 3 个月 · 额度内消耗 ¥0）</div>
       <div class="opt-quota-box">
         <div class="opt-quota-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           ${quotaCards}
@@ -2327,8 +2328,6 @@ document.addEventListener('click',event=>{
       if (_optEditPlats.length <= 1) { toast('至少保留 1 个生效平台'); return; }
       _optEditPlats = _optEditPlats.filter(x => x !== p);
     } else {
-      const maxP = Number($('#optPlatPicker')?.dataset.maxPlats || 3);
-      if (_optEditPlats.length >= maxP) { toast(`本单为「${maxP} 个词×平台」SKU，最多选择 ${maxP} 个生效平台`); return; }
       _optEditPlats = ALL_AI_PLATFORMS.filter(x => _optEditPlats.includes(x) || x === p);
     }
     const wasOpen = $('#optPlatPicker')?.classList.contains('open');
