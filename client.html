@@ -2132,6 +2132,70 @@ function curTenantId() {
   const t = oemParams.get('tenant');
   return (t && /^OEM-\d{3,}$/.test(t)) ? t : 'OEM-001';
 }
+function curOrderId() {
+  return (oemParams.get('order') || '').trim() || 'GEO-261107';
+}
+const _CLIENT_PKG_DEFAULTS = { kbMarketing: 10, kwExpand: 30, articles: 80, imageText: 20, videoGen: 5, crawl: 150 };
+function _partnerStoreKey(tid) {
+  return tid === 'OEM-001' ? 'geo-oem-partner-v9' : 'geo-oem-partner-v9-' + tid;
+}
+function consumeOrderPkgQuota(quotaKey, count, label, unit) {
+  const n = Math.max(1, Number(count || 1));
+  const tid = curTenantId();
+  const oid = curOrderId();
+  const defLim = _CLIENT_PKG_DEFAULTS[quotaKey] ?? 80;
+  try {
+    const pKey = _partnerStoreKey(tid);
+    const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
+    if (saved && Array.isArray(saved.orders)) {
+      const ord = saved.orders.find(x => x.id === oid);
+      if (ord) {
+        if (!ord.quotas) ord.quotas = {};
+        if (!ord.quotas[quotaKey] || typeof ord.quotas[quotaKey].used !== 'number') {
+          ord.quotas[quotaKey] = { used: 0, limit: defLim };
+        }
+        const cur = ord.quotas[quotaKey];
+        if (cur.used + n > cur.limit) {
+          return { ok: false, used: cur.used, limit: cur.limit, remain: Math.max(0, cur.limit - cur.used), msg: `当前订单「${label}」套餐额度不足（已用 ${cur.used}/${cur.limit} ${unit}），请联系服务商为您增购扩容包` };
+        }
+        cur.used += n;
+        localStorage.setItem(pKey, JSON.stringify(saved));
+        return { ok: true, used: cur.used, limit: cur.limit, remain: Math.max(0, cur.limit - cur.used) };
+      }
+    }
+  } catch {}
+  return { ok: true, used: n, limit: defLim, remain: Math.max(0, defLim - n) };
+}
+function checkServiceOrderSourceCap(addCost) {
+  const tid = curTenantId();
+  const oid = curOrderId();
+  try {
+    const saved = JSON.parse(localStorage.getItem(_partnerStoreKey(tid)) || 'null');
+    const ord = saved?.orders?.find(x => x.id === oid);
+    if (ord && ord.quotas && Number(ord.quotas.sourceLimit || 0) > 0) {
+      const spent = Number(ord.quotas.sourceSpend || 0);
+      const lim = Number(ord.quotas.sourceLimit);
+      if (spent + Number(addCost || 0) > lim) {
+        return { ok: false, msg: `本单三方信源累计花费将超过防超支风控阈值（已耗 ¥${spent.toLocaleString('zh-CN')} / 阈值 ¥${lim.toLocaleString('zh-CN')}），请联系服务商免费调高本单信源风控阈值` };
+      }
+    }
+  } catch {}
+  return { ok: true };
+}
+function recordServiceOrderSourceSpend(addCost) {
+  const tid = curTenantId();
+  const oid = curOrderId();
+  try {
+    const pKey = _partnerStoreKey(tid);
+    const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
+    const ord = saved?.orders?.find(x => x.id === oid);
+    if (ord) {
+      if (!ord.quotas) ord.quotas = {};
+      ord.quotas.sourceSpend = Number((Number(ord.quotas.sourceSpend || 0) + Number(addCost || 0)).toFixed(2));
+      localStorage.setItem(pKey, JSON.stringify(saved));
+    }
+  } catch {}
+}
 function accGetHqArticlePrice(tid='OEM-001') {
   try {
     const list = JSON.parse(localStorage.getItem('geo-oem-hq-v9') || 'null');
@@ -2380,8 +2444,8 @@ function knowledgePicker(){return studioSection('关联产品知识库','必填'
 function keywordCards(){const words=allStudioKeywords().filter(k=>k.knowledge===creationDraft.knowledge);return words.map(k=>`<label class="studio-choice keyword-choice ${creationDraft.keyword===k.id?'selected':''}" data-keyword-name="${esc(k.name)}"><input type="radio" name="creation-keyword" value="${k.id}" ${creationDraft.keyword===k.id?'checked':''} required><span><b>${esc(k.name)}</b><small>核心词：${esc(k.name)}</small><span class="chip neutral">${k.count} 个语义拓展词</span></span><span class="studio-tag blue">${k.type}</span></label>`).join('');}
 function keywordPicker(){return studioSection('选择关键词包','必填',`<input class="field-control studio-keyword-search" id="creation-keyword-search" placeholder="搜索关键词包名称" aria-label="搜索创建用关键词包"><div class="studio-choice-grid" id="creation-keywords">${keywordCards()}</div><p id="creation-keywords-empty" hidden class="muted">未找到匹配的关键词包。</p>`,studioButton('创建关键词包','studio-new-keyword'));}
 function creationHeader(title,sub){return `<div class="studio-back"><a href="#publishing">← 返回内容库</a><span>AI 创作 / ${title}</span></div>${studioHeading(title,sub)}`;}
-function articleCreatePage(){return `<div class="content studio-page studio-create">${creationHeader('创建文章','连接品牌知识，选择适合你的内容创作方式。')}<form id="studio-article-form">${studioSection('选择生成类型','必选',`<div class="studio-choice-grid">${[['text','智能生文','根据关键词与知识库生成文字稿'],['image','智能图文','根据产品关键词生成文案与配图'],['custom','自定义图文','填写作品信息，上传图片并编排内容'],['rewrite','智能仿写','参考文章结构与表达，创作新的内容']].map(([v,t,d])=>`<label class="studio-choice ${creationDraft.type===v?'selected':''}"><input type="radio" name="article-type" value="${v}" ${creationDraft.type===v?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>`)}${knowledgePicker()}${keywordPicker()}${studioSection('创作要求','选填',`<div class="studio-form-grid"><label class="studio-field span-two">内容方向<textarea name="prompt" rows="3" placeholder="描述内容主题、目标读者与希望强调的信息">${esc(creationDraft.prompt)}</textarea></label><label class="studio-field">文章长度<select name="length"><option value="800" ${creationDraft.length==='800'?'selected':''}>约 800 字</option><option value="1200" ${creationDraft.length==='1200'?'selected':''}>约 1,200 字</option><option value="2000" ${creationDraft.length==='2000'?'selected':''}>约 2,000 字</option></select></label><label class="studio-field">生成数量 <span>1–5 篇</span><input type="number" name="count" min="1" max="5" step="1" required value="${creationDraft.count}"></label><label class="studio-field span-two" id="studio-reference" ${creationDraft.type==='rewrite'?'':'hidden'}>参考文章 <span>必填</span><textarea name="reference" rows="5" placeholder="粘贴你有权使用的参考文章" ${creationDraft.type==='rewrite'?'required':''}>${esc(creationDraft.reference)}</textarea></label><div id="studio-custom-fields" class="span-two" ${creationDraft.type==='custom'?'':'hidden'}><label class="studio-field">作品标题<input name="custom-title" maxlength="120" placeholder="填写图文标题" ${creationDraft.type==='custom'?'required':''}></label><label class="studio-field">图文正文<textarea name="custom-body" rows="5" ${creationDraft.type==='custom'?'required':''}></textarea></label><label class="studio-field">图片素材<input type="file" name="custom-images" accept="image/*" multiple><span id="studio-image-list">选择本地图片用于当前会话预览</span></label></div></div>`)}<div class="studio-form-footer"><span id="article-create-note">创建后加入内容生成队列，按篇自动结算费用。</span><div><a class="btn" href="#publishing">取消</a><button class="btn primary" type="submit" id="article-submit">${creationDraft.type==='custom'?'保存图文草稿':'创建生成任务'}</button></div></div></form></div>`;}
-function videoCreatePage(){return `<div class="content studio-page studio-create">${creationHeader('创建视频','将品牌知识转化为视频内容，统一管理模板、配音与创作任务。')}<form id="studio-video-form">${knowledgePicker()}${keywordPicker()}${studioSection('视频创作方向','可编辑',`<label class="studio-field">脚本重点<textarea name="video-script" rows="3" placeholder="描述目标观众、希望回答的问题、品牌信息与行动建议">${esc(serviceContext.videoSource?.insight||'')}</textarea></label>`)}<div class="studio-video-columns">${studioSection('模板选择','必选',`<div class="studio-template-layout"><div class="studio-template-list">${videoTemplates.map((t,i)=>`<label class="studio-template ${creationDraft.template===t?'selected':''}"><input type="radio" name="video-template" value="${t}" ${creationDraft.template===t?'checked':''} required><span class="template-thumb theme-${i%4}">${icon('spark')}</span><span>${t}</span>${i<3?'<span class="studio-tag blue">推荐</span>':''}<small>9:16</small></label>`).join('')}</div><div class="studio-template-preview" id="studio-template-preview">${templatePreview()}</div></div>`)}${studioSection('音色选择','必选',`<p class="studio-voice-note">使用浏览器中文语音试听，实际生成音色以接入的配音服务为准。</p><div class="studio-voice-grid">${voiceNames.map((v,i)=>`<div class="studio-voice ${creationDraft.voice===v?'selected':''}"><label><input type="radio" name="video-voice" value="${v}" ${creationDraft.voice===v?'checked':''} required><span>${v}</span><small>${i===3?'男':'女'}</small></label><button type="button" data-action="studio-voice" data-index="${i}" aria-label="试听${v}">▷ 试听</button></div>`).join('')}</div><p id="studio-voice-status" role="status"></p>`)}</div>${studioSection('视频生成数量','必填 · 1–5 条',`<label class="studio-field studio-count"><input type="number" name="video-count" min="1" max="5" step="1" required value="${creationDraft.videoCount}" aria-label="视频生成数量"></label>`)}<div class="studio-form-footer"><span>创建后加入视频生成任务队列。</span><div><a class="btn" href="#publishing">取消</a><button class="btn primary" type="submit">创建视频任务</button></div></div></form></div>`;}
+function articleCreatePage(){return `<div class="content studio-page studio-create">${creationHeader('创建文章','连接品牌知识，选择适合你的内容创作方式。')}<form id="studio-article-form">${studioSection('选择生成类型','必选',`<div class="studio-choice-grid">${[['text','智能生文','根据关键词与知识库生成文字稿'],['image','智能图文','根据产品关键词生成文案与配图'],['custom','自定义图文','填写作品信息，上传图片并编排内容'],['rewrite','智能仿写','参考文章结构与表达，创作新的内容']].map(([v,t,d])=>`<label class="studio-choice ${creationDraft.type===v?'selected':''}"><input type="radio" name="article-type" value="${v}" ${creationDraft.type===v?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>`)}${knowledgePicker()}${keywordPicker()}${studioSection('创作要求','选填',`<div class="studio-form-grid"><label class="studio-field span-two">内容方向<textarea name="prompt" rows="3" placeholder="描述内容主题、目标读者与希望强调的信息">${esc(creationDraft.prompt)}</textarea></label><label class="studio-field">文章长度<select name="length"><option value="800" ${creationDraft.length==='800'?'selected':''}>约 800 字</option><option value="1200" ${creationDraft.length==='1200'?'selected':''}>约 1,200 字</option><option value="2000" ${creationDraft.length==='2000'?'selected':''}>约 2,000 字</option></select></label><label class="studio-field">生成数量 <span>1–5 篇</span><input type="number" name="count" min="1" max="5" step="1" required value="${creationDraft.count}"></label><label class="studio-field span-two" id="studio-reference" ${creationDraft.type==='rewrite'?'':'hidden'}>参考文章 <span>必填</span><textarea name="reference" rows="5" placeholder="粘贴你有权使用的参考文章" ${creationDraft.type==='rewrite'?'required':''}>${esc(creationDraft.reference)}</textarea></label><div id="studio-custom-fields" class="span-two" ${creationDraft.type==='custom'?'':'hidden'}><label class="studio-field">作品标题<input name="custom-title" maxlength="120" placeholder="填写图文标题" ${creationDraft.type==='custom'?'required':''}></label><label class="studio-field">图文正文<textarea name="custom-body" rows="5" ${creationDraft.type==='custom'?'required':''}></textarea></label><label class="studio-field">图片素材<input type="file" name="custom-images" accept="image/*" multiple><span id="studio-image-list">选择本地图片用于当前会话预览</span></label></div></div>`)}<div class="studio-form-footer"><span id="article-create-note">创建后加入内容生成队列，消耗当前订单套餐内含额度，额度内不再另扣单篇费。</span><div><a class="btn" href="#publishing">取消</a><button class="btn primary" type="submit" id="article-submit">${creationDraft.type==='custom'?'保存图文草稿':'创建生成任务'}</button></div></div></form></div>`;}
+function videoCreatePage(){return `<div class="content studio-page studio-create">${creationHeader('创建视频','将品牌知识转化为视频内容，统一管理模板、配音与创作任务。')}<form id="studio-video-form">${knowledgePicker()}${keywordPicker()}${studioSection('视频创作方向','可编辑',`<label class="studio-field">脚本重点<textarea name="video-script" rows="3" placeholder="描述目标观众、希望回答的问题、品牌信息与行动建议">${esc(serviceContext.videoSource?.insight||'')}</textarea></label>`)}<div class="studio-video-columns">${studioSection('模板选择','必选',`<div class="studio-template-layout"><div class="studio-template-list">${videoTemplates.map((t,i)=>`<label class="studio-template ${creationDraft.template===t?'selected':''}"><input type="radio" name="video-template" value="${t}" ${creationDraft.template===t?'checked':''} required><span class="template-thumb theme-${i%4}">${icon('spark')}</span><span>${t}</span>${i<3?'<span class="studio-tag blue">推荐</span>':''}<small>9:16</small></label>`).join('')}</div><div class="studio-template-preview" id="studio-template-preview">${templatePreview()}</div></div>`)}${studioSection('音色选择','必选',`<p class="studio-voice-note">使用浏览器中文语音试听，实际生成音色以接入的配音服务为准。</p><div class="studio-voice-grid">${voiceNames.map((v,i)=>`<div class="studio-voice ${creationDraft.voice===v?'selected':''}"><label><input type="radio" name="video-voice" value="${v}" ${creationDraft.voice===v?'checked':''} required><span>${v}</span><small>${i===3?'男':'女'}</small></label><button type="button" data-action="studio-voice" data-index="${i}" aria-label="试听${v}">▷ 试听</button></div>`).join('')}</div><p id="studio-voice-status" role="status"></p>`)}</div>${studioSection('视频生成数量','必填 · 1–5 条',`<label class="studio-field studio-count"><input type="number" name="video-count" min="1" max="5" step="1" required value="${creationDraft.videoCount}" aria-label="视频生成数量"></label>`)}<div class="studio-form-footer"><span>创建后消耗当前订单套餐内含视频额度，额度内不再另扣单条费。</span><div><a class="btn" href="#publishing">取消</a><button class="btn primary" type="submit">创建视频任务</button></div></div></form></div>`;}
 function templatePreview(){return `<div class="studio-phone theme-${Math.max(0,videoTemplates.indexOf(creationDraft.template))%4}"><div class="phone-top">GEO · BRAND STORY</div><span class="mountain"><i></i><i></i><i></i></span><div class="phone-copy"><span>让品牌，被更多人看见</span><b>${esc(creationDraft.template)}</b><p>知识驱动内容<br>内容连接增长</p></div><span class="phone-bottom">9:16 · 模板排版示意</span></div>`;}
 function writePage(){const a=studioArticles.find(a=>a.id===studio.editId);return `<div class="content studio-page studio-create">${creationHeader(a?'编辑内容':'人工撰稿','专注内容表达，从草稿到审核有序推进。')}<form id="studio-write-form"><section class="panel studio-section"><div class="studio-form-grid"><label class="studio-field span-two">文章标题<input name="title" required maxlength="120" placeholder="输入文章标题" value="${esc(a?.title||'')}"></label><label class="studio-field">关联关键词包<select name="keyword">${['金二顺',...allStudioKeywords().map(k=>k.name)].map(k=>`<option ${a?.keyword===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label><label class="studio-field">内容类型<select name="kind"><option value="article">文章</option><option value="image" ${a?.kind==='image'?'selected':''}>图文</option></select></label><label class="studio-field span-two">正文<textarea name="body" rows="16" required placeholder="在这里开始撰写内容…">${esc(a?.body||'')}</textarea></label></div></section><div class="studio-form-footer"><span>草稿已自动保存，可随时返回内容库继续编辑或发布。</span><div><a class="btn" href="#publishing">取消</a><button class="btn primary" type="submit">保存草稿</button></div></div></form></div>`;}
 
@@ -2396,8 +2460,17 @@ function refreshStudioSelection(){const count=selectedArticles().length;if($('#s
 function refreshStudioTable(){if($('#studio-table'))$('#studio-table').innerHTML=studioTable();refreshStudioSelection();}
 function beginPublish(scheduled=false){const items=selectedArticles();if(!items.length){toast('请先勾选审核完成、待发布的内容');return;}if(!studio.media){mediaPicker();toast('请先选择发布媒体');return;}studioDialog(scheduled?'设置定时发布':'确认提交发布',`<form id="studio-publish-form"><div class="studio-order"><span>发布内容</span><b>${items.length} 篇</b><span>发布媒体</span><b>${esc(studio.media.name)}</b><span>${showMediaPrice(studio.media.price).hidden?"结算方式":"预计信源花费合计"}</span><b style="color:var(--blue)">${showMediaPrice(studio.media.price).hidden?"服务版套餐包含":"¥"+(showMediaPrice(studio.media.price).val*items.length).toLocaleString()+" 元"}</b></div>${scheduled?'<label class="studio-field">计划发布时间<input type="datetime-local" name="schedule" required></label>':''}<p>确认后将提交发稿任务，并按所选媒体单价结算费用。</p><div class="studio-modal-footer">${studioButton('取消','close')}<button type="submit" class="btn primary">${scheduled?'保存定时计划':'确认发布'}</button></div></form>`);}
 function savePublish(form){const items=selectedArticles(),schedule=new FormData(form).get('schedule');if(!items.length||!studio.media)return;
-const pay = accDeduct(curTenantId(), '信源发稿', `${studio.media.name} × ${items.length} 篇（信源发稿扣费）`, settledMediaPrice(studio.media.price) * items.length);
-if (!pay.ok) { closeDialog(); toast('账户余额不足，暂无法发稿，请先联系服务商充值'); return; }if(schedule&&new Date(schedule)<=new Date()){form.elements.schedule.setCustomValidity('请选择未来的发布时间');form.elements.schedule.reportValidity();return;}const task={id:studioId(),title:items[0].title+(items.length>1?' 等':''),count:items.length,type:'媒体发布',config:studio.media.name,time:schedule?String(schedule).replace('T',' '):studioTime(),created:studioTime(),status:schedule?'scheduled':'published',articleIds:items.map(a=>a.id)};studioTasks.unshift(task);for(const a of items){a.status=task.status;a.published=schedule?'—':studioTime();}studio.selected.clear();closeDialog();go('progress');toast(schedule?'定时发布计划已保存':'已提交媒体发布任务，费用已从账户结算');}
+if(schedule&&new Date(schedule)<=new Date()){form.elements.schedule.setCustomValidity('请选择未来的发布时间');form.elements.schedule.reportValidity();return;}
+const isFree=Number(studio.media.price||0)===0;
+const mediaCost=isFree?0:Number((settledMediaPrice(studio.media.price)*items.length).toFixed(2));
+if(!isFree){
+  const capChk=checkServiceOrderSourceCap(mediaCost);
+  if(!capChk.ok){closeDialog();toast(capChk.msg);return;}
+  const pay=accDeduct(curTenantId(),'信源发稿',`${studio.media.name} × ${items.length} 篇（三方信源按媒体标价实扣 · ${curOrderId()}）`,mediaCost);
+  if(!pay.ok){closeDialog();toast('账户余额不足，暂无法发稿，请先联系服务商充值');return;}
+  recordServiceOrderSourceSpend(mediaCost);
+}
+const task={id:studioId(),title:items[0].title+(items.length>1?' 等':''),count:items.length,type:'媒体发布',config:studio.media.name,time:schedule?String(schedule).replace('T',' '):studioTime(),created:studioTime(),status:schedule?'scheduled':'published',articleIds:items.map(a=>a.id)};studioTasks.unshift(task);for(const a of items){a.status=task.status;a.published=schedule?'—':studioTime();}studio.selected.clear();closeDialog();go('progress');toast(schedule?'定时发布计划已保存':(isFree?'已提交自有授权媒体发布（免费）':'已提交三方信源发布，按媒体标价实扣完成'));}
 
 </script><script>
 "use strict";
@@ -7100,9 +7173,13 @@ function refreshChoiceCards(){for(const label of $$('.studio-choice,.studio-temp
 function saveWrite(form){const f=new FormData(form);if(!f.get('title').trim()||!f.get('body').trim()){toast('请填写标题和正文');return;}let a=studioArticles.find(a=>a.id===studio.editId);if(!a){a={id:studioId(),created:studioTime(),published:'—'};studioArticles.unshift(a);}Object.assign(a,{title:f.get('title').trim(),body:f.get('body').trim(),keyword:f.get('keyword'),kind:f.get('kind'),method:'人工撰稿',review:'pending',reviewed:'—',status:'draft'});v4MarkSaved(form);studio.kind=a.kind;studio.editId=null;studio.query='';studio.review=studio.status=studio.keyword=studio.date='all';go('publishing');toast('草稿已保存，可预览并完成审核');}
 function saveCreationTask(form,video=false){const f=new FormData(form);const keyword=allStudioKeywords().find(k=>k.id===f.get('creation-keyword'));if(!keyword){toast('请选择关键词包');return;}const count=Number(f.get(video?'video-count':'count'));if(!Number.isInteger(count)||count<1||count>5){toast('生成数量需为 1–5 的整数');return;}const custom=!video&&f.get('article-type')==='custom';if(custom){const files=[...form.elements['custom-images'].files];if(files.some(file=>!file.type.startsWith('image/')||file.size>8*1024*1024)){toast('请选择每张不超过 8 MB 的图片');return;}studioArticles.unshift({id:studioId(),title:f.get('custom-title').trim(),body:f.get('custom-body').trim(),images:files.map(file=>({url:URL.createObjectURL(file),name:file.name})),keyword:keyword.name,kind:'image',method:'自定义图文',review:'pending',status:'draft',created:studioTime(),reviewed:'—',published:'—'});studio.kind='image';v4MarkSaved(form);go('publishing');toast('图文草稿已保存');return;}
  const type=video?'视频生成':'文章生成',id=studioId(),kind=video?'video':f.get('article-type')==='image'?'image':'article';const config=video?`${creationDraft.template} · ${creationDraft.voice} · 9:16`:`${f.get('length')} 字 · ${f.get('article-type')==='rewrite'?'智能仿写':kind==='image'?'智能图文':'智能生文'}`;
- if(!video){const artUnit=accGetHqArticlePrice(curTenantId());const artFee=Number((artUnit*count).toFixed(2));const pay=accDeduct(curTenantId(),'AI 生文',`生成「${keyword.name}」× ${count} 篇（¥${artUnit.toFixed(2)}/篇）`,artFee);if(!pay.ok){toast('账户余额不足，暂无法生成文章，请联系服务商充值');return;}}
+ const quotaKey=video?'videoGen':(kind==='image'?'imageText':'articles');
+ const quotaLabel=video?'生视频':(kind==='image'?'图文':'生文');
+ const quotaUnit=video?'条':'篇';
+ const qRes=consumeOrderPkgQuota(quotaKey,count,quotaLabel,quotaUnit);
+ if(!qRes.ok){toast(qRes.msg);return;}
  studioTasks.unshift({id,title:keyword.name,count,type,config,time:'等待服务接入',created:studioTime(),status:'generated',service:video?'AI 视频生成服务':'内容生成服务',request:{knowledge:knowledgeSources.find(k=>k.id===creationDraft.knowledge)?.name,keyword:keyword.name,prompt:f.get(video?'video-script':'prompt')||'',reference:f.get('reference')||'',report:video?serviceContext.videoSource:null,template:video?creationDraft.template:null,voice:video?creationDraft.voice:null},articleIds:[]});
- for(let i=0;i<count;i++){const article={id:studioId(),title:keyword.name+` · ${video?'品牌视频':'内容创作'} ${i+1}`,keyword:keyword.name,kind,method:video?'AI 视频':'智能生成',review:'pending',reviewed:'—',status:'generated',created:studioTime(),published:'—',body:`已保存${type}配置，尚未调用生成服务。${video?'视频产出后可在这里预览、审核并选择媒体发布。':''}`};studioArticles.unshift(article);studioTasks[0].articleIds.push(article.id);}v4MarkSaved(form);go('progress');toast(video ? '视频生成任务已提交' : `已提交 ${count} 篇 AI 生文任务，费用已从账户结算`);}
+ for(let i=0;i<count;i++){const article={id:studioId(),title:keyword.name+` · ${video?'品牌视频':'内容创作'} ${i+1}`,keyword:keyword.name,kind,method:video?'AI 视频':'智能生成',review:'pending',reviewed:'—',status:'generated',created:studioTime(),published:'—',body:`已保存${type}配置，尚未调用生成服务。${video?'视频产出后可在这里预览、审核并选择媒体发布。':''}`};studioArticles.unshift(article);studioTasks[0].articleIds.push(article.id);}v4MarkSaved(form);go('progress');toast(`已提交 ${count} ${quotaUnit}${quotaLabel}任务（已消耗本单套餐额度，余 ${qRes.remain} ${quotaUnit} · 不额外扣费）`);}
 function playVoice(index){if(!('speechSynthesis' in window)){ $('#studio-voice-status').textContent='当前浏览器不支持语音试听';return;}const voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('zh'));if(!voices.length){$('#studio-voice-status').textContent='未检测到中文系统语音，可先选择音色，接入服务后试听。';return;}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance('连接品牌知识，让优质内容被更多人看见。');utterance.lang='zh-CN';utterance.voice=voices[index%voices.length];utterance.rate=.92+(index%3)*.06;utterance.pitch=index===3?.85:1.06;$('#studio-voice-status').textContent=`正在播放浏览器示例语音：${voiceNames[index]}`;utterance.onend=()=>{if($('#studio-voice-status'))$('#studio-voice-status').textContent='试听结束';};speechSynthesis.speak(utterance);}
 Object.assign(actions,{
  'keyword-tab':e=>go(e.dataset.tab==='keywords'?'keywords':'publishing'),

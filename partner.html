@@ -1624,7 +1624,7 @@ dd {
   font-size: 14.5px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
 }
 .ver-default-fields {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end;
 }
 .ver-default-fields label {
   display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-soft);
@@ -2415,25 +2415,43 @@ function accGetHqRates(tid='OEM-001') {
       return {
         toolMonthly:    (p.prices.toolMonthly ?? 50000) / 100,
         serviceMonthly: (p.prices.serviceMonthly ?? 150000) / 100,
+        kbMarketing:    (p.prices.kbMarketing ?? 400) / 100,
+        kwExpand:       (p.prices.kwExpand ?? 200) / 100,
         articles:       (p.prices.articles ?? 350) / 100,
+        imageText:      (p.prices.imageText ?? 600) / 100,
+        videoGen:       (p.prices.videoGen ?? 1500) / 100,
+        crawl:          (p.prices.crawlCount ?? 200) / 100,
         keywordTool:    (p.prices.keywordTool ?? 500) / 100,
+        quote:          (p.prices.quote ?? 300) / 100,
         baseline:       (p.prices.baseline ?? 1500) / 100,
-        presales:       (p.prices.presales ?? 2500) / 100,
-        crawl:          (p.prices.crawlCount ?? 200) / 100
+        presales:       (p.prices.presales ?? 2500) / 100
       };
     }
   } catch {}
-  return { toolMonthly: 500, serviceMonthly: 1500, articles: 3.5, keywordTool: 5.0, baseline: 15.0, presales: 25.0, crawl: 2.0 };
+  return {
+    toolMonthly: 500, serviceMonthly: 1500,
+    kbMarketing: 4.0, kwExpand: 2.0, articles: 3.5, imageText: 6.0, videoGen: 15.0, crawl: 2.0,
+    keywordTool: 5.0, quote: 3.0, baseline: 15.0, presales: 25.0
+  };
 }
 
+const PKG_QUOTA_META = [
+  { key: 'kbMarketing', skuKey: 'kbMarketing', field: 'lim_kb',        rateKey: 'kbMarketing', label: '企业营销知识库', unit: '次', step: 1,  max: 5000  },
+  { key: 'kwExpand',    skuKey: 'kwExpand',    field: 'lim_kwexpand',  rateKey: 'kwExpand',    label: '生词',           unit: '次', step: 5,  max: 20000 },
+  { key: 'articles',    skuKey: 'articles',    field: 'lim_articles',  rateKey: 'articles',    label: '生文',           unit: '篇', step: 5,  max: 50000 },
+  { key: 'imageText',   skuKey: 'imageText',   field: 'lim_imagetext', rateKey: 'imageText',   label: '图文',           unit: '篇', step: 5,  max: 20000 },
+  { key: 'videoGen',    skuKey: 'videoGen',    field: 'lim_video',     rateKey: 'videoGen',    label: '生视频',         unit: '条', step: 1,  max: 5000  },
+  { key: 'crawl',       skuKey: 'crawlLimit',  field: 'lim_crawl',     rateKey: 'crawl',       label: '爬虫监测',       unit: '次', step: 10, max: 50000 }
+];
+
 const defaultOrderAccounting = {
-  'GEO-261107': {articles:{used:32,limit:80}, crawl:{used:64, limit:150}, sourceSpend:3680, sourceLimit:5000},
-  'GEO-261105': {articles:{used:0, limit:80}, crawl:{used:0,  limit:150}, sourceSpend:0,    sourceLimit:5000},
-  'GEO-261104': {articles:{used:45,limit:120},crawl:{used:82, limit:100}, sourceSpend:2450, sourceLimit:3000},
-  'GEO-261098': {articles:{used:54,limit:80}, crawl:{used:108,limit:150}, sourceSpend:4120, sourceLimit:5000},
-  'GEO-261082': {articles:{used:48,limit:60}, crawl:{used:71, limit:150}, sourceSpend:3890, sourceLimit:5000},
-  'GEO-261075': {articles:{used:46,limit:120},crawl:{used:43, limit:100}, sourceSpend:1260, sourceLimit:3000},
-  'GEO-261070': {articles:{used:30,limit:120},crawl:{used:36, limit:100}, sourceSpend:1440, sourceLimit:3000}
+  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  imageText:{used:8,limit:20},  videoGen:{used:2,limit:5}, crawl:{used:64, limit:150}, sourceSpend:3680, sourceLimit:5000, expandFeeTotal:0 },
+  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  imageText:{used:0,limit:20},  videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150}, sourceSpend:0,    sourceLimit:5000, expandFeeTotal:0 },
+  'GEO-261104': { kbMarketing:{used:3,limit:8},  kwExpand:{used:18,limit:40}, articles:{used:45,limit:120}, imageText:{used:11,limit:30}, videoGen:{used:3,limit:8}, crawl:{used:82, limit:100}, sourceSpend:620,  sourceLimit:3000, expandFeeTotal:0 },
+  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  imageText:{used:14,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150}, sourceSpend:4120, sourceLimit:5000, expandFeeTotal:0 },
+  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  imageText:{used:12,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150}, sourceSpend:3890, sourceLimit:5000, expandFeeTotal:0 },
+  'GEO-261075': { kbMarketing:{used:4,limit:8},  kwExpand:{used:19,limit:40}, articles:{used:46,limit:120}, imageText:{used:9,limit:30},  videoGen:{used:2,limit:8}, crawl:{used:43, limit:100}, sourceSpend:1360, sourceLimit:3000, expandFeeTotal:0 },
+  'GEO-261070': { kbMarketing:{used:3,limit:8},  kwExpand:{used:14,limit:40}, articles:{used:30,limit:120}, imageText:{used:7,limit:30},  videoGen:{used:1,limit:8}, crawl:{used:36, limit:100}, sourceSpend:2000, sourceLimit:3000, expandFeeTotal:0 }
 };
 
 function getSkuDefaultQuota(ver) {
@@ -2447,61 +2465,77 @@ function ensureOrderQuota(o) {
   const sku = getSkuDefaultQuota(ver);
   const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
   const def = defaultOrderAccounting[o.id] || {
-    articles: { used: 0, limit: Math.min(vd.articles, sku.articles) },
-    crawl: { used: 0, limit: Math.min(vd.crawlLimit, sku.crawlLimit) },
-    sourceSpend: 0, sourceLimit: Math.min(vd.sourceLimit, sku.sourceLimit)
+    kbMarketing: { used: 0, limit: Math.min(vd.kbMarketing ?? sku.kbMarketing, sku.kbMarketing) },
+    kwExpand:    { used: 0, limit: Math.min(vd.kwExpand ?? sku.kwExpand, sku.kwExpand) },
+    articles:    { used: 0, limit: Math.min(vd.articles ?? sku.articles, sku.articles) },
+    imageText:   { used: 0, limit: Math.min(vd.imageText ?? sku.imageText, sku.imageText) },
+    videoGen:    { used: 0, limit: Math.min(vd.videoGen ?? sku.videoGen, sku.videoGen) },
+    crawl:       { used: 0, limit: Math.min(vd.crawlLimit ?? sku.crawlLimit, sku.crawlLimit) },
+    sourceSpend: 0,
+    sourceLimit: vd.sourceLimit ?? sku.sourceLimit,
+    expandFeeTotal: 0
   };
-  if (!o.quotas || !o.quotas.crawl || typeof o.quotas.crawl.used !== 'number') {
-    const prevArt = o.quotas?.articles || def.articles;
-    const prevSrc = typeof o.quotas?.sourceSpend === 'number' ? o.quotas.sourceSpend : def.sourceSpend;
-    const prevSrcLim = typeof o.quotas?.sourceLimit === 'number' ? o.quotas.sourceLimit : def.sourceLimit;
-    o.quotas = {
-      articles: structuredClone(prevArt),
-      crawl: structuredClone(def.crawl),
-      sourceSpend: prevSrc,
-      sourceLimit: prevSrcLim
-    };
-  }
-  if (!o.quotas.paidBase) {
-    o.quotas.paidBase = {
-      articles: Math.max(sku.articles, Number(o.quotas.articles.limit || 0)),
-      crawl: Math.max(sku.crawlLimit, Number(o.quotas.crawl.limit || 0)),
-      source: Math.max(sku.sourceLimit, Number(o.quotas.sourceLimit || 0))
-    };
-  }
+  if (!o.quotas || typeof o.quotas !== 'object') o.quotas = {};
+  PKG_QUOTA_META.forEach(m => {
+    if (!o.quotas[m.key] || typeof o.quotas[m.key].used !== 'number') {
+      o.quotas[m.key] = structuredClone(def[m.key] || { used: 0, limit: sku[m.skuKey] });
+    }
+  });
+  if (typeof o.quotas.sourceSpend !== 'number') o.quotas.sourceSpend = def.sourceSpend ?? 0;
+  if (typeof o.quotas.sourceLimit !== 'number') o.quotas.sourceLimit = def.sourceLimit ?? sku.sourceLimit;
+  if (typeof o.quotas.expandFeeTotal !== 'number') o.quotas.expandFeeTotal = def.expandFeeTotal ?? 0;
+  if (!o.quotas.paidBase || typeof o.quotas.paidBase !== 'object') o.quotas.paidBase = {};
+  PKG_QUOTA_META.forEach(m => {
+    if (typeof o.quotas.paidBase[m.key] !== 'number') {
+      o.quotas.paidBase[m.key] = Math.max(sku[m.skuKey], Number(o.quotas[m.key]?.limit || 0));
+    }
+  });
   if (!Array.isArray(o.modules)) o.modules = [...partnerClientModules];
   return o.quotas;
 }
 
-function calcQuotaExpandCost(o, nextArt, nextCrawl, nextSrc) {
+function calcQuotaExpandCost(o, nextMap) {
   const q = ensureOrderQuota(o);
   const ver = orderVersion(o.package);
   const sku = getSkuDefaultQuota(ver);
   const rates = accGetHqRates(tenantId);
-  const baseArt = Math.max(sku.articles, Number(q.paidBase?.articles || 0));
-  const baseCrawl = Math.max(sku.crawlLimit, Number(q.paidBase?.crawl || 0));
-  const baseSrc = Math.max(sku.sourceLimit, Number(q.paidBase?.source || 0));
-  const extraArt = Math.max(0, nextArt - baseArt);
-  const extraCrawl = Math.max(0, nextCrawl - baseCrawl);
-  const extraSrc = Math.max(0, nextSrc - baseSrc);
-  const artCost = Number((extraArt * rates.articles).toFixed(2));
-  const crawlCost = Number((extraCrawl * rates.crawl).toFixed(2));
-  const srcCost = Number(extraSrc.toFixed(2));
-  const total = Number((artCost + crawlCost + srcCost).toFixed(2));
+  const bases = {};
+  const extras = {};
   const items = [];
-  if (extraArt > 0) items.push({ label: '生文额度扩容', prev: `${q.articles.limit} 篇`, base: `${baseArt} 篇`, next: `${nextArt} 篇`, delta: `+${extraArt} 篇`, unit: `¥${rates.articles.toFixed(2)}/篇`, cost: artCost });
-  if (extraCrawl > 0) items.push({ label: '爬虫额度扩容', prev: `${q.crawl.limit} 次`, base: `${baseCrawl} 次`, next: `${nextCrawl} 次`, delta: `+${extraCrawl} 次`, unit: `¥${rates.crawl.toFixed(2)}/次`, cost: crawlCost });
-  if (extraSrc > 0) items.push({ label: '信源额度增配', prev: `¥${Number(q.sourceLimit || 0).toLocaleString('zh-CN')}`, base: `¥${baseSrc.toLocaleString('zh-CN')}`, next: `¥${nextSrc.toLocaleString('zh-CN')}`, delta: `+¥${extraSrc.toLocaleString('zh-CN')}`, unit: '等额增配', cost: srcCost });
-  return { ver, sku, rates, baseArt, baseCrawl, baseSrc, extraArt, extraCrawl, extraSrc, artCost, crawlCost, srcCost, total, items };
+  let total = 0;
+  PKG_QUOTA_META.forEach(m => {
+    const baseVal = Math.max(sku[m.skuKey], Number(q.paidBase?.[m.key] || 0));
+    const nextVal = Math.max(0, Number(nextMap[m.key] ?? q[m.key].limit ?? 0));
+    const extra = Math.max(0, nextVal - baseVal);
+    const unitRate = Number(rates[m.rateKey] || 0);
+    const cost = Number((extra * unitRate).toFixed(2));
+    bases[m.key] = baseVal;
+    extras[m.key] = extra;
+    total = Number((total + cost).toFixed(2));
+    if (extra > 0) {
+      items.push({
+        key: m.key,
+        label: `${m.label}扩容包`,
+        prev: `${q[m.key].limit} ${m.unit}`,
+        base: `${baseVal} ${m.unit}`,
+        next: `${nextVal} ${m.unit}`,
+        delta: `+${extra} ${m.unit}`,
+        unit: `¥${unitRate.toFixed(2)}/${m.unit}`,
+        cost
+      });
+    }
+  });
+  // 三方信源上限仅作防超支风控阈值，调高/调低均不产生扩容扣费，发稿时按媒体标价实扣
+  const prevSrcLim = Number(q.sourceLimit || 0);
+  const nextSrcLim = Math.max(0, Number(nextMap.sourceLimit ?? prevSrcLim));
+  return { ver, sku, rates, bases, extras, items, total, prevSrcLim, nextSrcLim, srcChanged: nextSrcLim !== prevSrcLim };
 }
 
 function calcOrderCost(o) {
   const q = ensureOrderQuota(o);
-  const r = accGetHqRates(tenantId);
-  const articleCost = q.articles.used * r.articles;
-  const crawlSpend = q.crawl.used * r.crawl;
-  const usedCost = articleCost + crawlSpend + q.sourceSpend;
-  return {articleCost, crawlSpend, sourceSpend: q.sourceSpend, usedCost};
+  const expandFee = Number(q.expandFeeTotal || 0);
+  const usedCost = Number((expandFee + Number(q.sourceSpend || 0)).toFixed(2));
+  return { expandFee, sourceSpend: Number(q.sourceSpend || 0), usedCost };
 }
 
 function quotaMiniBar(q, unit) {
@@ -2518,64 +2552,36 @@ function quotaMiniBar(q, unit) {
 }
 
 function quotasPage() {
-  data.orders.forEach(ensureOrderQuota);
-  const totArtU = data.orders.reduce((s,o)=>s+o.quotas.articles.used, 0);
-  const totArtL = data.orders.reduce((s,o)=>s+o.quotas.articles.limit, 0);
-  const totPreU = data.orders.reduce((s,o)=>s+o.quotas.presales.used, 0);
-  const totPreL = data.orders.reduce((s,o)=>s+o.quotas.presales.limit, 0);
-  const totCrawl = data.orders.reduce((s,o)=>s+o.quotas.crawlSpend, 0);
-  const totSource = data.orders.reduce((s,o)=>s+o.quotas.sourceSpend, 0);
-  const totCost = data.orders.reduce((s,o)=>s+calcOrderCost(o).usedCost, 0);
-
-  return heading(
-    '配额分配与实际花费核算',
-    '生文、售前报告按次数分配管控；爬虫与信源按实际花费金额扣费（注：客户工作台不展示后台扣费配额，仅透明展示信源花费金额）。',
-    btn('add-order','＋ 新建订单并分配额度','',true)
-  ) +
-  `<div class="metrics">
-    ${metric('生文配额 (已用/已分配)', `${totArtU} / ${totArtL} 篇`, `总部结算单价 ¥${hqUnitRates.articles.toFixed(2)} / 篇`)}
-    ${metric('售前报告 (已用/已分配)', `${totPreU} / ${totPreL} 份`, `总部结算单价 ¥${hqUnitRates.presales.toFixed(2)} / 份`)}
-    ${metric('爬虫累计实际花费', '¥' + totCrawl.toLocaleString('zh-CN',{minimumFractionDigits:2}), '按实际采集花费扣费（客户前台隐藏）')}
-    ${metric('信源累计实际花费', '¥' + totSource.toLocaleString('zh-CN',{minimumFractionDigits:0}), `总底层支出 ¥${totCost.toFixed(0)} · 信源花费可在客户端展示`)}
-  </div>
-  <section class="panel">
-    <div class="pad">${section('各订单次数分配与实际花费台账', badge('客户工作台已隐藏后台扣费条 · 仅展示信源花费','blue'))}</div>
-    ${table(
-      ['客户 / 订单编号','订单版本','生文配额 (篇)','售前报告 (份)','爬虫实际花费','信源实际花费','总支出 / 订单毛利','操作'],
-      data.orders.map(o => {
-        const q = ensureOrderQuota(o);
-        const {usedCost} = calcOrderCost(o);
-        return [
-          `<b>${esc(o.customer)}</b><br><small>${esc(o.id)} · 签约 ${money(o.amount)}</small>`,
-          badge(orderVersion(o.package), orderVersion(o.package)==='工具版'?'green':'blue'),
-          quotaMiniBar(q.articles, '篇'),
-          quotaMiniBar(q.presales, '份'),
-          `<b>¥${q.crawlSpend.toFixed(2)}</b><br><small class="muted">按实际花费扣费</small>`,
-          `<b>¥${q.sourceSpend.toLocaleString('zh-CN')}</b><br><small style="color:var(--blue)">客户端可见花费</small>`,
-          `<b>¥${usedCost.toFixed(1)}</b><br><small style="color:var(--green)">当前毛利 ¥${(o.amount - usedCost).toFixed(0)}</small>`,
-          `<div class="cell-actions">
-            <button class="link-button" data-quota-edit="${esc(o.id)}">分配额度</button>
-            ${preview(o, true)}
-          </div>`
-        ];
-      })
-    )}
-    ${foot(data.orders.length)}
-  </section>`;
+  return simpleWalletPage();
 }
 
 let pendingQuotaCharge = null;
 
-function renderQuotaExpandPreviewHtml(o, nextArt, nextCrawl, nextSrc) {
-  const calc = calcQuotaExpandCost(o, nextArt, nextCrawl, nextSrc);
+function readQuotaFormMap(f, fallbackQ) {
+  const map = {};
+  PKG_QUOTA_META.forEach(m => {
+    map[m.key] = Math.max(0, Number(f.elements[m.field]?.value ?? fallbackQ[m.key].limit ?? 0));
+  });
+  map.sourceLimit = Math.max(0, Number(f.elements.lim_source?.value ?? fallbackQ.sourceLimit ?? 0));
+  return map;
+}
+
+function renderQuotaExpandPreviewHtml(o, nextMap) {
+  const calc = calcQuotaExpandCost(o, nextMap);
   const bal = accGetBalance(tenantId);
   const enough = bal >= calc.total;
+  const srcNote = calc.srcChanged
+    ? `<div style="font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(15,23,42,.15);color:#475569">ℹ 三方信源风控阈值调整（¥${calc.prevSrcLim.toLocaleString('zh-CN')} → ¥${calc.nextSrcLim.toLocaleString('zh-CN')}）<b>不扣费 ¥0.00</b>；实际发三方信源时按媒体标价实扣${orderVersion(o.package)==='工具版'?'（消耗工具版划拨花费）':'（扣代理商余额）'}。</div>`
+    : '';
   if (calc.total <= 0) {
     return {
       calc, enough: true,
-      html: `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12.5px">
-        <span>✓ 本次调整在默认 SKU（及本单已含扩容）额度内，<b>无需额外扣费</b></span>
-        <b style="font-size:15px">¥0.00</b>
+      html: `<div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12.5px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <span>✓ 本次 6 项套餐额度均在默认 SKU（及本单已购扩容包）内，<b>无需额外扣费</b>（额度内消耗不再扣单次/单篇费）</span>
+          <b style="font-size:15px;white-space:nowrap">¥0.00</b>
+        </div>
+        ${srcNote}
       </div>`
     };
   }
@@ -2583,18 +2589,19 @@ function renderQuotaExpandPreviewHtml(o, nextArt, nextCrawl, nextSrc) {
     calc, enough,
     html: `<div style="padding:12px 14px;border-radius:10px;background:${enough ? '#fffbeb' : '#fff1f2'};border:1px solid ${enough ? '#fde68a' : '#fecdd3'};color:${enough ? '#92400e' : '#9f1239'};font-size:12.5px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-        <b>⚠ 已超出【${esc(calc.ver)}】默认 SKU 额度，向上调增需扣除代理商费用</b>
-        <b style="font-size:17px;color:${enough ? '#b45309' : 'var(--red)'};font-variant-numeric:tabular-nums">需扣 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>
+        <b>⚠ 超出【${esc(calc.ver)}】默认 SKU 额度，本次向上调增将一次性购买扩容包（消耗时不重复扣费）</b>
+        <b style="font-size:17px;color:${enough ? '#b45309' : 'var(--red)'};font-variant-numeric:tabular-nums;white-space:nowrap">扩容包 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>
       </div>
-      <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.72);color:#334155">
+      <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.78);color:#334155">
         ${calc.items.map(it => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(it.label)}：超默认上限 <b>${esc(it.delta)}</b>（${esc(it.unit)}）</span><b style="color:#0f172a">¥${it.cost.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>`).join('')}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px">
         <span>当前代理商余额：<b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></span>
         ${enough
-          ? `<span style="color:#047857;font-weight:650">扣费后余额 ¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（下一步弹出扣费确认）</span>`
+          ? `<span style="color:#047857;font-weight:650">预扣后余额 ¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（下一步弹出扩容包扣费确认）</span>`
           : `<span style="color:var(--red);font-weight:700">余额不足，请联系商务通过 CRM 充值入账</span>`}
       </div>
+      ${srcNote}
     </div>`
   };
 }
@@ -2604,17 +2611,16 @@ function updateOrderQuotaPreview() {
   if (!f) return;
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
-  const nextArt = Math.max(0, Number(f.elements.lim_articles?.value || 0));
-  const nextCrawl = Math.max(0, Number(f.elements.lim_crawl?.value || 0));
-  const nextSrc = Math.max(0, Number(f.elements.lim_source?.value || 0));
-  const pv = renderQuotaExpandPreviewHtml(o, nextArt, nextCrawl, nextSrc);
+  const q = ensureOrderQuota(o);
+  const nextMap = readQuotaFormMap(f, q);
+  const pv = renderQuotaExpandPreviewHtml(o, nextMap);
   const box = $('#quotaExpandPreview');
   if (box) box.innerHTML = pv.html;
   const submitBtn = $('#quotaEditSubmitBtn');
   if (submitBtn) {
     submitBtn.disabled = !pv.enough;
     submitBtn.textContent = pv.calc.total > 0
-      ? (pv.enough ? `下一步：确认扣费 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值')
+      ? (pv.enough ? `下一步：确认购买扩容包 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值')
       : '保存本单额度';
   }
 }
@@ -2622,56 +2628,75 @@ function updateOrderQuotaPreview() {
 function openOrderQuotaModal(o, draft = null) {
   const q = ensureOrderQuota(o);
   const ver = orderVersion(o.package);
+  const isTool = ver === '工具版';
   const sku = getSkuDefaultQuota(ver);
-  const curArt = draft ? draft.lim_articles : q.articles.limit;
-  const curCrawl = draft ? draft.lim_crawl : (typeof q.crawl.limit === 'number' ? q.crawl.limit : sku.crawlLimit);
-  const curSrc = draft ? draft.lim_source : (typeof q.sourceLimit === 'number' ? q.sourceLimit : sku.sourceLimit);
-  const pv = renderQuotaExpandPreviewHtml(o, curArt, curCrawl, curSrc);
-  const baseArt = pv.calc.baseArt;
-  const baseCrawl = pv.calc.baseCrawl;
-  const baseSrc = pv.calc.baseSrc;
+  const rates = accGetHqRates(tenantId);
+  const curMap = {};
+  PKG_QUOTA_META.forEach(m => {
+    curMap[m.key] = draft && draft[m.field] !== undefined ? Number(draft[m.field]) : Number(q[m.key].limit || 0);
+  });
+  curMap.sourceLimit = draft && draft.lim_source !== undefined ? Number(draft.lim_source) : Number(q.sourceLimit ?? sku.sourceLimit);
+  const pv = renderQuotaExpandPreviewHtml(o, curMap);
   const minSrc = Math.ceil(Number(q.sourceSpend || 0));
-  modal('调整订单额度 · ' + o.customer,
+  modal('调整订单额度与风控阈值 · ' + o.customer,
     `<form id="quotaEditForm" data-id="${esc(o.id)}">
       <div class="rate-alert-box" style="margin-bottom:14px">
         <span style="font-size:15px;line-height:1.2">ⓘ</span>
-        <div><b>默认 SKU 额度规则：</b>【${esc(ver)}】默认 SKU 额度为生文 <b>${sku.articles} 篇</b>、爬虫 <b>${sku.crawlLimit} 次</b>、信源 <b>¥${sku.sourceLimit.toLocaleString('zh-CN')}</b>。免费调额最高仅限默认 SKU（及本单已购扩容）额度；<b>若需继续向上调增，将按单价扣除代理商余额并弹出扣费确认弹窗</b>。</div>
+        <div><b>方案 A · 套餐内含额度 + 扩容包制：</b>【${esc(ver)}】基础开单费已含 <b>6 项默认 SKU 额度</b>，额度内使用<b>不再重复扣单篇/单次费</b>；超出默认 SKU 向上调额 = <b>购买扩容包</b>（确认弹窗一次性预扣，消耗时不重复扣）。<b>三方信源独立结算</b>：下方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣${isTool ? '（工具版消耗划拨花费）' : '（扣代理商余额）'}。</div>
       </div>
-      <div class="hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">
-        <label>生文上限（篇）<small>已用 ${q.articles.used} · 默认 SKU ${sku.articles}${baseArt > sku.articles ? `（已购 ${baseArt}）` : ''}</small>
-          <input type="number" name="lim_articles" min="${q.articles.used}" max="50000" value="${curArt}" required>
-        </label>
-        <label>爬虫上限（次）<small>已用 ${q.crawl.used} · 默认 SKU ${sku.crawlLimit}${baseCrawl > sku.crawlLimit ? `（已购 ${baseCrawl}）` : ''}</small>
-          <input type="number" name="lim_crawl" min="${q.crawl.used}" max="50000" step="10" value="${curCrawl}" required>
-        </label>
-        <label>信源上限（元）<small>已耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')} · 默认 SKU ¥${sku.sourceLimit.toLocaleString('zh-CN')}${baseSrc > sku.sourceLimit ? `（已购 ¥${baseSrc.toLocaleString('zh-CN')}）` : ''}</small>
-          <input type="number" name="lim_source" min="${minSrc}" max="500000" step="100" value="${curSrc}" required>
-        </label>
+      <div style="font-size:12.5px;font-weight:750;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span>① 套餐内含额度（6 项 · 超出默认 SKU 需购买扩容包）</span>
+        <small class="muted" style="font-weight:500">本单累计已购扩容包：¥${Number(q.expandFeeTotal || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</small>
+      </div>
+      <div class="hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
+        ${PKG_QUOTA_META.map(m => {
+          const used = q[m.key].used;
+          const skuLim = sku[m.skuKey];
+          const paidLim = pv.calc.bases[m.key];
+          return `<label>${esc(m.label)}上限（${m.unit}）<small>已用 ${used} · 默认 SKU ${skuLim}${paidLim > skuLim ? ` · 已含扩容 ${paidLim}` : ''} · 扩容 ¥${rates[m.rateKey].toFixed(2)}/${m.unit}</small>
+            <input type="number" name="${m.field}" min="${used}" max="${m.max}" step="${m.step}" value="${curMap[m.key]}" required>
+          </label>`;
+        }).join('')}
+      </div>
+      <div style="padding:12px 14px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <b style="font-size:12.5px;color:#1e3a8a">② 三方信源防超支风控阈值（独立结算 · 调高不扣费）</b>
+          ${badge('发稿按媒体标价实扣', 'blue')}
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:12px;align-items:center">
+          <label style="display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--ink-soft)">
+            <span>本单信源花费上限（元）</span>
+            <input type="number" name="lim_source" min="${minSrc}" max="500000" step="100" value="${curMap.sourceLimit}" required style="min-height:36px;padding:5px 10px;font-weight:700">
+          </label>
+          <div style="font-size:12px;color:var(--muted);line-height:1.55">
+            已实耗 <b style="color:var(--ink)">¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b>（默认风控参考 ¥${sku.sourceLimit.toLocaleString('zh-CN')}）。此项<b>不参与扩容包扣费</b>，仅防止单笔订单三方媒体发稿超支；${isTool ? '工具版客户实际发稿直接消耗代理商划拨的信源花费。' : '服务版实际发稿时按所选媒体标价从代理商 CRM 余额实扣。'}
+          </div>
+        </div>
       </div>
       <div id="quotaExpandPreview" style="margin-bottom:14px">${pv.html}</div>
       <div class="actions" style="justify-content:space-between">
         <button type="button" data-reset-ver-default="${esc(o.id)}">↺ 恢复${esc(ver)}默认 SKU 额度</button>
-        <button type="submit" id="quotaEditSubmitBtn" class="primary" ${pv.enough ? '' : 'disabled'}>${pv.calc.total > 0 ? (pv.enough ? `下一步：确认扣费 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值') : '保存本单额度'}</button>
+        <button type="submit" id="quotaEditSubmitBtn" class="primary" ${pv.enough ? '' : 'disabled'}>${pv.calc.total > 0 ? (pv.enough ? `下一步：确认购买扩容包 ¥${pv.calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} →` : '余额不足，请通过 CRM 充值') : '保存本单额度'}</button>
       </div>
     </form>`,
     true
   );
 }
 
-function openQuotaChargeConfirmModal(o, nextArt, nextCrawl, nextSrc) {
-  const calc = calcQuotaExpandCost(o, nextArt, nextCrawl, nextSrc);
+function openQuotaChargeConfirmModal(o, nextMap) {
+  const calc = calcQuotaExpandCost(o, nextMap);
   const bal = accGetBalance(tenantId);
   if (bal < calc.total) {
-    toast(`账户余额不足（当前余额 ¥${bal.toFixed(2)}，本次扩容需扣 ¥${calc.total.toFixed(2)}），请联系商务通过 CRM 充值入账。`);
+    toast(`账户余额不足（当前余额 ¥${bal.toFixed(2)}，本次扩容包需扣 ¥${calc.total.toFixed(2)}），请联系商务通过 CRM 充值入账。`);
     return;
   }
-  pendingQuotaCharge = { orderId: o.id, nextArt, nextCrawl, nextSrc, calc };
-  modal('确认扣除代理商费用 · 订单额度扩容', `
+  pendingQuotaCharge = { orderId: o.id, nextMap, calc };
+  modal('确认购买订单扩容包 · 一次性预扣代理商余额', `
     <div style="padding:12px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;line-height:1.6;margin-bottom:14px">
-      <b>⚠ 扣费确认提示：</b>订单 <b>${esc(o.id)}（${esc(o.customer)} · ${esc(calc.ver)}）</b>向上调增的额度已超出默认 SKU 额度上限，确认后将立即从代理商 CRM 预存余额扣除对应扩容费用并写入收支明细。
+      <b>⚠ 扩容包扣费确认：</b>订单 <b>${esc(o.id)}（${esc(o.customer)} · ${esc(calc.ver)}）</b>向上调增的套餐额度已超出默认 SKU 上限。确认后将<b>一次性预扣</b>代理商 CRM 余额；扩容生效后，本单在扩容额度内消耗<b>不再重复扣单篇/单次费</b>。
     </div>
     ${table(
-      ['扩容项目', '原上限 → 新上限', '超 SKU 增量', '计费标准', '本次扣费'],
+      ['扩容包项目', '原上限 → 新上限', '超 SKU 增量', '扩容单价', '本次一次性预扣'],
       calc.items.map(it => [
         `<b>${esc(it.label)}</b>`,
         `${esc(it.prev)} → <b style="color:var(--blue)">${esc(it.next)}</b>`,
@@ -2680,45 +2705,46 @@ function openQuotaChargeConfirmModal(o, nextArt, nextCrawl, nextSrc) {
         `<b style="color:var(--red)">-¥${it.cost.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`
       ])
     )}
+    ${calc.srcChanged ? `<div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:12.5px">ℹ 同步更新三方信源防超支风控阈值：¥${calc.prevSrcLim.toLocaleString('zh-CN')} → <b>¥${calc.nextSrcLim.toLocaleString('zh-CN')}</b>（风控阈值不扣费 ¥0.00，实际发稿按媒体标价实扣）。</div>` : ''}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:13px 16px;border-radius:12px;background:#f8fafd;border:1px solid #dbeafe;margin:14px 0 16px">
       <div>
-        <div style="font-size:12px;color:var(--muted)">本次实扣代理商余额</div>
+        <div style="font-size:12px;color:var(--muted)">本次扩容包一次性实扣</div>
         <div style="font-size:24px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums">-¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
       </div>
       <div style="text-align:right;font-size:12.5px;line-height:1.7">
         <div>当前可用余额：<b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>
-        <div style="color:#047857;font-weight:700">扣费后预计余额：¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
+        <div style="color:#047857;font-weight:700">预扣后预计余额：¥${(bal - calc.total).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</div>
       </div>
     </div>
     <div class="actions" style="justify-content:space-between">
       <button type="button" data-quota-back-edit="${esc(o.id)}">← 返回修改额度</button>
-      <button type="button" id="confirmQuotaChargeBtn" class="primary">确认扣费 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} 并生效</button>
+      <button type="button" id="confirmQuotaChargeBtn" class="primary">确认预扣 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} 并生效</button>
     </div>
   `, true);
 }
 
 
 // ============================================================================
-// 极简账户余额、版本默认额度与销售三项售前工具额度逻辑
+// 极简账户余额、版本默认额度（6项套餐+风控阈值）与销售四项售前工具额度逻辑
 // ============================================================================
 const ACC_KEYS = {
   balances: 'geo-oem-simple-bal-v3',
   records:  'geo-oem-simple-rec-v7',
   mediaCfg: 'geo-oem-simple-media-v2',
-  sellerLim:'geo-oem-simple-seller-v3',
-  verDefs:  'geo-oem-simple-verdefs-v4'
+  sellerLim:'geo-oem-simple-seller-v4',
+  verDefs:  'geo-oem-simple-verdefs-v5'
 };
 
 const DEFAULT_VER_DEFS = {
   'OEM-001': {
-    service: { articles: 80,  crawlLimit: 150, sourceLimit: 5000 },
-    tool:    { articles: 120, crawlLimit: 100, sourceLimit: 3000 },
-    salesDefaults: { keywords: 50, baseline: 20, diagnosis: 15 }
+    service: { kbMarketing: 10, kwExpand: 30, articles: 80,  imageText: 20, videoGen: 5, crawlLimit: 150, sourceLimit: 5000 },
+    tool:    { kbMarketing: 8,  kwExpand: 40, articles: 120, imageText: 30, videoGen: 8, crawlLimit: 100, sourceLimit: 3000 },
+    salesDefaults: { keywords: 50, quote: 30, baseline: 20, diagnosis: 15 }
   },
   'OEM-002': {
-    service: { articles: 80,  crawlLimit: 150, sourceLimit: 5000 },
-    tool:    { articles: 100, crawlLimit: 100, sourceLimit: 2500 },
-    salesDefaults: { keywords: 30, baseline: 10, diagnosis: 10 }
+    service: { kbMarketing: 10, kwExpand: 30, articles: 80,  imageText: 20, videoGen: 5, crawlLimit: 150, sourceLimit: 5000 },
+    tool:    { kbMarketing: 8,  kwExpand: 30, articles: 100, imageText: 20, videoGen: 5, crawlLimit: 100, sourceLimit: 2500 },
+    salesDefaults: { keywords: 30, quote: 20, baseline: 10, diagnosis: 10 }
   }
 };
 
@@ -2729,14 +2755,14 @@ const DEFAULT_BALANCES = {
 };
 
 const DEFAULT_RECORDS = [
-  { id:'LS-1009', time:'2026-11-19 14:05', partner:'OEM-001', type:'选词工具', desc:'销售「陈乔」使用选词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18640.00 },
+  { id:'LS-1009', time:'2026-11-19 14:05', partner:'OEM-001', type:'推词', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18640.00 },
   { id:'LS-1008', time:'2026-11-19 13:18', partner:'OEM-001', type:'售前基线测算', desc:'销售「陈乔」发起售前基线测算 × 1 次（¥15.00/次）', amount:-15.00, after:18645.00 },
-  { id:'LS-1007', time:'2026-11-19 11:20', partner:'OEM-001', type:'信源发稿', desc:'长三角城市网 × 2 篇（信源发稿扣费）', amount:-76.00, after:18660.00 },
+  { id:'LS-1007', time:'2026-11-19 11:20', partner:'OEM-001', type:'信源发稿', desc:'长三角城市网 × 2 篇（三方信源按媒体标价实扣）', amount:-76.00, after:18660.00 },
   { id:'LS-1006', time:'2026-11-19 10:42', partner:'OEM-001', type:'售前报告', desc:'销售「陈乔」生成售前诊断报告 × 1 份（¥25.00/份）', amount:-25.00, after:18736.00 },
-  { id:'LS-1005', time:'2026-11-19 09:15', partner:'OEM-001', type:'爬虫消耗', desc:'各订单日常排名与收录监测 × 22 次（¥2.00/次）', amount:-44.00, after:18761.00 },
-  { id:'LS-1004', time:'2026-11-16 15:20', partner:'OEM-001', type:'新建订单', desc:'新建服务版订单「星海精密」3个月（开单基础费）', amount:-4500.00, after:18803.60 },
-  { id:'LS-1003', time:'2026-11-15 16:30', partner:'OEM-002', type:'信源发稿', desc:'环球科技新闻网 × 3 篇（信源发稿扣费）', amount:-384.00, after:3850.00 },
-  { id:'LS-1002', time:'2026-11-14 11:10', partner:'OEM-001', type:'新建订单', desc:'新建工具版订单「知禾软件」3个月（开单基础费）', amount:-1500.00, after:23303.60 },
+  { id:'LS-1005', time:'2026-11-19 09:15', partner:'OEM-001', type:'API 调用', desc:'外部系统调用爬虫 API × 22 次（¥2.00/次）', amount:-44.00, after:18761.00 },
+  { id:'LS-1004', time:'2026-11-16 15:20', partner:'OEM-001', type:'新建订单', desc:'新建服务版订单「星海精密」3个月（开单基础费，含默认 SKU 额度）', amount:-4500.00, after:18803.60 },
+  { id:'LS-1003', time:'2026-11-15 16:30', partner:'OEM-002', type:'信源发稿', desc:'环球科技新闻网 × 3 篇（三方信源按媒体标价实扣）', amount:-384.00, after:3850.00 },
+  { id:'LS-1002', time:'2026-11-14 11:10', partner:'OEM-001', type:'新建订单', desc:'新建工具版订单「知禾软件」3个月（开单基础费，含默认 SKU 额度）', amount:-1500.00, after:23303.60 },
   { id:'LS-1001', time:'2026-11-01 09:00', partner:'OEM-001', type:'CRM 充值入账', desc:'CRM 签约订单充值入账（单号 CRM-202611-001）', amount:25000.00, after:25000.00 }
 ];
 
@@ -2748,14 +2774,14 @@ const DEFAULT_MEDIA_CFG = {
 
 const DEFAULT_SELLER_LIM = {
   'OEM-001': {
-    '陈乔': { keywords:{used:18,limit:50}, baseline:{used:7,limit:20}, diagnosis:{used:12,limit:20} },
-    '林佳': { keywords:{used:11,limit:40}, baseline:{used:4,limit:15}, diagnosis:{used:6, limit:15} }
+    '陈乔': { keywords:{used:18,limit:50}, quote:{used:9,limit:30},  baseline:{used:7,limit:20}, diagnosis:{used:12,limit:20} },
+    '林佳': { keywords:{used:11,limit:40}, quote:{used:6,limit:25},  baseline:{used:4,limit:15}, diagnosis:{used:6, limit:15} }
   },
   'OEM-002': {
-    '姚琪': { keywords:{used:9,limit:30}, baseline:{used:3,limit:10}, diagnosis:{used:5,limit:10} }
+    '姚琪': { keywords:{used:9,limit:30},  quote:{used:4,limit:20},  baseline:{used:3,limit:10}, diagnosis:{used:5,limit:10} }
   },
   'OEM-003': {
-    '江禾': { keywords:{used:4,limit:20}, baseline:{used:2,limit:10}, diagnosis:{used:3,limit:10} }
+    '江禾': { keywords:{used:4,limit:20},  quote:{used:2,limit:15},  baseline:{used:2,limit:10}, diagnosis:{used:3,limit:10} }
   }
 };
 
@@ -2822,8 +2848,11 @@ function accSaveMediaCfg(tid, cfg) {
 }
 function accGetVerDefaults(tid='OEM-001') {
   const map = accLoad(ACC_KEYS.verDefs, DEFAULT_VER_DEFS);
-  const cur = map[tid] || DEFAULT_VER_DEFS['OEM-001'];
-  if (!cur.salesDefaults) cur.salesDefaults = { keywords: 50, baseline: 20, diagnosis: 15 };
+  const base = DEFAULT_VER_DEFS[tid] || DEFAULT_VER_DEFS['OEM-001'];
+  const cur = map[tid] || structuredClone(base);
+  cur.service = { ...base.service, ...(cur.service || {}) };
+  cur.tool = { ...base.tool, ...(cur.tool || {}) };
+  cur.salesDefaults = { ...base.salesDefaults, ...(cur.salesDefaults || {}) };
   return cur;
 }
 function accSaveVerDefaults(tid, obj) {
@@ -2838,9 +2867,17 @@ function accGetSellerLim(tid='OEM-001') {
 function accGetSellerQuota(tid, name) {
   const sd = accGetVerDefaults(tid).salesDefaults;
   const raw = accGetSellerLim(tid)[name];
-  if (raw && raw.keywords && raw.baseline && raw.diagnosis) return raw;
+  if (raw && raw.keywords && raw.baseline && raw.diagnosis) {
+    return {
+      keywords:  raw.keywords,
+      quote:     raw.quote || { used: 0, limit: sd.quote },
+      baseline:  raw.baseline,
+      diagnosis: raw.diagnosis
+    };
+  }
   return {
     keywords:  { used: 0, limit: sd.keywords },
+    quote:     { used: 0, limit: sd.quote },
     baseline:  { used: 0, limit: sd.baseline },
     diagnosis: { used: raw?.used || 0, limit: raw?.limit || sd.diagnosis }
   };
@@ -3005,34 +3042,35 @@ let walletOrderTerm = '';
 
 function openRateRulesModal() {
   const r = accGetHqRates(tenantId);
-  modal('账户计费标准',
+  const skuSvc = getSkuDefaultQuota('服务版');
+  const skuTool = getSkuDefaultQuota('工具版');
+  modal('账户计费标准（方案 A · 套餐内含额度 + 扩容包制）',
     `<div class="rate-alert-box">
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
-      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。余额用于支付两部分费用——① <b>新建订单 / 续费</b>时按版本与时长扣除「基础开单费」；② 后续使用<b>生文、选词、基线测算、售前报告、爬虫监测、信源发稿及工具版划拨花费</b>按实际消耗扣费。余额不足时请联系商务通过 CRM 补充充值。</div>
+      <div><b>扣费与入账说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>。费用分为三类——① <b>新建订单 / 续费基础费</b>：已包含对应 SKU 默认 6 项交付额度（企业营销知识库、生词、生文、图文、生视频、爬虫监测），<b>额度内使用不再扣单篇/单次费</b>；② <b>订单扩容包</b>：超出默认 SKU 向上调额时通过确认弹窗<b>一次性预扣扩容费</b>，消耗时不重复扣费；③ <b>三方信源 & 售前工具 & API 实扣</b>：三方信源按媒体标价实扣（信源上限仅作防超支风控阈值，调高不扣钱；工具版消耗划拨花费），销售售前工具与外部核心能力 API 按调用实扣（周报 API 不单独收费）。</div>
     </div>` +
     table(['消费项目','计费方式','收费标准','说明'], [
-      ['<b style="white-space:nowrap">新建订单（工具版）</b>','<span style="white-space:nowrap">基础开单费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.toolMonthly.toFixed(2)} / 月</b>`,'新建工具版订单时按所选服务时长扣费'],
-      ['<b style="white-space:nowrap">新建订单（服务版）</b>','<span style="white-space:nowrap">基础开单费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.serviceMonthly.toFixed(2)} / 月</b>`,'新建服务版订单时按所选服务时长扣费'],
-      ['<b style="white-space:nowrap">AI 生文</b>','<span style="white-space:nowrap">按篇计费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.articles.toFixed(2)} / 篇</b>`,'客户或优化师生成文章时按篇扣费'],
-      ['<b style="white-space:nowrap">选词工具</b>','<span style="white-space:nowrap">按次计费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.keywordTool.toFixed(2)} / 次</b>`,'销售使用选词工具时按次扣费'],
-      ['<b style="white-space:nowrap">售前基线测算</b>','<span style="white-space:nowrap">按次计费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.baseline.toFixed(2)} / 次</b>`,'销售发起售前基线抽检时按次扣费'],
-      ['<b style="white-space:nowrap">售前报告</b>','<span style="white-space:nowrap">按份计费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.presales.toFixed(2)} / 份</b>`,'销售生成售前诊断报告时按份扣费'],
-      ['<b style="white-space:nowrap">爬虫消耗</b>','<span style="white-space:nowrap">按次计费</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.crawl.toFixed(2)} / 次</b>`,'日常排名抓取与优化师爬虫复测时按次扣费'],
-      ['<b style="white-space:nowrap">信源发稿</b>','<span style="white-space:nowrap">按媒体标价</span>','<b style="white-space:nowrap">按所选媒体单价计费</b>','服务版按代理商余额实扣；工具版由代理商划拨花费至客户账户，发三方信源时直接消耗账户花费'],
-      ['<b style="white-space:nowrap">核心能力 API 调用</b>','<span style="white-space:nowrap">按次 / 按媒体</span>','<b style="color:var(--blue);white-space:nowrap">核心能力按次 · 信源按媒体标价</b>','与 SaaS 共用 CRM 充值余额；API 调用选词/生文/基线/报告/爬虫按次实扣，信源接口按媒体单价实扣']
+      ['<b style="white-space:nowrap">新建/续费（工具版）</b>','<span style="white-space:nowrap">基础费含默认 SKU</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.toolMonthly.toFixed(2)} / 月</b>`,`内含：生文 ${skuTool.articles} 篇 · 图文 ${skuTool.imageText} 篇 · 视频 ${skuTool.videoGen} 条 · 生词 ${skuTool.kwExpand} 次 · 营销知识库 ${skuTool.kbMarketing} 次 · 爬虫 ${skuTool.crawlLimit} 次`],
+      ['<b style="white-space:nowrap">新建/续费（服务版）</b>','<span style="white-space:nowrap">基础费含默认 SKU</span>',`<b style="color:var(--blue);white-space:nowrap">¥${r.serviceMonthly.toFixed(2)} / 月</b>`,`内含：生文 ${skuSvc.articles} 篇 · 图文 ${skuSvc.imageText} 篇 · 视频 ${skuSvc.videoGen} 条 · 生词 ${skuSvc.kwExpand} 次 · 营销知识库 ${skuSvc.kbMarketing} 次 · 爬虫 ${skuSvc.crawlLimit} 次`],
+      ['<b style="white-space:nowrap">6 项订单扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue);white-space:nowrap">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)} · 生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'仅当单笔订单向上突破默认 SKU 上限时按增量预扣，消耗时不重复扣费'],
+      ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">独立按媒体标价实扣</span>','<b style="white-space:nowrap">按所选媒体标价实扣</b>','不走扩容包：信源上限仅作防超支风控阈值（调高不扣钱）；服务版实扣代理商余额，工具版消耗划拨花费'],
+      ['<b style="white-space:nowrap">销售售前工具（4 项）</b>','<span style="white-space:nowrap">按实际调用次数实扣</span>',`<b style="color:var(--blue);white-space:nowrap">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)} · 基线 ¥${r.baseline.toFixed(2)} · 诊断报告 ¥${r.presales.toFixed(2)}</b>`,'按销售月度额度管控预算，实际使用时从代理商 CRM 余额实扣'],
+      ['<b style="white-space:nowrap">核心能力 API（12 项）</b>','<span style="white-space:nowrap">10 按次 / 1 信源 / 1 含于爬虫</span>','<b style="color:var(--blue);white-space:nowrap">与 SaaS 共用 CRM 余额</b>','10 项按调用次数实扣，发文（信源）API 按媒体标价实扣，周报 API 不单独收费（随爬虫 API 计费）；爬虫 API 不返回明细数据']
     ]),
     true
   );
 }
 
 function walletLedgerPanel(recs) {
-  const filterGroups = ['全部','CRM 充值','建单/续费','订单调额扩容','划拨信源花费','API 调用','AI 生文','爬虫消耗','信源发稿','销售工具'];
-  const salesTypes = ['选词工具','售前基线测算','售前报告'];
+  const filterGroups = ['全部','CRM 充值','建单/续费','订单扩容包','划拨信源花费','信源发稿','销售工具','API 调用'];
+  const salesTypes = ['推词','选词工具','售前报价','售前基线测算','售前报告'];
   const orderTypes = ['新建订单','订单续费'];
+  const expandTypes = ['订单扩容包','订单调额扩容'];
   const filtered = recs.filter(r => {
     if (ledgerFilter === '全部') return true;
     if (ledgerFilter === 'CRM 充值') return r.amount >= 0;
     if (ledgerFilter === '建单/续费') return orderTypes.includes(r.type);
+    if (ledgerFilter === '订单扩容包') return expandTypes.includes(r.type);
     if (ledgerFilter === '销售工具') return salesTypes.includes(r.type);
     return r.type === ledgerFilter;
   });
@@ -3047,7 +3085,7 @@ function walletLedgerPanel(recs) {
       ['时间','类型','明细说明','变动金额','变动后余额'],
       filtered.slice(0, 20).map(r => {
         const pos = r.amount >= 0;
-        const tone = pos ? 'green' : (orderTypes.includes(r.type) || salesTypes.includes(r.type) ? 'amber' : 'blue');
+        const tone = pos ? 'green' : (orderTypes.includes(r.type) || expandTypes.includes(r.type) || salesTypes.includes(r.type) ? 'amber' : 'blue');
         return [
           `<small style="white-space:nowrap">${esc(r.time)}</small>`,
           badge(r.type, tone),
@@ -3064,30 +3102,33 @@ function walletRulesPanel(vd, mCfg, rates) {
   const sd = vd.salesDefaults;
   const skuSvc = getSkuDefaultQuota('服务版');
   const skuTool = getSkuDefaultQuota('工具版');
+  const renderCard = (prefix, title, tone, sku, cur) => `
+    <div class="ver-default-card">
+      <h3><span>${title}</span>${badge(`默认 SKU 含 6 项额度`, tone)}</h3>
+      <div class="ver-default-fields" style="margin-bottom:10px">
+        ${PKG_QUOTA_META.map(m => {
+          const cap = sku[m.skuKey];
+          const val = Math.min(cur[m.skuKey] ?? cap, cap);
+          return `<label>${esc(m.label === '企业营销知识库' ? '营销知识库' : m.label)}（≤${cap}${m.unit}）<input type="number" name="${prefix}_${m.skuKey}" min="0" max="${cap}" step="${m.step}" value="${val}" required></label>`;
+        }).join('')}
+      </div>
+      <div style="padding-top:10px;border-top:1px dashed var(--line)">
+        <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:#1e3a8a">
+          <span>三方信源防超支风控阈值（元 · 仅作防超支管控，调高不扣费）</span>
+          <input type="number" name="${prefix}_sourceLimit" min="0" max="500000" step="100" value="${cur.sourceLimit ?? sku.sourceLimit}" required style="min-height:36px;padding:5px 9px;font-weight:700">
+        </label>
+      </div>
+    </div>`;
   return `
   <section class="panel pad" style="margin-bottom:16px">
-    ${section('版本默认额度（上限为默认 SKU 额度）')}
+    ${section('版本默认额度（6 项套餐额度上限为默认 SKU；三方信源为独立风控阈值）')}
     <form id="verDefaultsForm">
       <div class="ver-defaults-grid">
-        <div class="ver-default-card">
-          <h3><span>服务版</span>${badge(`默认 SKU：${skuSvc.articles}篇 / ${skuSvc.crawlLimit}次 / ¥${skuSvc.sourceLimit}`,'blue')}</h3>
-          <div class="ver-default-fields">
-            <label>生文上限（篇 · 最高 ${skuSvc.articles}）<input type="number" name="svc_art" min="1" max="${skuSvc.articles}" value="${Math.min(vd.service.articles, skuSvc.articles)}" required></label>
-            <label>爬虫上限（次 · 最高 ${skuSvc.crawlLimit}）<input type="number" name="svc_crawl" min="10" max="${skuSvc.crawlLimit}" step="10" value="${Math.min(vd.service.crawlLimit, skuSvc.crawlLimit)}" required></label>
-            <label>信源上限（元 · 最高 ¥${skuSvc.sourceLimit}）<input type="number" name="svc_source" min="100" max="${skuSvc.sourceLimit}" step="100" value="${Math.min(vd.service.sourceLimit, skuSvc.sourceLimit)}" required></label>
-          </div>
-        </div>
-        <div class="ver-default-card">
-          <h3><span>工具版</span>${badge(`默认 SKU：${skuTool.articles}篇 / ${skuTool.crawlLimit}次 / ¥${skuTool.sourceLimit}`,'green')}</h3>
-          <div class="ver-default-fields">
-            <label>生文上限（篇 · 最高 ${skuTool.articles}）<input type="number" name="tool_art" min="1" max="${skuTool.articles}" value="${Math.min(vd.tool.articles, skuTool.articles)}" required></label>
-            <label>爬虫上限（次 · 最高 ${skuTool.crawlLimit}）<input type="number" name="tool_crawl" min="10" max="${skuTool.crawlLimit}" step="10" value="${Math.min(vd.tool.crawlLimit, skuTool.crawlLimit)}" required></label>
-            <label>信源上限（元 · 最高 ¥${skuTool.sourceLimit}）<input type="number" name="tool_source" min="100" max="${skuTool.sourceLimit}" step="100" value="${Math.min(vd.tool.sourceLimit, skuTool.sourceLimit)}" required></label>
-          </div>
-        </div>
+        ${renderCard('svc', '服务版', 'blue', skuSvc, vd.service)}
+        ${renderCard('tool', '工具版', 'green', skuTool, vd.tool)}
       </div>
       <div class="actions" style="justify-content:space-between">
-        <small class="muted">默认额度向上最高仅限版本默认 SKU 额度；单笔订单如需向上突破，请在「各订单消费与调额」中单独调额并确认扣费</small>
+        <small class="muted">6 项套餐额度在默认 SKU 内免费分配、消耗不扣单篇/单次费；超出默认 SKU 请在「各订单消费与调额」购买扩容包。三方信源风控阈值调高不扣钱，发稿按媒体标价实扣。</small>
         <div class="actions">
           <button type="button" data-p-act="apply-ver-defaults">套用到现有订单</button>
           <button type="submit" class="primary">保存默认值</button>
@@ -3124,9 +3165,9 @@ function walletRulesPanel(vd, mCfg, rates) {
   <section class="panel pad">
     <div class="section-head" style="margin-bottom:0">
       <div>
-        <h2>销售默认额度</h2>
+        <h2>销售售前工具默认月度额度</h2>
         <p class="muted" style="font-size:12.5px;margin-top:4px">
-          选词 <b>${sd.keywords} 次/月</b> · 基线测算 <b>${sd.baseline} 次/月</b> · 售前报告 <b>${sd.diagnosis} 份/月</b>
+          推词 <b>${sd.keywords} 次/月</b> · 报价 <b>${sd.quote} 次/月</b> · 基线测算 <b>${sd.baseline} 次/月</b> · 诊断报告 <b>${sd.diagnosis} 份/月</b>
         </p>
       </div>
       <a class="button" href="#sales">去设置 →</a>
@@ -3152,32 +3193,30 @@ function walletOrdersPanel(vd, rates) {
 
 function walletOrdersTable(list, vd, rates) {
   return table(
-    ['客户 / 单号','版本','优化师','开单基础费','生文（已用/上限）','爬虫（已用/上限）','信源花费 / 账户余额','额外服务费','操作'],
+    ['客户 / 单号','版本','优化师','基础费','套餐额度（6 项 · 额度内 ¥0）','三方信源（实扣/阈值）','扩容 + 信源实耗','操作'],
     list.map(o => {
       const q = ensureOrderQuota(o);
       const ver = orderVersion(o.package);
       const isTool = ver === '工具版';
       const defV = vd[isTool ? 'tool' : 'service'];
-      const cLim = typeof q.crawl.limit === 'number' ? q.crawl.limit : defV.crawlLimit;
       const sLim = typeof q.sourceLimit === 'number' ? q.sourceLimit : defV.sourceLimit;
       const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (isTool ? 1500 : 4500);
       const tw = isTool ? getToolWallet(o.id, o) : null;
-      const effSourceSpend = isTool ? tw.spent : q.sourceSpend;
-      const crawlFee = q.crawl.used * rates.crawl;
-      const totExtra = q.articles.used * rates.articles + crawlFee + effSourceSpend;
+      const effSourceSpend = isTool ? tw.spent : Number(q.sourceSpend || 0);
+      const expandFee = Number(q.expandFeeTotal || 0);
+      const totExtra = Number((expandFee + effSourceSpend).toFixed(2));
       const sourceCell = isTool
-        ? `<span class="tool-wallet-chip ${tw.balance<=0?'empty':(tw.balance<300?'low':'')}">余 ¥${tw.balance.toLocaleString('zh-CN')}</span><br><small class="muted">已耗 ¥${tw.spent.toLocaleString('zh-CN')} / 划拨 ¥${tw.allocated.toLocaleString('zh-CN')}</small>`
-        : `<b>¥${q.sourceSpend.toLocaleString('zh-CN')}</b> <small class="muted">/ ${sLim ? '¥'+sLim.toLocaleString('zh-CN') : '不限'}</small>`;
+        ? `<span class="tool-wallet-chip ${tw.balance<=0?'empty':(tw.balance<300?'low':'')}">余 ¥${tw.balance.toLocaleString('zh-CN')}</span><br><small class="muted">耗 ¥${tw.spent.toLocaleString('zh-CN')} / 划 ¥${tw.allocated.toLocaleString('zh-CN')}</small>`
+        : `<b>¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}</b> <small class="muted">/ ¥${sLim ? sLim.toLocaleString('zh-CN') : '不限'}</small><br><small class="muted">按媒体标价实扣</small>`;
       return [
         `<b>${esc(o.customer)}</b><br><small style="white-space:nowrap">${esc(o.id)} · ${esc(o.sales)}</small>`,
         badge(ver, isTool?'green':'blue'),
         ownerAssignControl(o),
-        `<b>¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${o.months||3}个月</small>`,
-        `<b>${q.articles.used} / ${q.articles.limit} 篇</b>`,
-        `<b>${q.crawl.used} / ${cLim ? cLim + ' 次' : '不限'}</b><br><small class="muted">¥${crawlFee.toFixed(2)}</small>`,
+        `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">${o.months||3}个月</small>`,
+        `<b>生文 ${q.articles.used}/${q.articles.limit} · 爬虫 ${q.crawl.used}/${q.crawl.limit}</b><br><small class="muted">图文 ${q.imageText.used}/${q.imageText.limit} · 视频 ${q.videoGen.used}/${q.videoGen.limit} · 生词 ${q.kwExpand.used}/${q.kwExpand.limit} · 知识库 ${q.kbMarketing.used}/${q.kbMarketing.limit}</small>`,
         sourceCell,
-        `<b style="color:var(--blue)">¥${totExtra.toFixed(2)}</b>`,
-        `<div class="cell-actions">${isTool ? `<button class="link-button alloc-btn" data-alloc-tool="${esc(o.id)}">划拨花费</button>` : ''}<button class="link-button" data-quota-edit="${esc(o.id)}">调额度</button>${preview(o,true)}</div>`
+        `<b style="color:var(--blue);white-space:nowrap">¥${totExtra.toFixed(2)}</b><br><small class="muted">扩容 ¥${expandFee.toFixed(0)} · 信源 ¥${effSourceSpend.toFixed(0)}</small>`,
+        `<div class="cell-actions">${isTool ? `<button class="link-button alloc-btn" data-alloc-tool="${esc(o.id)}">划拨</button>` : ''}<button class="link-button" data-quota-edit="${esc(o.id)}">调额度</button>${preview(o,true)}</div>`
       ];
     })
   ) + foot(list.length);
@@ -3194,18 +3233,18 @@ function simpleWalletPage() {
   const svcOrders = data.orders.filter(isServiceOrder);
   const toolOrders = data.orders.filter(o => !isServiceOrder(o));
   const baseOrderTotal = data.orders.reduce((s,o)=>s+(typeof o.baseFee==='number'?o.baseFee:(isServiceOrder(o)?4500:1500)), 0);
-  const totArtU = data.orders.reduce((s,o)=>s+o.quotas.articles.used, 0);
-  const totArtFee = totArtU * rates.articles;
-  const totCrawlCnt = data.orders.reduce((s,o)=>s+o.quotas.crawl.used, 0);
-  const totCrawl = totCrawlCnt * rates.crawl;
-  const totSource = data.orders.reduce((s,o)=>s+o.quotas.sourceSpend, 0);
-  const orderSpendTotal = totArtFee + totCrawl + totSource;
+  const totExpand = data.orders.reduce((s,o)=>s+Number(o.quotas.expandFeeTotal || 0), 0);
+  const totSource = data.orders.reduce((s,o)=>{
+    if (!isServiceOrder(o)) return s + Number(getToolWallet(o.id, o).spent || 0);
+    return s + Number(o.quotas.sourceSpend || 0);
+  }, 0);
 
-  const totKwFee   = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).keywords.used, 0) * rates.keywordTool;
-  const totBaseFee = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).baseline.used, 0) * rates.baseline;
-  const totPreFee  = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).diagnosis.used, 0) * rates.presales;
-  const salesSpendTotal = totKwFee + totBaseFee + totPreFee;
-  const extraServiceTotal = orderSpendTotal + salesSpendTotal;
+  const totKwFee    = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).keywords.used, 0) * rates.keywordTool;
+  const totQuoteFee = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).quote.used, 0) * rates.quote;
+  const totBaseFee  = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).baseline.used, 0) * rates.baseline;
+  const totPreFee   = sellers.reduce((s,p)=>s+accGetSellerQuota(tenantId,p.name).diagnosis.used, 0) * rates.presales;
+  const salesSpendTotal = totKwFee + totQuoteFee + totBaseFee + totPreFee;
+  const extraServiceTotal = totExpand + totSource + salesSpendTotal;
   const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r=>r.partner===tenantId);
 
   const tabBody = walletTab === 'rules'
@@ -3235,26 +3274,26 @@ function simpleWalletPage() {
           <div class="wallet-spend-items">
             <span>服务版 <b>${svcOrders.length} 单</b></span>
             <span>工具版 <b>${toolOrders.length} 单</b></span>
+            <span>套餐内消耗 <b>¥0</b></span>
           </div>
         </div>
         <div class="wallet-spend-box">
           <div class="ws-head">
-            <span>② 额外单独服务费</span>
+            <span>② 扩容包 · 信源 · 售前</span>
             <strong>¥${extraServiceTotal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</strong>
           </div>
           <div class="wallet-spend-items">
-            <span>生文 <b>¥${totArtFee.toFixed(0)}</b></span>
-            <span>爬虫 <b>¥${totCrawl.toFixed(0)}</b></span>
-            <span>信源 <b>¥${totSource.toLocaleString('zh-CN')}</b></span>
-            <span>销售工具 <b>¥${salesSpendTotal.toFixed(0)}</b></span>
+            <span>订单扩容包 <b>¥${totExpand.toFixed(0)}</b></span>
+            <span>三方信源实耗 <b>¥${totSource.toLocaleString('zh-CN')}</b></span>
+            <span>售前工具 <b>¥${salesSpendTotal.toFixed(0)}</b></span>
           </div>
         </div>
       </div>
     </div>
     <div class="wallet-hero-foot">
       <div>
-        <span class="wallet-rate-tag">ⓘ 扣费标准</span>
-        基础开单：工具版 <b>¥${rates.toolMonthly}/月</b> · 服务版 <b>¥${rates.serviceMonthly}/月</b> ｜ 额外服务：生文 <b>¥${rates.articles.toFixed(2)}/篇</b> · 选词 <b>¥${rates.keywordTool.toFixed(2)}/次</b> · 基线 <b>¥${rates.baseline.toFixed(2)}/次</b> · 报告 <b>¥${rates.presales.toFixed(2)}/份</b> · 爬虫 <b>¥${rates.crawl.toFixed(2)}/次</b> · 信源按媒体标价
+        <span class="wallet-rate-tag">ⓘ 方案 A 计费</span>
+        开单基础费（工具版 <b>¥${rates.toolMonthly}/月</b> · 服务版 <b>¥${rates.serviceMonthly}/月</b>）<b>已含 6 项默认 SKU 额度</b>，额度内消耗 <b>¥0</b>；超 SKU 调额一次性买扩容包；三方信源上限仅作防超支风控阈值（调高不扣钱），发稿按媒体标价实扣
       </div>
       <button type="button" class="link-button" data-p-act="open-rates" style="font-weight:700">查看完整说明 →</button>
     </div>
@@ -3278,7 +3317,7 @@ function simpleSalesPage() {
     const svcCnt = orders.filter(isServiceOrder).length;
     const toolCnt = orders.length - svcCnt;
     const q = accGetSellerQuota(tenantId, p.name);
-    const spend = q.keywords.used * rates.keywordTool + q.baseline.used * rates.baseline + q.diagnosis.used * rates.presales;
+    const spend = q.keywords.used * rates.keywordTool + q.quote.used * rates.quote + q.baseline.used * rates.baseline + q.diagnosis.used * rates.presales;
     const account = accountLink('sales', p.name);
     return [
       `<a href="${account}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a><br><small>${esc(p.team)}</small>`,
@@ -3286,6 +3325,7 @@ function simpleSalesPage() {
       `<b>${orders.length} 笔</b><br><small>服务 ${svcCnt} · 工具 ${toolCnt}</small>`,
       money(orders.reduce((s,o)=>s+o.amount, 0)),
       `<b>${q.keywords.used} / ${q.keywords.limit} 次</b><br><small>¥${(q.keywords.used*rates.keywordTool).toFixed(0)}</small>`,
+      `<b>${q.quote.used} / ${q.quote.limit} 次</b><br><small>¥${(q.quote.used*rates.quote).toFixed(0)}</small>`,
       `<b>${q.baseline.used} / ${q.baseline.limit} 次</b><br><small>¥${(q.baseline.used*rates.baseline).toFixed(0)}</small>`,
       `<b>${q.diagnosis.used} / ${q.diagnosis.limit} 份</b><br><small>¥${(q.diagnosis.used*rates.presales).toFixed(0)}</small>`,
       `<b>¥${spend.toFixed(0)}</b>`,
@@ -3294,12 +3334,13 @@ function simpleSalesPage() {
   });
   return heading('销售管理','', btn('add-sales','＋ 新增销售','',true)) +
     `<section class="panel pad" style="margin-bottom:16px">
-      ${section('默认月度额度')}
+      ${section('售前工具默认月度额度（4 项 · 按实际调用实扣代理商余额）')}
       <form id="salesDefaultForm">
-        <div class="ver-default-fields" style="margin-bottom:12px">
-          <label>选词工具（次/月）<input type="number" name="def_keywords" min="0" max="5000" value="${sd.keywords}" required></label>
-          <label>售前基线测算（次/月）<input type="number" name="def_baseline" min="0" max="2000" value="${sd.baseline}" required></label>
-          <label>售前报告（份/月）<input type="number" name="def_diagnosis" min="0" max="1000" value="${sd.diagnosis}" required></label>
+        <div class="ver-default-fields" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px">
+          <label>推词（次/月 · ¥${rates.keywordTool.toFixed(0)}/次）<input type="number" name="def_keywords" min="0" max="5000" value="${sd.keywords}" required></label>
+          <label>报价（次/月 · ¥${rates.quote.toFixed(0)}/次）<input type="number" name="def_quote" min="0" max="5000" value="${sd.quote}" required></label>
+          <label>基线测算（次/月 · ¥${rates.baseline.toFixed(0)}/次）<input type="number" name="def_baseline" min="0" max="2000" value="${sd.baseline}" required></label>
+          <label>诊断报告（份/月 · ¥${rates.presales.toFixed(0)}/份）<input type="number" name="def_diagnosis" min="0" max="1000" value="${sd.diagnosis}" required></label>
         </div>
         <div class="actions" style="justify-content:flex-end">
           <button type="button" data-p-act="apply-sales-default">套用到全部销售</button>
@@ -3307,7 +3348,7 @@ function simpleSalesPage() {
         </div>
       </form>
     </section>
-    <section class="panel">${table(['销售 / 团队','状态','跟单订单','订单总额','选词工具','基线测算','售前报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
+    <section class="panel">${table(['销售 / 团队','状态','跟单订单','订单总额','推词','报价','基线测算','诊断报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
 }
 
 document.addEventListener('click', e => {
@@ -3340,27 +3381,27 @@ document.addEventListener('click', e => {
       const vd = accGetVerDefaults(tenantId);
       const skuSvc = getSkuDefaultQuota('服务版');
       const skuTool = getSkuDefaultQuota('工具版');
-      vd.service = {
-        articles: Math.min(skuSvc.articles, Math.max(1, Number(fd.get('svc_art')))),
-        crawlLimit: Math.min(skuSvc.crawlLimit, Math.max(10, Number(fd.get('svc_crawl')))),
-        sourceLimit: Math.min(skuSvc.sourceLimit, Math.max(100, Number(fd.get('svc_source'))))
+      const readVer = (prefix, sku) => {
+        const out = { sourceLimit: Math.max(0, Number(fd.get(`${prefix}_sourceLimit`) ?? sku.sourceLimit)) };
+        PKG_QUOTA_META.forEach(m => {
+          out[m.skuKey] = Math.min(sku[m.skuKey], Math.max(0, Number(fd.get(`${prefix}_${m.skuKey}`) ?? sku[m.skuKey])));
+        });
+        return out;
       };
-      vd.tool = {
-        articles: Math.min(skuTool.articles, Math.max(1, Number(fd.get('tool_art')))),
-        crawlLimit: Math.min(skuTool.crawlLimit, Math.max(10, Number(fd.get('tool_crawl')))),
-        sourceLimit: Math.min(skuTool.sourceLimit, Math.max(100, Number(fd.get('tool_source'))))
-      };
+      vd.service = readVer('svc', skuSvc);
+      vd.tool = readVer('tool', skuTool);
       accSaveVerDefaults(tenantId, vd);
       data.orders.forEach(o => {
         const q = ensureOrderQuota(o);
         const t = vd[orderVersion(o.package) === '工具版' ? 'tool' : 'service'];
-        q.articles.limit = Math.max(q.articles.used, t.articles);
-        q.crawl.limit = Math.max(q.crawl.used, t.crawlLimit);
+        PKG_QUOTA_META.forEach(m => {
+          q[m.key].limit = Math.max(q[m.key].used, t[m.skuKey]);
+        });
         q.sourceLimit = Math.max(Math.ceil(Number(q.sourceSpend || 0)), t.sourceLimit);
       });
       save(storageKey, data);
       render();
-      toast('已保存默认额度（不超过默认 SKU 上限），并同步套用到现有订单');
+      toast('已保存 6 项套餐默认额度（不超默认 SKU）及信源风控阈值，并套用到现有订单');
     }
   }
   if (act === 'apply-sales-default') {
@@ -3369,6 +3410,7 @@ document.addEventListener('click', e => {
       const fd = new FormData(form);
       const sd = {
         keywords: Number(fd.get('def_keywords') || 50),
+        quote: Number(fd.get('def_quote') || 30),
         baseline: Number(fd.get('def_baseline') || 20),
         diagnosis: Number(fd.get('def_diagnosis') || 15)
       };
@@ -3378,12 +3420,13 @@ document.addEventListener('click', e => {
       people('销售').forEach(p => {
         const cur = accGetSellerQuota(tenantId, p.name);
         cur.keywords.limit = Math.max(cur.keywords.used, sd.keywords);
+        cur.quote.limit = Math.max(cur.quote.used, sd.quote);
         cur.baseline.limit = Math.max(cur.baseline.used, sd.baseline);
         cur.diagnosis.limit = Math.max(cur.diagnosis.used, sd.diagnosis);
         accSaveSellerLim(tenantId, p.name, cur);
       });
       render();
-      toast(`已将全部销售的月度默认上限统一更新（选词 ${sd.keywords} / 基线 ${sd.baseline} / 报告 ${sd.diagnosis}）`);
+      toast(`已更新全部销售的月度默认上限（推词 ${sd.keywords} / 报价 ${sd.quote} / 基线 ${sd.baseline} / 报告 ${sd.diagnosis}）`);
     }
   }
   const rstBtn = e.target.closest('[data-reset-ver-default]');
@@ -3393,32 +3436,36 @@ document.addEventListener('click', e => {
     if (o && f) {
       const q = ensureOrderQuota(o);
       const sku = getSkuDefaultQuota(orderVersion(o.package));
-      f.elements.lim_articles.value = Math.max(q.articles.used, sku.articles);
-      f.elements.lim_crawl.value = Math.max(q.crawl.used, sku.crawlLimit);
-      f.elements.lim_source.value = Math.max(Math.ceil(Number(q.sourceSpend || 0)), sku.sourceLimit);
+      PKG_QUOTA_META.forEach(m => {
+        if (f.elements[m.field]) f.elements[m.field].value = Math.max(q[m.key].used, sku[m.skuKey]);
+      });
+      if (f.elements.lim_source) f.elements.lim_source.value = Math.max(Math.ceil(Number(q.sourceSpend || 0)), sku.sourceLimit);
       updateOrderQuotaPreview();
-      toast('已恢复该版本默认 SKU 额度（无需额外扣费）');
+      toast('已恢复该版本默认 SKU 6 项套餐额度与信源风控参考值（¥0.00）');
     }
   }
   const sl = e.target.closest('[data-p-sellerlim]');
   if (sl) {
     const nm = sl.dataset.pSellerlim;
     const cur = accGetSellerQuota(tenantId, nm);
-    modal('调整本月额度 · ' + nm, `
+    modal('调整本月售前工具额度 · ' + nm, `
       <form id="simpleSellerLimForm" data-name="${esc(nm)}">
-        <div class="hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
-          <label>选词工具（次）<small>已用 ${cur.keywords.used}</small>
+        <div class="hq-price-fields" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px">
+          <label>推词（次）<small>已用 ${cur.keywords.used}</small>
             <input type="number" name="lim_keywords" min="${cur.keywords.used}" max="5000" value="${cur.keywords.limit}" required>
+          </label>
+          <label>报价（次）<small>已用 ${cur.quote.used}</small>
+            <input type="number" name="lim_quote" min="${cur.quote.used}" max="5000" value="${cur.quote.limit}" required>
           </label>
           <label>基线测算（次）<small>已用 ${cur.baseline.used}</small>
             <input type="number" name="lim_baseline" min="${cur.baseline.used}" max="2000" value="${cur.baseline.limit}" required>
           </label>
-          <label>售前报告（份）<small>已用 ${cur.diagnosis.used}</small>
+          <label>诊断报告（份）<small>已用 ${cur.diagnosis.used}</small>
             <input type="number" name="lim_diagnosis" min="${cur.diagnosis.used}" max="1000" value="${cur.diagnosis.limit}" required>
           </label>
         </div>
         <button type="submit" class="primary">保存</button>
-      </form>`);
+      </form>`, true);
   }
 });
 
@@ -3466,19 +3513,18 @@ document.addEventListener('submit', e => {
     const vd = accGetVerDefaults(tenantId);
     const skuSvc = getSkuDefaultQuota('服务版');
     const skuTool = getSkuDefaultQuota('工具版');
-    vd.service = {
-      articles: Math.min(skuSvc.articles, Math.max(1, Number(fd.get('svc_art')))),
-      crawlLimit: Math.min(skuSvc.crawlLimit, Math.max(10, Number(fd.get('svc_crawl')))),
-      sourceLimit: Math.min(skuSvc.sourceLimit, Math.max(100, Number(fd.get('svc_source'))))
+    const readVer = (prefix, sku) => {
+      const out = { sourceLimit: Math.max(0, Number(fd.get(`${prefix}_sourceLimit`) ?? sku.sourceLimit)) };
+      PKG_QUOTA_META.forEach(m => {
+        out[m.skuKey] = Math.min(sku[m.skuKey], Math.max(0, Number(fd.get(`${prefix}_${m.skuKey}`) ?? sku[m.skuKey])));
+      });
+      return out;
     };
-    vd.tool = {
-      articles: Math.min(skuTool.articles, Math.max(1, Number(fd.get('tool_art')))),
-      crawlLimit: Math.min(skuTool.crawlLimit, Math.max(10, Number(fd.get('tool_crawl')))),
-      sourceLimit: Math.min(skuTool.sourceLimit, Math.max(100, Number(fd.get('tool_source'))))
-    };
+    vd.service = readVer('svc', skuSvc);
+    vd.tool = readVer('tool', skuTool);
     accSaveVerDefaults(tenantId, vd);
     render();
-    toast('已保存默认额度（最高不超过版本默认 SKU 额度）');
+    toast('已保存默认 6 项套餐额度（不超默认 SKU）及信源风控阈值');
   }
   if (e.target.id === 'salesDefaultForm') {
     e.preventDefault();
@@ -3486,6 +3532,7 @@ document.addEventListener('submit', e => {
     const vd = accGetVerDefaults(tenantId);
     vd.salesDefaults = {
       keywords: Number(fd.get('def_keywords')),
+      quote: Number(fd.get('def_quote')),
       baseline: Number(fd.get('def_baseline')),
       diagnosis: Number(fd.get('def_diagnosis'))
     };
@@ -3499,6 +3546,7 @@ document.addEventListener('submit', e => {
     const fd = new FormData(e.target);
     const cur = accGetSellerQuota(tenantId, nm);
     cur.keywords.limit  = Number(fd.get('lim_keywords'));
+    cur.quote.limit     = Number(fd.get('lim_quote'));
     cur.baseline.limit  = Number(fd.get('lim_baseline'));
     cur.diagnosis.limit = Number(fd.get('lim_diagnosis'));
     accSaveSellerLim(tenantId, nm, cur);
@@ -3512,7 +3560,7 @@ window.addEventListener('storage', () => render());
 // ============================================================================
 // 核心能力模块 API 接入与精细化扣费管理（订单维度 + 精确时间字段 + 共享 CRM 充值余额）
 // ============================================================================
-const API_CFG_KEY = 'geo-oem-api-cfg-v3';
+const API_CFG_KEY = 'geo-oem-api-cfg-v4';
 const DEFAULT_API_CFGS = {
   'OEM-001': {
     appId: 'ak_oem001_geo9f2a',
@@ -3532,8 +3580,8 @@ const DEFAULT_API_CFGS = {
       { id: 'REQ-882914', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'crawler',      mod: '爬虫 API',          path: '/v1/geo/crawler/rank',         billingMode: '按调用次数', callTime: '2026-11-19 14:12:08', billTime: '2026-11-19 14:12:09', ms: 318,  status: 200, qty: '1 次', cost: 2.00,  after: 18640.00 },
       { id: 'REQ-882902', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing',  billingMode: '按调用次数', callTime: '2026-11-19 13:52:09', billTime: '2026-11-19 13:52:10', ms: 640,  status: 200, qty: '1 次', cost: 4.00,  after: 18642.00 },
       { id: 'REQ-882895', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'content_gen',  mod: '生文 API',          path: '/v1/geo/content/generate',     billingMode: '按调用次数', callTime: '2026-11-19 13:26:41', billTime: '2026-11-19 13:26:43', ms: 1620, status: 200, qty: '1 次', cost: 3.50,  after: 18646.00 },
-      { id: 'REQ-882876', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'weekly_report',mod: '周报 API',          path: '/v1/geo/report/weekly',        billingMode: '按调用次数', callTime: '2026-11-19 11:48:19', billTime: '2026-11-19 11:48:21', ms: 1840, status: 200, qty: '1 份', cost: 5.00,  after: 18649.50 },
-      { id: 'REQ-882840', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'crawler',      mod: '爬虫 API',          path: '/v1/geo/crawler/rank',         billingMode: '按调用次数', callTime: '2026-11-18 19:05:11', billTime: '2026-11-18 19:05:12', ms: 290,  status: 200, qty: '1 次', cost: 2.00,  after: 18654.50 },
+      { id: 'REQ-882876', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'weekly_report',mod: '周报 API',          path: '/v1/geo/report/weekly',        billingMode: '含于爬虫计费', callTime: '2026-11-19 11:48:19', billTime: '2026-11-19 11:48:21', ms: 1840, status: 200, qty: '1 份', cost: 0.00,  after: 18649.50 },
+      { id: 'REQ-882840', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'crawler',      mod: '爬虫 API',          path: '/v1/geo/crawler/rank',         billingMode: '按调用次数', callTime: '2026-11-18 19:05:11', billTime: '2026-11-18 19:05:12', ms: 290,  status: 200, qty: '1 次', cost: 2.00,  after: 18649.50 },
       { id: 'REQ-882811', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub',   mod: '发文（信源）API',    path: '/v1/geo/source/publish',       billingMode: '按媒体标价', callTime: '2026-11-18 17:05:33', billTime: '2026-11-18 17:05:34', ms: 620,  status: 200, qty: '1 篇', cost: 48.00, after: 18656.50 },
       { id: 'REQ-882765', orderId: 'PRE-SALES',  customer: '售前商机调用', version: '售前公共', modKey: 'diagnosis', mod: '诊断报告 API',  path: '/v1/geo/report/diagnosis',     billingMode: '按调用次数', callTime: '2026-11-17 15:22:04', billTime: '2026-11-17 15:22:06', ms: 2140, status: 200, qty: '1 次', cost: 25.00, after: 18704.50 },
       { id: 'REQ-882712', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'kw_expand',    mod: '生词 API',          path: '/v1/geo/keywords/expand',      billingMode: '按调用次数', callTime: '2026-11-16 10:18:47', billTime: '2026-11-16 10:18:48', ms: 445,  status: 200, qty: '1 次', cost: 2.00,  after: 18729.50 },
@@ -3661,9 +3709,9 @@ function getCoreApiCatalog(tid = tenantId) {
     { key: 'image_text',    group: '内容生产与分发', name: '图文 API',           path: '/v1/geo/content/image-text',   mode: '按调用次数', unit: 6.00,          desc: '一键生成带商业配图、参数对比图与信息图的 GEO 图文成品' },
     { key: 'video_gen',     group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',        mode: '按调用次数', unit: 15.00,         desc: '基于企业营销知识库生成短视频口播脚本与营销成片' },
     { key: 'source_pub',    group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',       mode: '按媒体标价', unit: srcUnit, isSource: true, desc: '提交稿件发布至第三方权威信源媒体（测试默认：长三角城市网）' },
-    { key: 'crawler',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: '按调用次数', unit: r.crawl,       desc: '实时抓取指定 AI 平台回答并判定在榜/掉榜与占位结果' },
+    { key: 'crawler',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: '按调用次数', unit: r.crawl,       desc: '实时抓取指定 AI 平台回答并判定在榜/掉榜与占位结果（注：不返回爬虫明细数据）' },
     { key: 'baseline',      group: '监测复盘',       name: '基线 API',           path: '/v1/geo/baseline/check',       mode: '按调用次数', unit: r.baseline,    desc: '多 AI 平台品牌提及率、排名位次与竞品对比基线测算' },
-    { key: 'weekly_report', group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: '按调用次数', unit: 5.00,          desc: '自动汇总 12 平台曝光、在榜趋势与信源引用的交付周报数据' }
+    { key: 'weekly_report', group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: '不单独收费', unit: 0.00, isFree: true, desc: '自动汇总 12 平台曝光、在榜趋势与信源引用的交付周报数据（不单独收费，按爬虫 API 监测费用计收）' }
   ];
 }
 
@@ -3855,8 +3903,10 @@ function renderApiLogsTable(logs) {
           : `<b>${esc(oid)}</b> ${badge(l.version || '服务版', vTone)}<br><small>${esc(l.customer || '—')}</small>`,
         `<b>${esc(l.mod)}</b><br><small class="api-path-code">${esc(l.path)}</small>`,
         `<small style="white-space:nowrap">请求 ${esc(l.callTime || l.time || '—')}<br><span class="muted">扣费 ${esc(l.billTime || l.callTime || l.time || '—')}</span></small>`,
-        `${badge(l.billingMode || '按调用次数', l.billingMode === '按媒体标价' ? 'amber' : 'blue')}<br><small class="muted">${esc(l.qty || '1 次')} · ${l.ms} ms</small>`,
-        `<b style="color:var(--red);white-space:nowrap">-¥${Number(l.cost).toFixed(2)}</b>`,
+        `${badge(l.billingMode || '按调用次数', l.billingMode === '按媒体标价' ? 'amber' : (Number(l.cost) === 0 ? 'green' : 'blue'))}<br><small class="muted">${esc(l.qty || '1 次')} · ${l.ms} ms</small>`,
+        Number(l.cost) === 0
+          ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted">随爬虫计费</small>`
+          : `<b style="color:var(--red);white-space:nowrap">-¥${Number(l.cost).toFixed(2)}</b>`,
         `<span style="white-space:nowrap">¥${Number(l.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`
       ];
     })
@@ -3909,12 +3959,14 @@ function apiPage() {
             const gTone = item.group === '售前规划' ? 'amber' : (item.group === '知识底座' ? 'green' : (item.group === '监测复盘' ? '' : 'blue'));
             return [
               `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>${esc(item.name)}</b>${badge(item.group, gTone)}</div><span class="api-method-tag">POST</span><span class="api-path-code">${esc(item.path)}</span><br><small class="muted">${esc(item.desc)}</small>`,
-              badge(item.mode, item.isSource ? 'amber' : 'blue'),
+              badge(item.mode, item.isSource ? 'amber' : (item.isFree ? 'green' : 'blue')),
               item.isSource
                 ? `<b>按媒体标价</b><br><small class="muted">示例媒体 ¥${item.unit.toFixed(2)}/篇</small>`
-                : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / 次</b>`,
+                : (item.isFree
+                    ? `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫 API 计费</small>`
+                    : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / 次</b>`),
               `<b>${cnt} 次</b>`,
-              `<b>¥${sub.toFixed(2)}</b>`,
+              item.isFree ? `<b style="color:var(--green)">¥0.00</b>` : `<b>¥${sub.toFixed(2)}</b>`,
               `<button type="button" class="link-button" data-api-test="${esc(item.key)}">测试调用</button>`
             ];
           })
@@ -3964,7 +4016,7 @@ function apiPage() {
         ${section('接口凭证与安全配置', badge(cfg.enabled ? '鉴权已开启' : '已暂停调用', cfg.enabled ? 'green' : 'amber'))}
         <div class="rate-alert-box" style="margin-bottom:14px">
           <span style="font-size:16px;line-height:1.2">ⓘ</span>
-          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；推词、报价、诊断报告、企业营销知识库、生词、生文、图文、生视频、爬虫、基线、周报等<b>核心能力模块 API 按调用次数实时扣费</b>，发文（信源）API 按所选媒体标价实扣，每笔扣费精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
+          <div><b>API 计费、订单归属与充值说明：</b>API 接入<b>共用当前代理商 CRM 预存余额账户</b>（统一经 CRM 下单充值入账，不支持扫码充值）。调用接口时可在请求体传入 <code>order_id</code> 绑定客户订单便于成本核算；推词、报价、诊断报告、企业营销知识库、生词、生文、图文、生视频、爬虫、基线等<b>10 项核心能力 API 按调用次数实时扣费</b>，发文（信源）API 按所选媒体标价实扣，<b>周报 API 不单独收费（随爬虫 API 计费）</b>，且爬虫 API 不返回爬虫明细数据。每笔调用精确记录<b>请求时间</b>与<b>扣费结算时间</b>。</div>
         </div>
         <div class="api-cred-grid">
           <div class="api-cred-item">
@@ -4235,7 +4287,7 @@ function renderOrderFeePreview(pkg, months, toolAlloc = 0) {
       <div style="text-align:right">
         <div style="font-size:12.5px;color:var(--muted)">当前账户可用余额：<b style="color:${enough?'var(--ink)':'var(--red)'}">¥${bal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></div>
         ${enough
-          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}${allocFee > 0 ? '（划拨花费直接入账客户工具版账户）' : '（后续使用爬虫/信源/生文另行扣费）'}</div>`
+          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}${allocFee > 0 ? '（含默认 SKU 6 项套餐额度 + 划拨花费入账工具版账户）' : '（已含默认 SKU 6 项套餐额度，额度内消耗 ¥0；三方信源按媒体标价实扣）'}</div>`
           : `<div style="font-size:12px;color:var(--red);font-weight:650;margin-top:5px">余额不足，请联系商务通过 CRM 充值入账</div>`}
       </div>`
   };
@@ -4276,9 +4328,7 @@ function newOrder(customer='') {
     `<datalist id="customer-options">${options(companyNames)}</datalist>`;
   const skuSvc = getSkuDefaultQuota('服务版');
   const defSvc = accGetVerDefaults(tenantId).service;
-  const initArt = Math.min(defSvc.articles, skuSvc.articles);
-  const initCrawl = Math.min(defSvc.crawlLimit, skuSvc.crawlLimit);
-  const initSrc = Math.min(defSvc.sourceLimit, skuSvc.sourceLimit);
+  const initSrc = defSvc.sourceLimit ?? skuSvc.sourceLimit;
   const activeOwners = people('优化师').filter(p=>p.status==='在职').map(p=>p.name);
   const initPreview = renderOrderFeePreview('服务版', 3, 0);
   modal(existing ? '新建订单 · '+existing.customer : '新建订单',
@@ -4302,11 +4352,20 @@ function newOrder(customer='') {
         ${[0, 1000, 2000, 3000, 5000].map(v => `<button type="button" class="tool-alloc-pill" data-pick-alloc="${v}" data-target="newOrderToolAlloc">${v === 0 ? '暂不划拨 ¥0' : '¥' + v.toLocaleString('zh-CN')}</button>`).join('')}
       </div>
     </div>` +
-    '<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><legend>初始额度（最高为所选版本默认 SKU 额度；建单后可付费扩容）</legend>' +
-      `<label>生文上限（篇）<small id="addOrdArtCap">最高 ${skuSvc.articles} 篇</small><input name="lim_articles" type="number" min="1" max="${skuSvc.articles}" value="${initArt}" required></label>` +
-      `<label>爬虫上限（次）<small id="addOrdCrawlCap">最高 ${skuSvc.crawlLimit} 次</small><input name="lim_crawl" type="number" min="10" max="${skuSvc.crawlLimit}" step="10" value="${initCrawl}" required></label>` +
-      `<label>信源上限（元）<small id="addOrdSrcCap">最高 ¥${skuSvc.sourceLimit}</small><input name="lim_source" type="number" min="100" max="${skuSvc.sourceLimit}" step="100" value="${initSrc}" required></label>` +
+    '<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><legend>套餐内含初始额度（6 项 · 已含于开单基础费，额度内消耗 ¥0；建单后可购扩容包）</legend>' +
+      PKG_QUOTA_META.map(m => {
+        const cap = skuSvc[m.skuKey];
+        const initVal = Math.min(defSvc[m.skuKey] ?? cap, cap);
+        return `<label>${esc(m.label)}（${m.unit}）<small id="addOrdCap_${m.key}">默认 SKU 最高 ${cap} ${m.unit}</small><input name="${m.field}" type="number" min="0" max="${cap}" step="${m.step}" value="${initVal}" required></label>`;
+      }).join('') +
     '</fieldset>' +
+    `<div class="wide" style="padding:10px 12px;border-radius:10px;background:#f8fafd;border:1px solid #dbeafe;display:grid;grid-template-columns:minmax(180px,220px) 1fr;gap:12px;align-items:center">
+      <label style="display:grid;gap:4px;font-size:12px;font-weight:650;color:#1e3a8a">
+        <span>三方信源防超支风控阈值（元）</span>
+        <input name="lim_source" type="number" min="0" max="500000" step="100" value="${initSrc}" required style="min-height:36px;padding:5px 9px;font-weight:700">
+      </label>
+      <small style="color:var(--muted);line-height:1.5">独立结算：此项仅作防超支风控上限（<b>建单与调高均不扣费 ¥0</b>），实际发三方信源按所选媒体标价实扣（工具版消耗划拨花费）。</small>
+    </div>` +
     `<div id="addOrderFeePreview" class="order-fee-preview ${initPreview.enough?'':'insufficient'}">${initPreview.html}</div>` +
     '<label class="wide">备注<textarea name="note" maxlength="300"></textarea></label>' +
     `</div><button type="submit" class="primary" ${initPreview.enough?'':'disabled'}>${initPreview.enough ? '确认新建订单并扣费 ¥'+initPreview.fee.toLocaleString('zh-CN') : '余额不足，请通过 CRM 充值入账'}</button></form>`,
@@ -4340,14 +4399,15 @@ function editOrder(o) {
 function editPerson(role,p) {
   const q = p ? accGetSellerQuota(tenantId, p.name) : null;
   const sd = accGetVerDefaults(tenantId).salesDefaults;
-  const salesQuotaFields = role === '销售' ? `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><legend>本月工具额度</legend>
-    <label>选词工具（次）<input name="lim_keywords" type="number" min="${q?q.keywords.used:0}" max="5000" value="${q?q.keywords.limit:sd.keywords}" required></label>
+  const salesQuotaFields = role === '销售' ? `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(4,minmax(0,1fr))"><legend>本月售前工具额度</legend>
+    <label>推词（次）<input name="lim_keywords" type="number" min="${q?q.keywords.used:0}" max="5000" value="${q?q.keywords.limit:sd.keywords}" required></label>
+    <label>报价（次）<input name="lim_quote" type="number" min="${q?q.quote.used:0}" max="5000" value="${q?q.quote.limit:sd.quote}" required></label>
     <label>基线测算（次）<input name="lim_baseline" type="number" min="${q?q.baseline.used:0}" max="2000" value="${q?q.baseline.limit:sd.baseline}" required></label>
-    <label>售前报告（份）<input name="lim_diagnosis" type="number" min="${q?q.diagnosis.used:0}" max="1000" value="${q?q.diagnosis.limit:sd.diagnosis}" required></label>
+    <label>诊断报告（份）<input name="lim_diagnosis" type="number" min="${q?q.diagnosis.used:0}" max="1000" value="${q?q.diagnosis.limit:sd.diagnosis}" required></label>
   </fieldset>` : '';
   modal((p?'编辑':'新增')+role,form('editPerson',field('姓名','name',p?.name||'','text',p?'required readonly':'required maxlength="20"')+
     field(role==='销售'?'团队':'擅长领域','team',p?.team||'','text','required maxlength="30"')+
-    select('状态','status',['在职','停用'],p?.status||'在职')+salesQuotaFields+`<input type="hidden" name="role" value="${role}">`,p?.name));
+    select('状态','status',['在职','停用'],p?.status||'在职')+salesQuotaFields+`<input type="hidden" name="role" value="${role}">`,p?.name), role === '销售');
 }
 const actions = {
   'add-order':newOrder, order:(_,o)=>orderDetails(o), 'edit-order':(_,o)=>editOrder(o),
@@ -4401,15 +4461,16 @@ document.addEventListener('change',event=>{
     const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
     const f = $('#addOrder');
     if (f) {
-      f.elements.lim_articles.max = sku.articles;
-      f.elements.lim_crawl.max = sku.crawlLimit;
-      f.elements.lim_source.max = sku.sourceLimit;
-      f.elements.lim_articles.value = Math.min(vd.articles, sku.articles);
-      f.elements.lim_crawl.value = Math.min(vd.crawlLimit, sku.crawlLimit);
-      f.elements.lim_source.value = Math.min(vd.sourceLimit, sku.sourceLimit);
-      if ($('#addOrdArtCap')) $('#addOrdArtCap').textContent = `最高 ${sku.articles} 篇`;
-      if ($('#addOrdCrawlCap')) $('#addOrdCrawlCap').textContent = `最高 ${sku.crawlLimit} 次`;
-      if ($('#addOrdSrcCap')) $('#addOrdSrcCap').textContent = `最高 ¥${sku.sourceLimit}`;
+      PKG_QUOTA_META.forEach(m => {
+        const cap = sku[m.skuKey];
+        if (f.elements[m.field]) {
+          f.elements[m.field].max = cap;
+          f.elements[m.field].value = Math.min(vd[m.skuKey] ?? cap, cap);
+        }
+        const capEl = $('#addOrdCap_' + m.key);
+        if (capEl) capEl.textContent = `默认 SKU 最高 ${cap} ${m.unit}`;
+      });
+      if (f.elements.lim_source) f.elements.lim_source.value = vd.sourceLimit ?? sku.sourceLimit;
       const ownerSel = $('#addOrderOwner');
       if (ownerSel) {
         ownerSel.disabled = isTool;
@@ -4441,15 +4502,19 @@ const updates = {
     if (curBal < totalNeed) {
       return `账户余额不足（当前余额 ¥${curBal.toFixed(2)}，基础费 ¥${baseFee.toFixed(2)}${toolAlloc > 0 ? ' + 划拨花费 ¥' + toolAlloc.toFixed(2) : ''} 共需 ¥${totalNeed.toFixed(2)}），请联系商务通过 CRM 充值入账。`;
     }
-    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${months}个月（开单基础费）`, baseFee);
+    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${months}个月（开单基础费，含默认 SKU 6 项额度）`, baseFee);
     if (!pay.ok) return pay.msg;
     const id='GEO-'+String(Math.max(261107,...data.orders.map(o=>Number(o.id.slice(4))))+1);
     const sku = getSkuDefaultQuota(isTool ? '工具版' : '服务版');
     const vd = accGetVerDefaults(tenantId)[isTool ? 'tool' : 'service'];
     const assignedOwner = isTool ? '' : (values.owner || '');
-    const initLimArt = Math.min(sku.articles, Math.max(1, Number(values.lim_articles ?? vd.articles)));
-    const initLimCrawl = Math.min(sku.crawlLimit, Math.max(10, Number(values.lim_crawl ?? vd.crawlLimit)));
-    const initLimSrc = Math.min(sku.sourceLimit, Math.max(100, Number(values.lim_source ?? vd.sourceLimit)));
+    const quotasObj = { sourceSpend: 0, sourceLimit: Math.max(0, Number(values.lim_source ?? vd.sourceLimit ?? sku.sourceLimit)), expandFeeTotal: 0, paidBase: {} };
+    PKG_QUOTA_META.forEach(m => {
+      const cap = sku[m.skuKey];
+      const initLim = Math.min(cap, Math.max(0, Number(values[m.field] ?? vd[m.skuKey] ?? cap)));
+      quotasObj[m.key] = { used: 0, limit: initLim };
+      quotasObj.paidBase[m.key] = cap;
+    });
     const newObj = {
       id, customer:values.customer, industry:values.industry, package:values.package,
       months, baseFee,
@@ -4458,12 +4523,7 @@ const updates = {
       rank:ranks[0], start:values.start, end:values.end,
       published:0, renewal:'待联系', note:values.note || '',
       platforms: plats,
-      quotas:{
-        articles:{used:0,limit:initLimArt},
-        crawl:{used:0,limit:initLimCrawl},
-        sourceSpend:0, sourceLimit:initLimSrc,
-        paidBase:{ articles: sku.articles, crawl: sku.crawlLimit, source: sku.sourceLimit }
-      },
+      quotas: quotasObj,
       modules:[...partnerClientModules]
     };
     if (isTool && toolAlloc > 0) {
@@ -4498,13 +4558,14 @@ const updates = {
     values.team=values.team.trim();
     if (!values.name || !values.team) return '请填写姓名和团队或领域';
     if (!id && data.people.some(p=>p.name===values.name)) return '成员姓名已存在';
-    const lk = values.lim_keywords, lb = values.lim_baseline, ld = values.lim_diagnosis;
-    delete values.lim_keywords; delete values.lim_baseline; delete values.lim_diagnosis;
+    const lk = values.lim_keywords, lq = values.lim_quote, lb = values.lim_baseline, ld = values.lim_diagnosis;
+    delete values.lim_keywords; delete values.lim_quote; delete values.lim_baseline; delete values.lim_diagnosis;
     if (id) Object.assign(data.people.find(p=>p.name===id),values);
     else data.people.push(values);
     if (values.role === '销售' && lk !== undefined) {
       const cur = accGetSellerQuota(tenantId, values.name);
       cur.keywords.limit  = Math.max(cur.keywords.used, Number(lk));
+      if (lq !== undefined) cur.quote.limit = Math.max(cur.quote.used, Number(lq));
       cur.baseline.limit  = Math.max(cur.baseline.used, Number(lb));
       cur.diagnosis.limit = Math.max(cur.diagnosis.used, Number(ld));
       accSaveSellerLim(tenantId, values.name, cur);
@@ -4760,11 +4821,14 @@ document.addEventListener('click', event => {
     const version = targetOrder ? orderVersion(targetOrder.package) : '售前公共';
     const orderTag = targetOrder ? `${customer} · ${orderId}` : '售前商机调用';
     const recType = item.isSource ? '信源发稿' : 'API 调用';
-    const desc = item.isSource
-      ? `API 调用「${item.name}」（${orderTag} · 长三角城市网 × 1 篇）`
-      : `API 调用「${item.name}」× 1 次（${orderTag} · ¥${item.unit.toFixed(2)}/次）`;
-    const pay = accDeduct(tenantId, recType, desc, item.unit);
-    if (!pay.ok) { toast(pay.msg); return; }
+    let pay = { ok: true, balance: accGetBalance(tenantId) };
+    if (!item.isFree) {
+      const desc = item.isSource
+        ? `API 调用「${item.name}」（${orderTag} · 长三角城市网 × 1 篇）`
+        : `API 调用「${item.name}」× 1 次（${orderTag} · ¥${item.unit.toFixed(2)}/次）`;
+      pay = accDeduct(tenantId, recType, desc, item.unit);
+      if (!pay.ok) { toast(pay.msg); return; }
+    }
     const reqId = 'REQ-' + String(Date.now()).slice(-6);
     const ms = 220 + Math.floor(Math.random() * 680);
     const callTime = accNowSec(0);
@@ -4774,9 +4838,9 @@ document.addEventListener('click', event => {
     cfg.logs = cfg.logs || [];
     cfg.logs.unshift({
       id: reqId, orderId, customer, version, modKey: item.key,
-      mod: item.name, path: item.path, billingMode: item.mode,
-      callTime, billTime, ms, status: 200, qty: item.isSource ? '1 篇' : '1 次',
-      cost: item.unit, after: pay.balance
+      mod: item.name, path: item.path, billingMode: item.isFree ? '含于爬虫计费' : item.mode,
+      callTime, billTime, ms, status: 200, qty: item.isSource ? '1 篇' : (item.key === 'weekly_report' ? '1 份' : '1 次'),
+      cost: item.isFree ? 0.00 : item.unit, after: pay.balance
     });
     saveApiCfg(tenantId, cfg);
     render();
@@ -4787,18 +4851,20 @@ document.addEventListener('click', event => {
       customer,
       edition: version,
       module: item.name,
-      billing_mode: item.isSource ? 'media_price' : 'per_call',
+      billing_mode: item.isFree ? 'bundled_with_crawler' : (item.isSource ? 'media_price' : 'per_call'),
       call_time: callTime,
       billed_at: billTime,
-      charged_cny: item.unit,
+      charged_cny: item.isFree ? 0 : item.unit,
       remaining_balance_cny: pay.balance,
       data: item.isSource
         ? { media: '长三角城市网', task_status: 'submitted' }
-        : { status: 'success', latency_ms: ms }
+        : (item.key === 'crawler'
+            ? { status: 'success', latency_ms: ms, rank_summary: '在榜 · 第 2 位', raw_crawl_details: null }
+            : { status: 'success', latency_ms: ms })
     }, null, 2);
     modal(`API 调试调用成功 · ${item.name}`, `
       <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
-        ✓ 接口返回 <b>200 OK</b>，归属 <b>${esc(orderTag)}</b>，已实时扣除 <b>¥${item.unit.toFixed(2)}</b>（剩余余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）<br>
+        ✓ 接口返回 <b>200 OK</b>，归属 <b>${esc(orderTag)}</b>，${item.isFree ? '<b>不单独扣费 ¥0.00</b>（已含于爬虫 API 监测计费，当前余额 ¥' + pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) + '）' : `已实时扣除 <b>¥${item.unit.toFixed(2)}</b>（剩余余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`}<br>
         <small style="font-weight:500">请求时间：${esc(callTime)} ｜ 扣费结算时间：${esc(billTime)}</small>
       </div>
       <pre class="api-json-pre">${esc(respJson)}</pre>
@@ -4852,37 +4918,37 @@ document.addEventListener('click', event => {
   if (qBackBtn) {
     const o = data.orders.find(x => x.id === qBackBtn.dataset.quotaBackEdit);
     if (o) {
-      const draft = pendingQuotaCharge && pendingQuotaCharge.orderId === o.id
-        ? { lim_articles: pendingQuotaCharge.nextArt, lim_crawl: pendingQuotaCharge.nextCrawl, lim_source: pendingQuotaCharge.nextSrc }
-        : null;
+      let draft = null;
+      if (pendingQuotaCharge && pendingQuotaCharge.orderId === o.id) {
+        draft = { lim_source: pendingQuotaCharge.nextMap.sourceLimit };
+        PKG_QUOTA_META.forEach(m => { draft[m.field] = pendingQuotaCharge.nextMap[m.key]; });
+      }
       openOrderQuotaModal(o, draft);
     }
     return;
   }
   if (event.target.closest('#confirmQuotaChargeBtn')) {
     if (!pendingQuotaCharge) return;
-    const { orderId, nextArt, nextCrawl, nextSrc } = pendingQuotaCharge;
+    const { orderId, nextMap } = pendingQuotaCharge;
     const o = data.orders.find(x => x.id === orderId);
     if (!o) { pendingQuotaCharge = null; return; }
-    const calc = calcQuotaExpandCost(o, nextArt, nextCrawl, nextSrc);
+    const calc = calcQuotaExpandCost(o, nextMap);
     const summaryParts = calc.items.map(it => `${it.label}${it.delta}（¥${it.cost.toFixed(2)}）`).join(' + ');
-    const pay = accDeduct(tenantId, '订单调额扩容', `订单「${o.customer} · ${o.id}」超默认 SKU 向上调额：${summaryParts}`, calc.total);
+    const pay = accDeduct(tenantId, '订单扩容包', `订单「${o.customer} · ${o.id}」购买扩容包（一次性预扣，消耗时不重复扣）：${summaryParts}`, calc.total);
     if (!pay.ok) { toast(pay.msg); return; }
     const q = ensureOrderQuota(o);
-    q.articles.limit = nextArt;
-    q.crawl.limit = nextCrawl;
-    q.sourceLimit = nextSrc;
-    q.paidBase = {
-      articles: Math.max(calc.baseArt, nextArt),
-      crawl: Math.max(calc.baseCrawl, nextCrawl),
-      source: Math.max(calc.baseSrc, nextSrc)
-    };
-    appendOrderQuotaLog(o.id, `代理商付费向上调额（扣代理商余额 ¥${calc.total.toFixed(2)}）：生文上限 ${nextArt} 篇、爬虫上限 ${nextCrawl} 次、信源上限 ¥${nextSrc.toLocaleString('zh-CN')}`);
+    PKG_QUOTA_META.forEach(m => {
+      q[m.key].limit = nextMap[m.key];
+      q.paidBase[m.key] = Math.max(calc.bases[m.key], nextMap[m.key]);
+    });
+    q.sourceLimit = nextMap.sourceLimit;
+    q.expandFeeTotal = Number((Number(q.expandFeeTotal || 0) + calc.total).toFixed(2));
+    appendOrderQuotaLog(o.id, `购买扩容包（一次性预扣 ¥${calc.total.toFixed(2)}）：${summaryParts}；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
     pendingQuotaCharge = null;
     save(storageKey, data);
     $('#dialog').close();
     render();
-    toast(`扣费成功！已扣除代理商余额 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`);
+    toast(`扩容包已生效！一次性预扣 ¥${calc.total.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}（消耗时不重复扣费），当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`);
     return;
   }
   const qfBtn = event.target.closest('[data-quick-cust-filter]');
@@ -5072,27 +5138,30 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const o = data.orders.find(x => x.id === f.dataset.id);
   if (!o) return;
-  const fd = new FormData(f);
   const q = ensureOrderQuota(o);
-  const nextArt = Number(fd.get('lim_articles'));
-  const nextCrawl = Number(fd.get('lim_crawl'));
-  const nextSrc = Number(fd.get('lim_source'));
-  if (nextArt < q.articles.used) { toast(`生文上限不能低于已用 ${q.articles.used} 篇`); return; }
-  if (nextCrawl < q.crawl.used) { toast(`爬虫上限不能低于已用 ${q.crawl.used} 次`); return; }
-  if (nextSrc < Math.ceil(Number(q.sourceSpend || 0))) { toast(`信源上限不能低于已耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}`); return; }
-  const calc = calcQuotaExpandCost(o, nextArt, nextCrawl, nextSrc);
-  if (calc.total > 0) {
-    openQuotaChargeConfirmModal(o, nextArt, nextCrawl, nextSrc);
+  const nextMap = readQuotaFormMap(f, q);
+  for (const m of PKG_QUOTA_META) {
+    if (nextMap[m.key] < q[m.key].used) {
+      toast(`${m.label}上限不能低于已用 ${q[m.key].used} ${m.unit}`);
+      return;
+    }
+  }
+  if (nextMap.sourceLimit < Math.ceil(Number(q.sourceSpend || 0))) {
+    toast(`三方信源风控阈值不能低于已耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')}`);
     return;
   }
-  q.articles.limit = nextArt;
-  q.crawl.limit = nextCrawl;
-  q.sourceLimit = nextSrc;
-  appendOrderQuotaLog(o.id, `代理商调整额度（默认 SKU 额度内免费）：生文上限 ${nextArt} 篇、爬虫上限 ${nextCrawl} 次、信源上限 ¥${nextSrc.toLocaleString('zh-CN')}`);
+  const calc = calcQuotaExpandCost(o, nextMap);
+  if (calc.total > 0) {
+    openQuotaChargeConfirmModal(o, nextMap);
+    return;
+  }
+  PKG_QUOTA_META.forEach(m => { q[m.key].limit = nextMap[m.key]; });
+  q.sourceLimit = nextMap.sourceLimit;
+  appendOrderQuotaLog(o.id, `代理商调整额度（免费 ¥0）：生文 ${nextMap.articles} 篇、图文 ${nextMap.imageText} 篇、生视频 ${nextMap.videoGen} 条、生词 ${nextMap.kwExpand} 次、知识库 ${nextMap.kbMarketing} 次、爬虫 ${nextMap.crawl} 次；三方信源风控阈值 ¥${nextMap.sourceLimit.toLocaleString('zh-CN')}`);
   save(storageKey, data);
   $('#dialog').close();
   render();
-  toast(`已更新「${o.customer}」的订单额度（在默认 SKU 额度内，未产生额外扣费）`);
+  toast(`已更新「${o.customer}」的订单额度与信源风控阈值（未产生额外扣费 ¥0.00）`);
 });
 
 addEventListener('hashchange',render);
@@ -5102,10 +5171,10 @@ if (portalParams.get('open') === 'rates') openRateRulesModal();
 if (portalParams.get('open') === 'neworder') newOrder();
 if (portalParams.get('open') === 'quota' && data.orders[0]) {
   const o0 = data.orders[0];
-  openOrderQuotaModal(o0, { lim_articles: 100, lim_crawl: 200, lim_source: 6000 });
+  openOrderQuotaModal(o0, { lim_kb: 10, lim_kwexpand: 30, lim_articles: 100, lim_imagetext: 25, lim_video: 7, lim_crawl: 200, lim_source: 8000 });
 }
 if (portalParams.get('open') === 'quota-confirm' && data.orders[0]) {
-  openQuotaChargeConfirmModal(data.orders[0], 100, 200, 6000);
+  openQuotaChargeConfirmModal(data.orders[0], { kbMarketing: 10, kwExpand: 30, articles: 100, imageText: 25, videoGen: 7, crawl: 200, sourceLimit: 8000 });
 }
 
 </script>

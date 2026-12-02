@@ -1989,13 +1989,32 @@ const DEFAULT_ORDER_PLATFORMS = ['Deepseek', '豆包', '元宝'];
 function getOrderPlatforms(o) {
   return Array.isArray(o?.platforms) && o.platforms.length ? o.platforms : [...DEFAULT_ORDER_PLATFORMS];
 }
+const OPT_DEFAULT_ORDER_QUOTAS = {
+  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  imageText:{used:8,limit:20},  videoGen:{used:2,limit:5}, crawl:{used:64, limit:150} },
+  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  imageText:{used:0,limit:20},  videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150} },
+  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  imageText:{used:14,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150} },
+  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  imageText:{used:12,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150} }
+};
 function getPartnerOrderQuota(o) {
   const live = load(storageKey, null);
   const found = live?.orders?.find(x => x.id === o?.id) || o;
   const q = found?.quotas || {};
-  const art = q.articles || { used: o?.published || 0, limit: 80 };
-  const cr = q.crawl && typeof q.crawl.used === 'number' ? q.crawl : { used: 64, limit: 150 };
-  return { articles: art, crawl: cr };
+  const fb = OPT_DEFAULT_ORDER_QUOTAS[o?.id] || {
+    kbMarketing: { used: 0, limit: 10 },
+    kwExpand:    { used: 0, limit: 30 },
+    articles:    { used: o?.published || 0, limit: 80 },
+    imageText:   { used: 0, limit: 20 },
+    videoGen:    { used: 0, limit: 5 },
+    crawl:       { used: 0, limit: 150 }
+  };
+  return {
+    kbMarketing: q.kbMarketing && typeof q.kbMarketing.used === 'number' ? q.kbMarketing : { ...fb.kbMarketing },
+    kwExpand:    q.kwExpand && typeof q.kwExpand.used === 'number' ? q.kwExpand : { ...fb.kwExpand },
+    articles:    q.articles && typeof q.articles.used === 'number' ? q.articles : { ...fb.articles },
+    imageText:   q.imageText && typeof q.imageText.used === 'number' ? q.imageText : { ...fb.imageText },
+    videoGen:    q.videoGen && typeof q.videoGen.used === 'number' ? q.videoGen : { ...fb.videoGen },
+    crawl:       q.crawl && typeof q.crawl.used === 'number' ? q.crawl : { ...fb.crawl }
+  };
 }
 function getOrderQuotaLogs(orderId) {
   const map = load('geo-oem-quota-logs-v1-' + tenantId, {});
@@ -2222,10 +2241,17 @@ function editOrder(o) {
   if (!o) return;
   _optEditPlats = [...getOrderPlatforms(o)];
   const q = getPartnerOrderQuota(o);
-  const artLim = q.articles.limit;
-  const artRem = artLim > 0 ? Math.max(0, artLim - q.articles.used) : '不限';
-  const crLim = q.crawl.limit;
-  const crRem = crLim > 0 ? Math.max(0, crLim - q.crawl.used) : '不限';
+  const quotaCards = [
+    ['企业营销知识库', q.kbMarketing, '次'],
+    ['生词', q.kwExpand, '次'],
+    ['生文', q.articles, '篇'],
+    ['图文', q.imageText, '篇'],
+    ['生视频', q.videoGen, '条'],
+    ['爬虫监测', q.crawl, '次']
+  ].map(([label, item, unit]) => {
+    const rem = item.limit > 0 ? Math.max(0, item.limit - item.used) : 0;
+    return `<div class="opt-quota-item"><small>${label}（余 ${rem} ${unit}）</small><b>${item.used} / ${item.limit} ${unit}</b></div>`;
+  }).join('');
   const logs = getOrderQuotaLogs(o.id);
   const statusList = statuses.slice(1);
   modal('编辑', `
@@ -2244,15 +2270,12 @@ function editOrder(o) {
         </div>
       </div>
 
-      <div class="opt-sec-title">订单额度（生文 / 爬虫按次）</div>
+      <div class="opt-sec-title">订单套餐额度（6 项 · 额度内消耗 ¥0，不重复扣单次/单篇费）</div>
       <div class="opt-quota-box">
-        <div class="opt-quota-grid">
-          <div class="opt-quota-item"><small>生文额度</small><b>${artLim ? artLim + ' 篇' : '不限'}</b></div>
-          <div class="opt-quota-item"><small>生文已用 / 剩余</small><b>${q.articles.used} / ${artRem}</b></div>
-          <div class="opt-quota-item"><small>爬虫额度</small><b>${crLim ? crLim + ' 次' : '不限'}</b></div>
-          <div class="opt-quota-item"><small>爬虫已用 / 剩余</small><b>${q.crawl.used} / ${crRem}</b></div>
+        <div class="opt-quota-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          ${quotaCards}
         </div>
-        <div class="opt-quota-foot">榜单状态（${esc(o.rank)}）由后台爬虫自动同步，不可手动修改；额度修改入口在代理商后台「账户与费用 → 各订单消费与调额」。</div>
+        <div class="opt-quota-foot">榜单状态（${esc(o.rank)}）由后台爬虫自动同步，不可手动修改；套餐额度耗尽后请由代理商管理员在「账户与费用 → 各订单消费与调额」购买扩容包。</div>
       </div>
 
       <hr class="opt-divider">
@@ -2453,20 +2476,37 @@ function accGetCrawlUnitPrice(tid='OEM-001') {
   return 2.00;
 }
 
-function bumpOrderCrawlCount(orderId, count = 1) {
-  try {
-    const pKey = tenantId === 'OEM-001' ? 'geo-oem-partner-v9' : 'geo-oem-partner-v9-' + tenantId;
-    const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
-    if (saved && Array.isArray(saved.orders)) {
-      const ord = saved.orders.find(x => x.id === orderId);
-      if (ord) {
-        if (!ord.quotas) ord.quotas = { articles: { used: 0, limit: 80 }, crawl: { used: 0, limit: 150 }, sourceSpend: 0, sourceLimit: 5000 };
-        if (!ord.quotas.crawl) ord.quotas.crawl = { used: 0, limit: 150 };
-        ord.quotas.crawl.used = Number(ord.quotas.crawl.used || 0) + Number(count || 1);
-        localStorage.setItem(pKey, JSON.stringify(saved));
+function consumeOrderCrawlQuota(orderId, count = 1, dryRun = false) {
+  const n = Math.max(1, Number(count || 1));
+  const localOrder = data.orders.find(x => x.id === orderId) || { id: orderId };
+  const curQ = getPartnerOrderQuota(localOrder);
+  const lim = Number(curQ.crawl.limit || 0);
+  const used = Number(curQ.crawl.used || 0);
+  if (used + n > lim) {
+    return {
+      ok: false, used, limit: lim, remain: Math.max(0, lim - used),
+      msg: `订单 ${orderId} 爬虫套餐额度不足（已用 ${used}/${lim} 次，本次需 ${n} 次），请联系代理商管理员在「账户与费用 → 各订单消费与调额」购买爬虫扩容包。`
+    };
+  }
+  const nextUsed = used + n;
+  if (!dryRun) {
+    if (!localOrder.quotas) localOrder.quotas = structuredClone(curQ);
+    localOrder.quotas.crawl = { used: nextUsed, limit: lim };
+    try {
+      const pKey = tenantId === 'OEM-001' ? 'geo-oem-partner-v9' : 'geo-oem-partner-v9-' + tenantId;
+      const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
+      if (saved && Array.isArray(saved.orders)) {
+        const ord = saved.orders.find(x => x.id === orderId);
+        if (ord) {
+          if (!ord.quotas) ord.quotas = structuredClone(curQ);
+          if (!ord.quotas.crawl) ord.quotas.crawl = { used, limit: lim };
+          ord.quotas.crawl.used = nextUsed;
+          localStorage.setItem(pKey, JSON.stringify(saved));
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
+  return { ok: true, used: nextUsed, limit: lim, remain: Math.max(0, lim - nextUsed) };
 }
 
 function accLoad(key, def) {
@@ -2673,18 +2713,20 @@ function detectionRows() {
 }
 
 function openKwRecheckModal(r) {
-  const unitPrice = accGetCrawlUnitPrice(tenantId);
+  const ord = data.orders.find(x => x.id === r.orderId) || { id: r.orderId };
+  const q = getPartnerOrderQuota(ord);
+  const rem = Math.max(0, q.crawl.limit - q.crawl.used);
   modal(`发起后台爬虫实时复测 · ${r.platform}`, `<form id="saveKwRecheck" data-uid="${esc(r.uid)}"><div class="form-grid">
     <label class="wide">检测词<input value="${esc(r.keyword)}" readonly></label>
     <label>客户 / 订单 ID<input value="${esc(r.customer + ' · ' + r.orderId)}" readonly></label>
     <label>AI 平台<input value="${esc(r.platform)}" readonly></label>
     <label>上次爬虫判定状态<input value="${esc(r.rank + (r.position && r.position !== '—' ? ' · ' + r.position : ''))}" readonly disabled></label>
     <label>上次抓取时间<input value="${esc(r.checkedAt || '暂未检测')}" readonly disabled></label>
-    <div class="wide" style="padding:10px 12px;border-radius:10px;background:#f5f9ff;border:1px solid #d5e5fc;font-size:12.5px;color:#1e40af;line-height:1.55">
-      ⓘ <b>自动判定与按次计费说明：</b>点击下方按钮将调用后台爬虫实时抓取 <b>${esc(r.platform)}</b> 最新回答（按次计费：<b>¥${unitPrice.toFixed(2)} / 次</b>，本次消耗 1 次），在榜 / 掉榜状态与推荐位次完全由爬虫实际返回结果自动写入，不可人工修改。
+    <div class="wide" style="padding:10px 12px;border-radius:10px;background:${rem > 0 ? '#f5f9ff' : '#fff1f2'};border:1px solid ${rem > 0 ? '#d5e5fc' : '#fecdd3'};font-size:12.5px;color:${rem > 0 ? '#1e40af' : '#9f1239'};line-height:1.55">
+      ⓘ <b>套餐额度与自动判定说明：</b>本次复测将消耗本单爬虫套餐额度 <b>1 次</b>（当前已用 <b>${q.crawl.used} / ${q.crawl.limit} 次</b>，剩余 <b>${rem} 次</b>；<b>套餐内不额外扣费 ¥0.00</b>）。在榜 / 掉榜状态与推荐位次完全由后台爬虫实时返回结果自动写入，不可人工修改。
     </div>
     <label class="wide">跟进备注（选填）<textarea name="note" maxlength="240" placeholder="可记录本次复测前的补稿或优化动作，不影响爬虫判定结果">${esc(r.note || '')}</textarea></label>
-  </div><button type="submit" class="primary">立即发起爬虫复测（扣 ¥${unitPrice.toFixed(2)}）</button></form>`);
+  </div><button type="submit" class="primary" ${rem > 0 ? '' : 'disabled'}>${rem > 0 ? '立即发起爬虫复测（消耗套餐 1 次 · 不额外扣费）' : '本单爬虫额度已用尽，请联系代理商扩容'}</button></form>`);
 }
 
 function openAddKwModal() {
@@ -2743,10 +2785,15 @@ document.addEventListener('click', event => {
     if (a === 'batch-recheck') {
       const drops = getFilteredDetections().filter(r => r.rank === '掉榜');
       if (!drops.length) { toast('当前筛选下没有掉榜词条'); return; }
-      const unitCrawl = accGetCrawlUnitPrice(tenantId);
-      const totalCost = Number((unitCrawl * drops.length).toFixed(2));
-      const res = accDeduct(tenantId, '爬虫消耗', `优化师批量复测掉榜词 × ${drops.length} 次（¥${unitCrawl.toFixed(2)}/次）`, totalCost);
-      if (!res.ok) { toast(res.msg); return; }
+      const needByOrder = new Map();
+      drops.forEach(r => needByOrder.set(r.orderId, (needByOrder.get(r.orderId) || 0) + 1));
+      for (const [oid, cnt] of needByOrder.entries()) {
+        const chk = consumeOrderCrawlQuota(oid, cnt, true);
+        if (!chk.ok) { toast(chk.msg); return; }
+      }
+      for (const [oid, cnt] of needByOrder.entries()) {
+        consumeOrderCrawlQuota(oid, cnt, false);
+      }
       const now = formatNowStr();
       const touchedOrders = new Set();
       drops.forEach((r, idx) => {
@@ -2760,12 +2807,11 @@ document.addEventListener('click', event => {
           r.change = '仍掉榜 · 需补稿';
         }
         touchedOrders.add(r.orderId);
-        bumpOrderCrawlCount(r.orderId, 1);
       });
       save(detectionKey, kwDetections);
       touchedOrders.forEach(syncOrderRankFromKeywords);
       render();
-      toast(`批量复测完成（× ${drops.length} 次），按次扣除爬虫费 ¥${totalCost.toFixed(2)}`);
+      toast(`批量复测完成（× ${drops.length} 次），已消耗对应订单套餐爬虫额度（套餐内不额外扣费 ¥0.00）`);
       return;
     }
   }
@@ -2799,9 +2845,8 @@ document.addEventListener('submit', event => {
     const r = kwDetections.find(x => x.uid === form.dataset.uid);
     if (!r) return;
     const { note } = Object.fromEntries(new FormData(form));
-    const crawlCost = accGetCrawlUnitPrice(tenantId);
-    const res = accDeduct(tenantId, '爬虫消耗', `爬虫实时复测「${r.keyword}」(${r.platform} · ${r.orderId}) × 1 次（¥${crawlCost.toFixed(2)}/次）`, crawlCost);
-    if (!res.ok) { toast(res.msg); return; }
+    const qRes = consumeOrderCrawlQuota(r.orderId, 1, false);
+    if (!qRes.ok) { toast(qRes.msg); return; }
     // 榜单状态完全由后台爬虫实时抓取结果决定，不可人工指定
     const prevRank = r.rank;
     const prevPos = r.position;
@@ -2823,11 +2868,10 @@ document.addEventListener('submit', event => {
       ? `后台爬虫实时抓取：${r.platform} 最新回答已命中【${r.customer}】，围绕「${r.keyword}」位列推荐 ${r.position}。`
       : `后台爬虫实时抓取：${r.platform} 最新回答暂未提及【${r.customer}】，建议补充「${r.keyword}」相关第三方信源后再复测。`;
     save(detectionKey, kwDetections);
-    bumpOrderCrawlCount(r.orderId, 1);
     syncOrderRankFromKeywords(r.orderId);
     $('#dialog').close();
     render();
-    toast(`爬虫复测完成：实际返回「${crawledRank}${crawledRank==='在榜'?' · '+crawledPos:''}」，按次扣爬虫费 ¥${crawlCost.toFixed(2)}（1 次）`);
+    toast(`爬虫复测完成：实际返回「${crawledRank}${crawledRank==='在榜'?' · '+crawledPos:''}」，已消耗本单套餐 1 次（余 ${qRes.remain} 次 · 不额外扣费）`);
     return;
   }
   if (form.id === 'addKwDetectForm') {
@@ -2839,11 +2883,8 @@ document.addEventListener('submit', event => {
     const plats = fd.getAll('platforms');
     const order = data.orders.find(o => o.id === orderId);
     if (!order || !keyword || !plats.length) { toast('请填写检测词并至少勾选 1 个 AI 平台'); return; }
-    const unitCrawl = accGetCrawlUnitPrice(tenantId);
-    const totalCost = Number((unitCrawl * plats.length).toFixed(2));
-    const res = accDeduct(tenantId, '爬虫消耗', `新增词检测「${keyword}」× ${plats.length} 次（${order.id} · ¥${unitCrawl.toFixed(2)}/次）`, totalCost);
-    if (!res.ok) { toast(res.msg); return; }
-    bumpOrderCrawlCount(order.id, plats.length);
+    const qRes = consumeOrderCrawlQuota(order.id, plats.length, false);
+    if (!qRes.ok) { toast(qRes.msg); return; }
     const now = formatNowStr();
     plats.forEach((pl, idx) => {
       const hit = idx % 2 === 0;
@@ -2866,7 +2907,7 @@ document.addEventListener('submit', event => {
     syncOrderRankFromKeywords(order.id);
     $('#dialog').close();
     render();
-    toast(`已完成 ${plats.length} 个平台检测，扣除爬虫花费 ¥${totalCost.toFixed(2)}`);
+    toast(`已完成 ${plats.length} 个平台检测，消耗本单套餐爬虫额度 ${plats.length} 次（余 ${qRes.remain} 次 · 不额外扣费）`);
   }
 });
 

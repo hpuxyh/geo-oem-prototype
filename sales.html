@@ -2605,20 +2605,20 @@ const ACC_KEYS = {
   balances: 'geo-oem-simple-bal-v3',
   records:  'geo-oem-simple-rec-v7',
   mediaCfg: 'geo-oem-simple-media-v2',
-  sellerLim:'geo-oem-simple-seller-v3',
-  verDefs:  'geo-oem-simple-verdefs-v4'
+  sellerLim:'geo-oem-simple-seller-v4',
+  verDefs:  'geo-oem-simple-verdefs-v5'
 };
 
 const DEFAULT_VER_DEFS = {
   'OEM-001': {
-    service: { articles: 80,  crawlLimit: 300, sourceLimit: 5000 },
-    tool:    { articles: 120, crawlLimit: 200, sourceLimit: 3000 },
-    salesDefaults: { keywords: 50, baseline: 20, diagnosis: 15 }
+    service: { kbMarketing: 10, kwExpand: 30, articles: 80,  imageText: 20, videoGen: 5, crawlLimit: 150, sourceLimit: 5000 },
+    tool:    { kbMarketing: 8,  kwExpand: 40, articles: 120, imageText: 30, videoGen: 8, crawlLimit: 100, sourceLimit: 3000 },
+    salesDefaults: { keywords: 50, quote: 30, baseline: 20, diagnosis: 15 }
   },
   'OEM-002': {
-    service: { articles: 80,  crawlLimit: 300, sourceLimit: 5000 },
-    tool:    { articles: 100, crawlLimit: 200, sourceLimit: 2500 },
-    salesDefaults: { keywords: 30, baseline: 10, diagnosis: 10 }
+    service: { kbMarketing: 10, kwExpand: 30, articles: 80,  imageText: 20, videoGen: 5, crawlLimit: 150, sourceLimit: 5000 },
+    tool:    { kbMarketing: 8,  kwExpand: 30, articles: 100, imageText: 20, videoGen: 5, crawlLimit: 100, sourceLimit: 2500 },
+    salesDefaults: { keywords: 30, quote: 20, baseline: 10, diagnosis: 10 }
   }
 };
 
@@ -2648,14 +2648,14 @@ const DEFAULT_MEDIA_CFG = {
 
 const DEFAULT_SELLER_LIM = {
   'OEM-001': {
-    '陈乔': { keywords:{used:18,limit:50}, baseline:{used:7,limit:20}, diagnosis:{used:12,limit:20} },
-    '林佳': { keywords:{used:11,limit:40}, baseline:{used:4,limit:15}, diagnosis:{used:6, limit:15} }
+    '陈乔': { keywords:{used:18,limit:50}, quote:{used:9,limit:30}, baseline:{used:7,limit:20}, diagnosis:{used:12,limit:20} },
+    '林佳': { keywords:{used:11,limit:40}, quote:{used:6,limit:25}, baseline:{used:4,limit:15}, diagnosis:{used:6, limit:15} }
   },
   'OEM-002': {
-    '姚琪': { keywords:{used:9,limit:30}, baseline:{used:3,limit:10}, diagnosis:{used:5,limit:10} }
+    '姚琪': { keywords:{used:9,limit:30},  quote:{used:4,limit:20}, baseline:{used:3,limit:10}, diagnosis:{used:5,limit:10} }
   },
   'OEM-003': {
-    '江禾': { keywords:{used:4,limit:20}, baseline:{used:2,limit:10}, diagnosis:{used:3,limit:10} }
+    '江禾': { keywords:{used:4,limit:20},  quote:{used:2,limit:15}, baseline:{used:2,limit:10}, diagnosis:{used:3,limit:10} }
   }
 };
 
@@ -2680,12 +2680,13 @@ function accGetHqRates(tid='OEM-001') {
       return {
         articles:    (p.prices.articles ?? 350) / 100,
         keywordTool: (p.prices.keywordTool ?? 500) / 100,
+        quote:       (p.prices.quote ?? 300) / 100,
         baseline:    (p.prices.baseline ?? 1500) / 100,
         presales:    (p.prices.presales ?? 2500) / 100
       };
     }
   } catch {}
-  return { articles: 3.5, keywordTool: 5.0, baseline: 15.0, presales: 25.0 };
+  return { articles: 3.5, keywordTool: 5.0, quote: 3.0, baseline: 15.0, presales: 25.0 };
 }
 function accGetBalance(tid='OEM-001') {
   const map = accLoad(ACC_KEYS.balances, DEFAULT_BALANCES);
@@ -2728,8 +2729,9 @@ function accDeduct(tid, type, desc, cost) {
 }
 function accGetVerDefaults(tid='OEM-001') {
   const map = accLoad(ACC_KEYS.verDefs, DEFAULT_VER_DEFS);
-  const cur = map[tid] || DEFAULT_VER_DEFS['OEM-001'];
-  if (!cur.salesDefaults) cur.salesDefaults = { keywords: 50, baseline: 20, diagnosis: 15 };
+  const base = DEFAULT_VER_DEFS[tid] || DEFAULT_VER_DEFS['OEM-001'];
+  const cur = map[tid] || structuredClone(base);
+  cur.salesDefaults = { ...base.salesDefaults, ...(cur.salesDefaults || {}) };
   return cur;
 }
 function accGetSellerLim(tid='OEM-001') {
@@ -2739,9 +2741,17 @@ function accGetSellerLim(tid='OEM-001') {
 function accGetSellerQuota(tid, name) {
   const sd = accGetVerDefaults(tid).salesDefaults;
   const raw = accGetSellerLim(tid)[name];
-  if (raw && raw.keywords && raw.baseline && raw.diagnosis) return raw;
+  if (raw && raw.keywords && raw.baseline && raw.diagnosis) {
+    return {
+      keywords:  raw.keywords,
+      quote:     raw.quote || { used: 0, limit: sd.quote },
+      baseline:  raw.baseline,
+      diagnosis: raw.diagnosis
+    };
+  }
   return {
     keywords:  { used: 0, limit: sd.keywords },
+    quote:     { used: 0, limit: sd.quote },
     baseline:  { used: 0, limit: sd.baseline },
     diagnosis: { used: raw?.used || 0, limit: raw?.limit || sd.diagnosis }
   };
@@ -2758,10 +2768,11 @@ function salesSimpleBar(kind='diagnosis') {
   const q = accGetSellerQuota(tenantId, portalAccount);
   const rates = accGetHqRates(tenantId);
   const meta = {
-    keywords:  { name:'选词工具',     unit:'次', cost:rates.keywordTool, item:q.keywords },
+    keywords:  { name:'推词',         unit:'次', cost:rates.keywordTool, item:q.keywords },
+    quote:     { name:'售前报价',     unit:'次', cost:rates.quote,       item:q.quote },
     baseline:  { name:'售前基线测算', unit:'次', cost:rates.baseline,    item:q.baseline },
-    diagnosis: { name:'售前报告',     unit:'份', cost:rates.presales,    item:q.diagnosis }
-  }[kind] || { name:'售前报告', unit:'份', cost:rates.presales, item:q.diagnosis };
+    diagnosis: { name:'诊断报告',     unit:'份', cost:rates.presales,    item:q.diagnosis }
+  }[kind] || { name:'诊断报告', unit:'份', cost:rates.presales, item:q.diagnosis };
   const remain = Math.max(0, meta.item.limit - meta.item.used);
   const pct = meta.item.limit > 0 ? Math.min(100, Math.round((meta.item.used / meta.item.limit) * 100)) : 100;
   const warn = bal < meta.cost || remain <= 0;
