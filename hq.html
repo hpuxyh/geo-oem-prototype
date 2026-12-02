@@ -1365,6 +1365,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -1435,7 +1436,7 @@ const tenantFixtures = {
     ],
     orders:[
       {id:'GEO-261107',customer:'远山智能',industry:'工业制造',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'许澄',service:'优化中',rank:'在榜',start:'2026-11-01',end:'2027-01-29',renewal:'待联系',published:12,note:'覆盖工业视觉检测与外观质检场景。'},
-      {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'',service:'待派单',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
+      {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
       {id:'GEO-261104',customer:'知禾软件',industry:'企业软件',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'林佳',owner:'',service:'使用中',rank:'在榜',start:'2026-11-14',end:'2027-02-11',renewal:'待联系',published:8,note:'工具版客户自助运营，已开通账号。'},
       {id:'GEO-261098',customer:'木石家居',industry:'家居建材',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
       {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',renewal:'跟进中',published:16,note:'已发送阶段报告，约本周沟通续费。'},
@@ -1482,7 +1483,7 @@ function getHqOrders() {
       const ver = orderVersion(o.package);
       const months = Number(o.months || 3);
       const baseFee = typeof o.baseFee === 'number' ? o.baseFee : (ver === '工具版' ? 500 * months : 1500 * months);
-      return {id:o.id,partner,customer:o.customer,version:ver,wordTier:o.wordTier,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:o.service,end:o.end};
+      return {id:o.id,partner,customer:o.customer,version:ver,wordTier:o.wordTier,months,baseFee,sales:o.sales,owner:ver==='工具版'?'客户自助':(o.owner||'待分配'),status:normalizeOrderStatus(o.service, ver),end:o.end};
     });
   });
 }
@@ -1506,7 +1507,7 @@ let partnerFilter = {term:'',status:'全部状态'};
 const configured = () => partners.filter(p=>p.status==='已开通').length;
 const findPartner = id => partners.find(p=>p.id===id);
 const action = (name,label,id='') => `<button class="${name==='add'?'primary':'link-button'}" data-hq="${name}" data-id="${esc(id)}">${label}</button>`;
-const tone = status => badge(status,({'已开通':'green','已停用':'amber','优化中':'blue','使用中':'blue','待派单':'amber','待启动':'amber','已交付':'green'})[status]);
+const tone = status => badge(status,({'已开通':'green','已停用':'amber','优化中':'blue','使用中':'blue','已交付':'green'})[status]);
 const count = id => getHqOrders().filter(o=>o.partner===id).length;
 const introduction = (title,sub='',button='') => `<div class="intro"><div><h1>${title}</h1>${sub?`<p class="muted">${sub}</p>`:''}</div>${button}</div>`;
 function preview(p) {

@@ -2030,6 +2030,7 @@ body[data-role="销售"] {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./order-status.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -2098,7 +2099,7 @@ const tenantFixtures = {
     ],
     orders:[
       {id:'GEO-261107',customer:'远山智能',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'许澄',service:'优化中',rank:'在榜',start:'2026-11-01',end:'2027-01-29',renewal:'待联系',published:12,note:'覆盖工业视觉检测与外观质检场景。'},
-      {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'',service:'待派单',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
+      {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
       {id:'GEO-261104',customer:'知禾软件',industry:'企业软件',package:'工具版',amount:9800,sales:'林佳',owner:'',service:'使用中',rank:'在榜',start:'2026-11-14',end:'2027-02-11',renewal:'待联系',published:8,note:'工具版客户自助运营，已开通账号。'},
       {id:'GEO-261098',customer:'木石家居',industry:'家居建材',package:'服务版',amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
       {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',renewal:'跟进中',published:16,note:'已发送阶段报告，约本周沟通续费。'},
@@ -2129,9 +2130,9 @@ const tenantFixtures = {
   }
 };
 const demoDay = '2026-11-17';
-const statuses = ['待派单','待启动','优化中','使用中','已交付'];
+const statuses = ['优化中','使用中','已交付'];
 const ranks = ['暂无监测数据','在榜','掉榜','未上榜'];
-const colors = {'待派单':'amber','待启动':'amber','优化中':'blue','使用中':'blue','已交付':'green','在榜':'green','掉榜':'red','跟进中':'blue','待联系':'amber','已续费':'green','在职':'green'};
+const colors = {'优化中':'blue','使用中':'blue','已交付':'green','在榜':'green','掉榜':'red','跟进中':'blue','待联系':'amber','已续费':'green','在职':'green'};
 const groups = [
   ['经营管理',[['overview','◈','经营看板'],['customers','◫','客户管理'],['sales','◎','销售管理']]],
   ['服务交付',[['optimizers','◇','优化师管理'],['operations','⌁','交付与监测']]],
@@ -2178,13 +2179,14 @@ function syncLivePartnerOrders() {
   data.people = [person];
   const allOrders = (live.orders || initial.orders).map(o => ({
     ...o,
+    service: normalizeOrderStatus(o.service, orderVersion(o.package)),
     owner: orderVersion(o.package)==='工具版' ? '' : o.owner
   }));
   data.orders = allOrders.filter(o => o.sales === portalAccount);
   const changes = load('geo-oem-account-'+portalRole+'-'+portalAccount+tenantSuffix, {});
   data.orders.forEach(o => {
     const change = changes[o.id];
-    if (change?.service) o.service = change.service;
+    if (change?.service) o.service = normalizeOrderStatus(change.service, orderVersion(o.package));
   });
 }
 syncLivePartnerOrders();
@@ -2194,7 +2196,7 @@ const tag = value => badge(value,colors[value]);
 const btn = (action,label,id='',primary=false) => `<button class="${primary?'primary':'link-button'}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
 const link = (page,label) => `<a class="button" href="#${page}">${label} →</a>`;
 const heading = (title,description='',action='') => `<div class="intro"><div><h1>${title}</h1>${description?`<p class="muted">${description}</p>`:''}</div>${action}</div>`;
-const active = order => ['待启动','优化中'].includes(order.service);
+const active = order => order.service==='优化中';
 const foot = count => `<div class="table-foot">共 ${count} 条记录</div>`;
 const sampleOrder = () => data.orders.find(o=>o.id==='GEO-261107') || data.orders[0];
 function cover(title,kicker,description,action='') {
@@ -2215,13 +2217,13 @@ function preview(order=sampleOrder(),compact=false,forcedEdition='') {
   return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}${hash}">${label}</a>`;
 }
 function overview() {
-  const unassigned = data.orders.filter(o=>o.service==='待派单');
+  const unassigned = data.orders.filter(o=>orderVersion(o.package)==='服务版'&&!o.owner);
   const dropped = data.orders.filter(o=>o.rank==='掉榜');
   const stats = [
     metric('客户企业', new Set(data.orders.map(o=>o.customer)).size,'按企业去重'),
     metric('累计订单数',data.orders.length,'含服务版和工具版'),
-    metric('待派单',unassigned.length,'等待分配优化师'),
-    metric('在手交付',data.orders.filter(active).length,'待启动及优化中')
+    metric('待分配优化师',unassigned.length,'等待分配优化师'),
+    metric('在手交付',data.orders.filter(active).length,'优化中')
   ];
   const todos = [
     ['待分配优化师',unassigned.length,'customers','处理订单'],
@@ -2337,9 +2339,9 @@ function staffAccount(page,name) {
     metric('跟进客户',new Set(assigned.map(o=>o.customer)).size,'按企业去重'),
     metric('我的跟单订单',assigned.length,'服务版 + 工具版'),
     metric('服务版 / 工具版',`${assigned.filter(o=>orderVersion(o.package)==='服务版').length} / ${assigned.filter(o=>orderVersion(o.package)==='工具版').length}`,'按版本分布'),
-    metric('进行中订单',assigned.filter(o=>['待派单','待启动','优化中','使用中'].includes(o.service)).length,'服务与工具使用中')
+    metric('进行中订单',assigned.filter(o=>['优化中','使用中'].includes(o.service)).length,'服务与工具使用中')
   ] : [
-    metric('在手项目',assigned.filter(active).length,'待启动及优化中'),
+    metric('在手项目',assigned.filter(active).length,'优化中'),
     metric('累计发布',published+' 篇','该优化师负责的订单'),
     metric('掉榜待复测',assigned.filter(o=>o.rank==='掉榜').length,'当前榜单异常'),
     metric('已交付',assigned.filter(o=>o.service==='已交付').length,'已完成服务')
@@ -2373,7 +2375,7 @@ function operations() {
   const list = data.orders.filter(o=>o.owner);
   const published = list.reduce((sum,o)=>sum+o.published,0);
   return heading('交付与监测','按订单查看优化师、已发布内容和榜单异常。')+
-    `<div class="metrics">${metric('在手交付',list.filter(active).length,'待启动及优化中')}
+    `<div class="metrics">${metric('在手交付',list.filter(active).length,'优化中')}
     ${metric('已发布内容',published,'按订单统计')}${metric('当前掉榜',list.filter(o=>o.rank==='掉榜').length,'待复测订单')}
     ${metric('已交付',list.filter(o=>o.service==='已交付').length,'已完成服务')}</div>
     <section class="panel"><div class="filters"><label>榜单状态 <select id="opRank">${options(['全部榜单状态',...ranks])}</select></label></div><div id="opResults"></div></section>`;
@@ -2483,7 +2485,7 @@ function editOrder(o) {
   const assignment = staffView ? `<input type="hidden" name="owner" value="${esc(o.owner)}">` :
     select('优化师','owner',['未分配',...owners],o.owner||'未分配');
   modal('编辑交付 · '+o.customer,form('editOrder',assignment+
-    select('服务状态','service',staffView ? statuses.slice(1) : statuses,o.service)+`<label>榜单状态（只读 · 爬虫同步）<input value="${esc(o.rank)}" readonly disabled></label>`+
+    select('服务状态','service',(orderVersion(o.package)==='工具版' ? ['使用中','已交付'] : ['优化中','已交付']),o.service)+`<label>榜单状态（只读 · 爬虫同步）<input value="${esc(o.rank)}" readonly disabled></label>`+
     `<label>累计发布（只读）<input value="${esc(o.published ?? 0)} 篇" readonly disabled></label>`,o.id));
 }
 function editPerson(role,p) {
@@ -2520,11 +2522,12 @@ const updates = {
   editOrder(values,id) {
     values.owner=values.owner==='未分配'?'':values.owner;
     delete values.rank;
-    if (!values.owner && values.service!=='待派单') return '请先分配优化师';
-    if (values.owner && values.service==='待派单') values.service='待启动';
     const order = data.orders.find(o => o.id === id);
     if (!order) return '未找到订单';
-    Object.assign(order, { owner: values.owner, service: values.service });
+    const isTool = orderVersion(order.package)==='工具版';
+    const validStatuses = isTool ? ['使用中','已交付'] : ['优化中','已交付'];
+    if (!validStatuses.includes(values.service)) return '请选择有效的服务状态';
+    Object.assign(order, { owner: isTool ? '' : values.owner, service: values.service });
   },
   editPerson(values,id) {
     values.name=values.name.trim();
@@ -3239,7 +3242,7 @@ const sampleOrderMeta={
 const filtersForSales={
   orderState:['订单状态',o=>o.orderState||(orderVersion(o.package)==='工具版'?'客户自助使用':(o.owner?'已分配优化师':'待分配优化师'))],
   service:['服务状态',o=>o.service],
-  entity:['交付方式',o=>orderVersion(o.package)==='工具版'?'工具版自助':(o.owner?'服务版 · '+o.owner:'服务版待派单')],
+  entity:['交付方式',o=>orderVersion(o.package)==='工具版'?'工具版自助':(o.owner?'服务版 · '+o.owner:'服务版 · 待分配优化师')],
   version:['订单版本',o=>orderVersion(o.package)],
   account:['账号',o=>o.account||o.customer],
   orderType:['订单类型',o=>o.orderType||sampleOrderMeta[o.id]?.type||'新签'],
