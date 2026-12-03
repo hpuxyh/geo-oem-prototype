@@ -4432,7 +4432,7 @@ function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
     customerInput +
     `<div id="orderIndustryFields" class="form-grid wide" style="margin:0" data-customer="${esc(existing?.customer || '')}">${renderOrderIndustryFields(getCustomerIndustry(customer))}</div>` +
     select('订单版本','package',['服务版','工具版'],'服务版') +
-    `<label>服务周期（只读 · 固定 3 个月）<input class="locked-field-input" value="${init.start} 至 ${init.newEnd}" readonly disabled></label>` +
+    `<label>服务周期（只读）<input class="locked-field-input" value="固定 3 个月" readonly disabled></label>` +
     `<div class="word-tier-wrap">
       <span>选择套餐档位 * <small class="muted" style="font-weight:500">（固定 3 个月；自动下发该档 6 项额度，含生文）</small></span>
       <div class="word-tier-grid" id="newOrderWordTierGrid">${renderWordTierCards('服务版', wTier)}</div>
