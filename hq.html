@@ -1345,6 +1345,66 @@ dd {
 }
 .hq-price-inp.sale { border-color: #93c5fd; color: var(--blue); background: #f8fbff; }
 .hq-price-inp:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--focus); }
+.cfg-banner {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 15px; border-radius: 12px;
+  background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 13px; line-height: 1.6;
+  margin-bottom: 16px;
+}
+.cfg-banner.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.api-path-code {
+  display: inline-block; margin-top: 3px; padding: 2px 7px; border-radius: 6px;
+  background: #f1f5f9; border: 1px solid var(--line); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; color: #334155;
+}
+.sku-ver-block { margin-bottom: 18px; }
+.sku-card-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+}
+@media (max-width: 1180px) { .sku-card-grid { grid-template-columns: 1fr; } }
+.sku-card {
+  border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px; transition: border-color .15s, opacity .15s;
+}
+.sku-card.disabled { opacity: .66; background: #f8fafc; }
+.sku-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.sku-card-head label.sku-toggle {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+  color: var(--ink-soft); cursor: pointer; margin: 0;
+}
+.sku-card-head label.sku-toggle input { width: 15px; height: 15px; min-height: auto; accent-color: var(--blue); }
+.sku-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sku-card label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-soft); min-width: 0; }
+.sku-card input[type="text"], .sku-card input[type="number"] {
+  width: 100%; min-width: 0; box-sizing: border-box;
+  min-height: 34px; padding: 5px 9px; font-size: 13px; border-radius: 8px;
+}
+.sku-quota-box {
+  padding: 10px 12px; border-radius: 10px; background: #f8fafd; border: 1px solid #e2e8f0;
+}
+.sku-quota-title {
+  font-size: 12px; font-weight: 700; color: #1e3a8a; margin-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.sku-quota-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+.sku-quota-grid label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.sku-quota-grid input { font-weight: 700; font-variant-numeric: tabular-nums; }
+.domain-route-tags {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px;
+}
+.domain-route-tags span {
+  font-size: 11px; padding: 1px 6px; border-radius: 5px; background: #f1f5f9;
+  color: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.cfg-sticky-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 18px; border-radius: 14px; background: #fff; border: 1px solid var(--line);
+  margin-top: 16px;
+}
 </style>
 <link rel="stylesheet" href="./admin-theme-pro.css">
 </head>
@@ -1365,6 +1425,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./platform-config.js"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1379,6 +1440,9 @@ const NAV_ICONS = {
   orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
   sources: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8M10 10h8M10 14h5"/></svg>',
   billing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>',
+  'api-pricing': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
+  'sku-config': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+  'domain-mapping': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
   sales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
   optimizers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9Z"/></svg>',
   operations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
@@ -1440,9 +1504,9 @@ const tenantFixtures = {
       {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
       {id:'GEO-261104',customer:'知禾软件',industry:'企业软件',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'林佳',owner:'',service:'使用中',rank:'在榜',start:'2026-11-14',end:'2027-02-11',renewal:'待联系',published:8,note:'工具版客户自助运营，已开通账号。'},
       {id:'GEO-261098',customer:'木石家居',industry:'家居建材',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
-      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',renewal:'跟进中',published:16,note:'已发送阶段报告，约本周沟通续费。'},
-      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',renewal:'待联系',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
-      {id:'GEO-261070',customer:'远山智能',industry:'工业制造',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',renewal:'已续费',published:10,note:'首期品牌监测与基线报告。'}
+      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',months:3,baseFee:4500,amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',published:16,note:'已完成阶段报告交付。'},
+      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
+      {id:'GEO-261070',customer:'远山智能',industry:'工业制造',package:'工具版',months:3,baseFee:1500,amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',published:10,note:'首期品牌监测与基线报告。'}
     ]
   },
   'OEM-002': {
@@ -1501,10 +1565,14 @@ let partners = savedPartners.map(({id,name,brand,color,modules:enabled,status,pr
       : modules.filter(m => enabled.includes(m) || (legacyModAlias[m] && enabled.includes(legacyModAlias[m])) || (['知识库','企业营销知识库','报价','图文','生视频'].includes(m) && seedMods.includes(m)))
   };
 });
-const groups = [['超管中心',[['partners','◫','代理商管理'],['orders','▤','代理商订单'],['billing','▥','余额与消费明细']]]];
+const groups = [
+  ['超管中心', [['partners','◫','代理商管理'], ['orders','▤','代理商订单'], ['billing','▥','余额与消费明细']]],
+  ['全局配置', [['api-pricing','⌘','API 价格配置'], ['sku-config','⊞','SKU 套餐配置'], ['domain-mapping','⊕','域名映射管理']]]
+];
 let sponsor = '';
 let orderVerFilter = '全部版本';
 let partnerFilter = {term:'',status:'全部状态'};
+let domainFilter = {term:'',status:'全部状态'};
 const configured = () => partners.filter(p=>p.status==='已开通').length;
 const findPartner = id => partners.find(p=>p.id===id);
 const action = (name,label,id='') => `<button class="${name==='add'?'primary':'link-button'}" data-hq="${name}" data-id="${esc(id)}">${label}</button>`;
@@ -1527,7 +1595,7 @@ function passwordlessEntry(p) {
 }
 function partnerPage() {
   return `<section class="workspace-cover"><span class="cover-grid" aria-hidden="true"></span><div class="cover-copy">
-    <div class="cover-label">GEO · 超级管理员</div><h1>代理商管理</h1><p>开通代理商账号，配置开单基础价与各项服务价格。</p>
+    <div class="cover-label">GEO · 超级管理员</div><h1>代理商管理</h1><p>开通代理商账号并管理余额与状态；SKU 套餐、API 实际价格与域名映射均在左侧「全局配置」统一管理，不支持针对单个代理商差异化定价。</p>
     <div class="cover-action">${action('add','＋ 开通代理商账号')}</div></div></section>
     <div class="metrics">${metric('代理商总数',partners.length,'已登记')}
     ${metric('已开通',configured(),'正常服务')}
@@ -1538,42 +1606,33 @@ function partnerPage() {
       <select id="hq-state" aria-label="开通状态">${options(['全部状态','已开通','已停用'],partnerFilter.status)}</select>
     </div><div id="hq-results">${partnerRows()}</div></section>`;
 }
-const DOMAIN_CFG_KEY = 'geo-oem-domain-cfg-v1';
-const DEFAULT_DOMAIN_CFGS = {
-  'OEM-001': { domain: 'geo.qingyugrowth.com', status: '已部署生效', httpsEnabled: true, cnameTarget: 'oem-01.geo-cloud-edge.cn', updatedAt: '2026-11-12 14:20', note: '托管云端已完成专属域名部署与 HTTPS 证书绑定' },
-  'OEM-002': { domain: 'ai.harborgrowth.cn', status: '待部署审核', httpsEnabled: false, cnameTarget: 'oem-02.geo-cloud-edge.cn', updatedAt: '2026-11-18 16:40', note: '已提交 CNAME 解析，等待平台侧完成部署绑定' },
-  'OEM-003': { domain: '', status: '未配置', httpsEnabled: false, cnameTarget: 'oem-03.geo-cloud-edge.cn', updatedAt: '', note: '' }
-};
 function getDomainCfg(pid) {
-  const map = load(DOMAIN_CFG_KEY, DEFAULT_DOMAIN_CFGS);
-  return map[pid] || { domain: '', status: '未配置', httpsEnabled: false, cnameTarget: `oem-${pid.toLowerCase()}.geo-cloud-edge.cn`, updatedAt: '', note: '' };
+  return getGlobalDomainCfg(pid);
 }
 function saveDomainCfg(pid, patch) {
-  const map = load(DOMAIN_CFG_KEY, DEFAULT_DOMAIN_CFGS);
-  map[pid] = { ...getDomainCfg(pid), ...patch };
-  save(DOMAIN_CFG_KEY, map);
-  return map[pid];
+  return saveGlobalDomainCfg(pid, patch);
 }
 function openDomainDeployModal(p) {
   if (!p) return;
   const d = getDomainCfg(p.id);
-  modal(`专属域名托管部署 · ${p.name}（${p.id}）`, `
+  modal(`域名映射配置 · ${p.name}（${p.id}）`, `
     <div style="padding:10px 13px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12.5px;line-height:1.55;margin-bottom:14px">
-      系统统一部署在总部托管云端，由运维团队协助为代理商提供的自有域名完成解析验证、反向代理与 HTTPS 证书部署绑定。
+      域名映射由超级管理员统一配置并托管部署在总部云端集群（支持代理商自有域名或总部代购域名）；每个代理商映射 1 个主域名，代理商后台与客户端共用路径，代理商端仅只读展示。
     </div>
     <form id="hqDomainDeploy" data-id="${esc(p.id)}">
       <div class="form-grid">
-        <label class="wide">代理商专属域名<input name="domain" value="${esc(d.domain)}" placeholder="例如：geo.partner.com" maxlength="80"></label>
-        <label>托管 CNAME 入口<input value="${esc(d.cnameTarget)}" readonly></label>
-        <label>部署状态<select name="status">${options(['未配置','待部署审核','已部署生效'], d.status)}</select></label>
+        <label>域名来源<select name="source">${options(['代理商自有','总部代购'], d.source || '代理商自有')}</select></label>
+        <label>映射状态<select name="status">${options(['未配置','待解析验证','已部署生效'], d.status)}</select></label>
+        <label class="wide">代理商专属映射主域名<input name="domain" value="${esc(d.domain)}" placeholder="例如：geo.partner.com（留空表示清除映射）" maxlength="80"></label>
+        <label class="wide">托管集群 CNAME 目标<input name="cnameTarget" value="${esc(d.cnameTarget)}" placeholder="例如：oem-01.geo-cloud-edge.cn" maxlength="90" required></label>
         <label class="wide" style="display:flex;align-items:center;gap:8px;cursor:pointer">
           <input type="checkbox" name="httpsEnabled" ${d.httpsEnabled?'checked':''} style="min-height:auto;accent-color:var(--blue)"> 已签发并开启 HTTPS（SSL 证书）
         </label>
-        <label class="wide">部署备注<input name="note" value="${esc(d.note)}" maxlength="90" placeholder="例如：CNAME 核验通过，已在总部集群完成部署"></label>
+        <label class="wide">配置与部署备注<input name="note" value="${esc(d.note)}" maxlength="90" placeholder="例如：CNAME 解析核验通过，已在总部集群完成反向代理与 SSL 绑定"></label>
       </div>
       <div class="actions" style="justify-content:flex-end;margin-top:14px">
         <button type="button" onclick="document.getElementById('dialog').close()">取消</button>
-        <button type="submit" class="primary">保存并同步代理商端</button>
+        <button type="submit" class="primary">保存映射并同步代理商端</button>
       </div>
     </form>
   `, true);
@@ -1583,18 +1642,213 @@ function partnerRows() {
   const term = partnerFilter.term.trim().toLowerCase();
   const filtered = partners.filter(p=>(partnerFilter.status==='全部状态'||p.status===partnerFilter.status) &&
     [p.name,p.brand,p.id].some(value=>value.toLowerCase().includes(term)));
-  return table(['代理商 / 编号','贴牌品牌 / 专属域名','进阶套餐季付基准 / 服务价','可用余额','订单数','状态','操作'],filtered.map(p=>{
+  const svcMid = getGlobalSkuItem('服务版', 3);
+  const toolMid = getGlobalSkuItem('工具版', 3);
+  return table(['代理商 / 编号','贴牌品牌 / 映射域名','统一计费策略','可用余额','订单数','状态','操作'],filtered.map(p=>{
     const dm = getDomainCfg(p.id);
-    const dmTone = dm.status==='已部署生效'?'green':(dm.status==='待部署审核'?'amber':'');
-    const dmLine = dm.domain ? `<br><small style="color:var(--blue)">${esc(dm.domain)}</small> ${badge(dm.status==='已部署生效'?'已部署':(dm.status==='待部署审核'?'待部署':'未配置'), dmTone)}` : `<br><small class="muted">未配置独立域名</small>`;
+    const dmTone = dm.status==='已部署生效'?'green':(dm.status==='待解析验证'?'amber':'');
+    const dmLine = dm.domain ? `<br><small style="color:var(--blue)">${esc(dm.domain)}</small> ${badge(dm.status==='已部署生效'?'已生效':(dm.status==='待解析验证'?'待验证':'未配置'), dmTone)}` : `<br><small class="muted">未配置域名映射</small>`;
     return [
       `<b>${esc(p.name)}</b><br><small>${esc(p.id)}</small>`,
       `<b>${esc(p.brand)}</b>${dmLine}`,
-      `<div style="font-size:12px;line-height:1.65">工具版 <b>${billMoney(priceFor(p,basePriceItems[0])*3)}/3 月</b> · 服务版 <b>${billMoney(priceFor(p,basePriceItems[1])*3)}/3 月</b><br><small class="muted">生文 ${billMoney(priceFor(p,billingItems[0]))} · 选词 ${billMoney(priceFor(p,billingItems[1]))} · 基线 ${billMoney(priceFor(p,billingItems[2]))} · 报告 ${billMoney(priceFor(p,billingItems[3]))} · 爬虫 ${billMoney(priceFor(p,billingItems[4]))}/次 · 信源 ${(priceFor(p,billingItems[5])/100).toFixed(2)}倍</small></div>`,
+      `<div style="font-size:12px;line-height:1.65"><span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">${badge('全平台统一价','blue')}<small class="muted" style="white-space:nowrap">不支持单独改价</small></span><br><small class="muted">进阶 SKU：服务版 ¥${svcMid.price.toLocaleString('zh-CN')} · 工具版 ¥${toolMid.price.toLocaleString('zh-CN')} / 3月</small></div>`,
       `<b style="color:${accGetBalance(p.id)<=0?'var(--red)':'var(--blue)'}">¥${accGetBalance(p.id).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b><br><small>${accGetBalance(p.id)<=0?'余额不足':'正常'}</small>`,
-      action('orders',String(count(p.id)),p.id),tone(p.status),`<button class="link-button hq-price-btn" data-hq="pricing" data-id="${esc(p.id)}">调整价格</button>`+'　'+`<button class="link-button" data-hq="domain" data-id="${esc(p.id)}">域名部署</button>`+'　'+action('details','管理',p.id)+'　'+`<button class="link-button" data-hq-charge="${esc(p.id)}">CRM 充值</button>`+'　'+passwordlessEntry(p)
+      action('orders',String(count(p.id)),p.id),tone(p.status),`<button class="link-button" data-hq="domain" data-id="${esc(p.id)}">域名映射</button>`+'　'+action('details','管理',p.id)+'　'+`<button class="link-button" data-hq-charge="${esc(p.id)}">CRM 充值</button>`+'　'+passwordlessEntry(p)
     ];
-  }))+`<div class="table-foot">共 ${filtered.length} 家代理商</div>`;
+  }))+`<div class="table-foot">共 ${filtered.length} 家代理商 · 全部代理商统一执行全局 SKU 与 API 实际价格</div>`;
+}
+function apiPricingPage() {
+  const cents = getGlobalApiPriceCents();
+  const unitCount = GLOBAL_API_PRICE_ITEMS.filter(i => i.mode === 'unit').length;
+  const srcFactor = (cents.sourceSpend / 100);
+  const groupTone = g => g === '售前规划' ? 'amber' : (g === '知识底座' ? 'green' : (g === '监测复盘' ? '' : 'blue'));
+  const rows = GLOBAL_API_PRICE_ITEMS.map(item => {
+    let priceCell = '';
+    let modeText = '';
+    if (item.mode === 'unit') {
+      modeText = item.key === 'afterSalesReport' ? '按份收费（须绑单）' : `按调用${item.unit}数`;
+      priceCell = `<div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+        <span class="muted">¥</span>
+        <input class="hq-price-inp sale" type="number" name="api-${item.key}" min="0" max="100000" step="0.01" required value="${(cents[item.key] / 100).toFixed(2)}">
+        <span class="muted">/ ${esc(item.unit)}</span>
+      </div>`;
+    } else if (item.mode === 'factor') {
+      modeText = '整体溢价倍数（仅超管可见）';
+      priceCell = `<div style="display:grid;gap:5px">
+        <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+          <input class="hq-price-inp sale" type="number" name="api-sourceSpend" min="1" max="10" step="0.05" required value="${srcFactor.toFixed(2)}">
+          <span class="muted">倍</span>
+        </div>
+        <small class="muted" data-global-markup-preview>原成本 ¥1,000 → 实扣代理商 <b style="color:var(--blue)">¥${(1000 * srcFactor).toFixed(2)}</b></small>
+      </div>`;
+    } else {
+      modeText = '不单独收费';
+      priceCell = `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫 API 计费，锁定免费</small>`;
+    }
+    return [
+      badge(item.group, groupTone(item.group)),
+      `<b>${esc(item.name)}</b><br><span class="api-path-code">POST ${esc(item.path)}</span>`,
+      `<span style="white-space:nowrap">${esc(modeText)}</span>`,
+      priceCell,
+      `<small class="muted">${esc(item.desc)}</small>`
+    ];
+  });
+  return introduction('API 实际价格配置', '配置全平台 13 个核心 API 的统一实际结算价，保存后实时同步全端生效。') +
+    `<div class="metrics">
+      ${metric('核心 API 总数', GLOBAL_API_PRICE_ITEMS.length + ' 个', '覆盖售前 / 知识 / 生产 / 监测')}
+      ${metric('按次 / 按份定价', unitCount + ' 个', '含 6 项扩容 + 4 项售前 + 售后报告')}
+      ${metric('信源结算倍数', srcFactor.toFixed(2) + ' 倍', '仅超管可见，对外隐藏溢价')}
+      ${metric('不单独收费', '1 个', '周报 API 随爬虫计费')}
+    </div>
+    <div class="cfg-banner">
+      <span style="font-size:16px;line-height:1.2">ⓘ</span>
+      <div><b>全局统一价格策略（不支持按代理商差异化配置）：</b>此处保存的 API 实际价格对<b>全部代理商统一生效</b>，并实时联动代理商后台「API 接入」收费标准与联调扣费、套餐超额扩容包单价、销售端售前工具实扣、订单交付报告扣费及超管消费核算。</div>
+    </div>
+    <form id="hqGlobalApiPriceForm">
+      <section class="panel">${table(['能力分组','API 接口与路径','计费方式','全局统一实际价格','说明'], rows)}</section>
+      <div class="cfg-sticky-bar">
+        <small class="muted">提示：修改任意价格后点击右侧「保存并全平台生效」，所有代理商端与销售/交付端将即时按新价格扣费。</small>
+        <div class="actions">
+          <button type="button" data-hq="reset-global-api">恢复标准默认价</button>
+          <button type="submit" class="primary">保存并全平台生效</button>
+        </div>
+      </div>
+    </form>`;
+}
+function skuConfigPage() {
+  const cfg = getGlobalSkuConfig();
+  const allItems = [...cfg['服务版'], ...cfg['工具版']];
+  const enabledCnt = allItems.filter(x => x.enabled).length;
+  const quotaFields = [
+    ['kbMarketing', '营销知识库(次)'],
+    ['kwExpand', '生词(次)'],
+    ['articles', '生文(篇)'],
+    ['imageText', '图文(篇)'],
+    ['videoGen', '生视频(条)'],
+    ['crawlLimit', '爬虫监测(次)']
+  ];
+  const renderVerSection = (ver, toneCls, desc) => {
+    const keyPrefix = ver === '工具版' ? 'tool' : 'svc';
+    return `<section class="panel pad sku-ver-block">
+      ${section(`${ver}套餐 SKU（固定 3 个月）`, `${badge(desc, toneCls)}`)}
+      <div class="sku-card-grid">
+        ${cfg[ver].map(sku => {
+          const p = `${keyPrefix}_${sku.tier}`;
+          return `<div class="sku-card ${sku.enabled ? '' : 'disabled'}" data-sku-card="${p}">
+            <div class="sku-card-head">
+              <div>
+                <b>${esc(sku.fullName)}</b>
+                <small class="muted" style="margin-left:6px">档位 #${sku.tier}</small>
+              </div>
+              <label class="sku-toggle">
+                <input type="checkbox" name="${p}_enabled" ${sku.enabled ? 'checked' : ''} data-sku-toggle="${p}">
+                <span>${sku.enabled ? '已上架' : '已停用'}</span>
+              </label>
+            </div>
+            <div class="sku-field-row">
+              <label>套餐名称
+                <input type="text" name="${p}_fullName" value="${esc(sku.fullName)}" maxlength="16" required>
+              </label>
+              <label>服务周期（只读）
+                <input type="text" value="固定 3 个月（无续费）" readonly disabled style="background:#f1f5f9;color:var(--muted)">
+              </label>
+            </div>
+            <label>建议优化口径（仅引导提示，不限制平台数）
+              <input type="text" name="${p}_advise" value="${esc(sku.advise)}" maxlength="40" required>
+            </label>
+            <div class="sku-field-row">
+              <label>季付基础售价（元 / 3月）
+                <input class="hq-price-inp sale" style="width:100%" type="number" name="${p}_price" min="0" max="1000000" step="10" value="${sku.price}" required>
+              </label>
+              <label>默认信源风控阈值（元 · ¥0）
+                <input type="number" name="${p}_sourceLimit" min="0" max="1000000" step="100" value="${sku.sourceLimit}" required>
+              </label>
+            </div>
+            <div class="sku-quota-box">
+              <div class="sku-quota-title"><span>6 项套餐内含初始额度（额度内 ¥0）</span><small class="muted">建单自动下发</small></div>
+              <div class="sku-quota-grid">
+                ${quotaFields.map(([qKey, qLabel]) => `<label>${qLabel}
+                  <input type="number" name="${p}_q_${qKey}" min="0" max="50000" step="1" value="${sku.quotas[qKey]}" required>
+                </label>`).join('')}
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+  };
+  return introduction('SKU 套餐配置', '全平台统一配置服务版与工具版的套餐档位、季付售价及 6 项内含初始额度。') +
+    `<div class="metrics">
+      ${metric('SKU 总档位数', allItems.length + ' 档', '服务版 3 档 · 工具版 3 档')}
+      ${metric('当前已上架', enabledCnt + ' 档', '代理商建单页实时可见')}
+      ${metric('服务周期', '固定 3 个月', '一期不做续费，到期新开单')}
+      ${metric('生效范围', '全平台统一', '不支持按代理商单独改价')}
+    </div>
+    <div class="cfg-banner">
+      <span style="font-size:16px;line-height:1.2">ⓘ</span>
+      <div><b>SKU 配置实时同步说明：</b>此处保存后立即同步到代理商后台「新建订单」选档卡片、建单自动下发的只读额度卡片及「默认额度与展示价」页。每个版本须至少保持 1 个档位处于「已上架」状态。</div>
+    </div>
+    <form id="hqGlobalSkuForm">
+      ${renderVerSection('服务版', 'blue', '含优化师交付 · 推荐默认')}
+      ${renderVerSection('工具版', 'green', '客户自助运营 · 无需优化师')}
+      <div class="cfg-sticky-bar">
+        <small class="muted">提示：调整某档 SKU 仅影响后续新建订单，不回溯修改历史已建订单的合同基础费与已下发额度。</small>
+        <div class="actions">
+          <button type="button" data-hq="reset-global-sku">恢复默认 SKU 配置</button>
+          <button type="submit" class="primary">保存并同步代理商建单页</button>
+        </div>
+      </div>
+    </form>`;
+}
+function domainMappingRows() {
+  const term = domainFilter.term.trim().toLowerCase();
+  const filtered = partners.filter(p => {
+    const d = getDomainCfg(p.id);
+    const stOk = domainFilter.status === '全部状态' || d.status === domainFilter.status;
+    const kwOk = !term || [p.name, p.brand, p.id, d.domain, d.cnameTarget, d.source].some(v => String(v || '').toLowerCase().includes(term));
+    return stOk && kwOk;
+  });
+  return table(['代理商 / 贴牌品牌','域名来源','映射主域名与访问入口','托管 CNAME 目标','HTTPS / 状态','最近更新与备注','操作'], filtered.map(p => {
+    const d = getDomainCfg(p.id);
+    const stTone = d.status === '已部署生效' ? 'green' : (d.status === '待解析验证' ? 'amber' : '');
+    const domainHtml = d.domain
+      ? `<b style="color:var(--blue)">${d.httpsEnabled ? 'https://' : 'http://'}${esc(d.domain)}</b>
+         <div class="domain-route-tags"><span>/admin 代理商</span><span>/sales 销售</span><span>/opt 优化师</span><span>/client 客户端</span></div>`
+      : `<span class="muted">暂未绑定独立域名</span>`;
+    return [
+      `<b>${esc(p.name)}</b><br><small class="muted">${esc(p.id)} · ${esc(p.brand)}</small>`,
+      badge(d.source || '代理商自有', (d.source === '总部代购') ? 'blue' : ''),
+      domainHtml,
+      `<span class="api-path-code">${esc(d.cnameTarget)}</span>`,
+      `${badge(d.status, stTone)}<br><small class="muted">${d.httpsEnabled ? '🔒 HTTPS 已开启' : '未开启 HTTPS'}</small>`,
+      `<small>${esc(d.updatedAt || '—')}</small><br><small class="muted">${esc(d.note || '—')}</small>`,
+      `<button class="link-button" data-hq="domain" data-id="${esc(p.id)}">配置映射</button>`
+    ];
+  })) + `<div class="table-foot">共 ${filtered.length} 家代理商 · 所有域名均由超管统一配置映射并托管部署于云端集群</div>`;
+}
+function domainMappingPage() {
+  const cfgs = partners.map(p => getDomainCfg(p.id));
+  const activeCnt = cfgs.filter(d => d.status === '已部署生效').length;
+  const pendingCnt = cfgs.filter(d => d.status === '待解析验证').length;
+  const unsetCnt = cfgs.filter(d => d.status === '未配置' || !d.domain).length;
+  return introduction('域名映射管理', '由超级管理员统一配置各代理商专属主域名、CNAME 托管目标与 HTTPS 证书，代理商端仅只读查看。') +
+    `<div class="metrics">
+      ${metric('代理商总数', partners.length, '全部纳入映射管理')}
+      ${metric('已部署生效', activeCnt, 'HTTPS / 反向代理正常')}
+      ${metric('待解析验证', pendingCnt, '等待 DNS CNAME 生效')}
+      ${metric('未配置域名', unsetCnt, '尚未绑定独立域名')}
+    </div>
+    <div class="cfg-banner">
+      <span style="font-size:16px;line-height:1.2">ⓘ</span>
+      <div><b>统一映射规则：</b>支持代理商提供自有域名或委托总部代购新域名，均统一部署在总部托管云端集群；每家代理商绑定 <b>1 个专属主域名</b>（代理商后台、销售端、优化师端、服务版/工具版客户端按路径共用）。代理商后台「客户端设置」仅只读展示此处的映射结果。</div>
+    </div>
+    <section class="panel">
+      <div class="filters">
+        <input type="search" id="hq-domain-search" value="${esc(domainFilter.term)}" placeholder="搜索代理商、品牌、域名或 CNAME" aria-label="搜索域名映射">
+        <select id="hq-domain-state" aria-label="映射状态">${options(['全部状态','已部署生效','待解析验证','未配置'], domainFilter.status)}</select>
+      </div>
+      <div id="hq-domain-results">${domainMappingRows()}</div>
+    </section>`;
 }
 function orderPage() {
   return introduction('代理商订单')+
@@ -1611,7 +1865,7 @@ function orderRows() {
     esc(findPartner(o.partner)?.name||o.partner),
     esc(o.customer),
     esc(geoIndustryLabel(o.industry)),
-    `${badge(o.version,o.version==='工具版'?'green':'blue')} <small>${({1:'基础版',3:'进阶版',5:'顶配版'})[o.wordTier] || '进阶版'}</small>`,
+    `${badge(o.version,o.version==='工具版'?'green':'blue')} <small>${esc(getGlobalTierInfo(o.wordTier || 3, o.version).fullName)}</small>`,
     `${o.months} 个月`,
     `<b style="color:var(--blue)">¥${Number(o.baseFee).toLocaleString('zh-CN')}</b>`,
     esc(o.sales||'—'),esc(o.owner),tone(o.status),`<small style="white-space:nowrap">${esc(o.end)}</small>`
@@ -1619,10 +1873,18 @@ function orderRows() {
 }
 function render() {
   const route = location.hash.slice(1);
-  const screens = {partners:partnerPage,orders:orderPage,billing:hqSimpleBillingPage};
-  const page = Object.hasOwn(screens,route) ? route : 'partners';
-  paintNav(groups,page);
-  $('#crumb').textContent = groups[0][1].find(item=>item[0]===page)[2];
+  const screens = {
+    partners: partnerPage,
+    orders: orderPage,
+    billing: hqSimpleBillingPage,
+    'api-pricing': apiPricingPage,
+    'sku-config': skuConfigPage,
+    'domain-mapping': domainMappingPage
+  };
+  const page = Object.hasOwn(screens, route) ? route : 'partners';
+  paintNav(groups, page);
+  const allNav = groups.flatMap(g => g[1]);
+  $('#crumb').textContent = (allNav.find(item => item[0] === page) || allNav[0])[2];
   $('#brand').textContent = 'GEO 超管后台';
   $('#brandMark').textContent = 'G';
   $('#account').textContent = '超级管理员';
@@ -1631,39 +1893,27 @@ function render() {
   $('#main').innerHTML = screens[page]();
 }
 function partnerInfo(p) {
-  modal(p.name+' · '+p.id,details([
-    ['开通状态',p.status],['客户前台品牌',p.brand],
-    ...basePriceItems.map(item=>[item.name, billMoney(priceFor(p,item))+' / '+item.unit]),
-    ...billingItems.map(item=>[
-      item.mode==='markup' ? item.name+'溢价倍数' : item.name+'单价',
-      item.mode==='markup' ? (priceFor(p,item)/100).toFixed(2)+' 倍' : billMoney(priceFor(p,item))+' / '+item.unit
-    ])
-  ])+`<div class="actions"><button class="primary" data-hq="pricing" data-id="${esc(p.id)}">调整价格</button>${action('edit','编辑配置',p.id)}${action('orders','查看订单',p.id)}${action('billing','查看账单',p.id)}
-    ${action('toggle',p.status==='已开通'?'停用':'恢复开通',p.id)}${preview(p)}${passwordlessEntry(p)}</div>`,true);
+  const dm = getDomainCfg(p.id);
+  modal(p.name+' · '+p.id, details([
+    ['开通状态', p.status],
+    ['客户前台品牌', p.brand],
+    ['计费策略', '全平台统一执行全局 SKU 套餐与 API 实际价格（不支持按代理商单独改价）'],
+    ['域名来源', dm.source || '代理商自有'],
+    ['映射专属域名', dm.domain ? `${dm.domain}（${dm.status}${dm.httpsEnabled ? ' · HTTPS' : ''}）` : '未配置'],
+    ['托管 CNAME', dm.cnameTarget]
+  ]) + `<div class="actions"><button class="primary" data-hq="domain" data-id="${esc(p.id)}">配置域名映射</button>${action('edit','编辑基础资料',p.id)}${action('orders','查看订单',p.id)}${action('billing','查看账单',p.id)}
+    ${action('toggle',p.status==='已开通'?'停用':'恢复开通',p.id)}${preview(p)}${passwordlessEntry(p)}</div>`, true);
 }
 const field = (label,name,value='') => `<label>${label}<input name="${name}" value="${esc(value)}" maxlength="80" required></label>`;
 function configForm(p) {
-  modal(p?'编辑代理商配置':'开通代理商',`<form id="hq-config" data-id="${esc(p?.id)}"><div class="form-grid">
-    ${field('代理商名称','name',p?.name)}${field('贴牌品牌名称','brand',p?.brand)}
-    <label>品牌主题色<input type="color" name="color" value="${esc(p?.color||'#1664ff')}"></label>
-    ${priceInputFields(p)}</div><button class="primary">${p?'保存配置':'确认开通'}</button></form>`,true);
-}
-function openPriceModal(p) {
-  if (!p) return;
-  modal(`调整代理商价格 · ${p.name}（${p.id}）`, `<form id="hq-pricing" data-id="${esc(p.id)}"><div class="form-grid">
-    ${priceInputFields(p)}
-    </div><div class="actions" style="justify-content:space-between;margin-top:16px">
-      <button type="button" data-hq="reset-prices" data-id="${esc(p.id)}">恢复标准基准价</button>
-      <button type="submit" class="primary">保存专属价格</button>
-    </div></form>`, true);
-}
-function refreshMarkupPreview(form) {
-  if (!form) return;
-  const src = Number(form.querySelector('[name="price-sourceSpend"]')?.value || 0);
-  const box = form.querySelector('[data-markup-preview]');
-  if (box) {
-    box.innerHTML = `<span>信源发布示例：原成本 ¥1,000 → 实扣代理商 <b>¥${(1000 * src).toFixed(2)}</b>（${src.toFixed(2)} 倍）</span>`;
-  }
+  modal(p?'编辑代理商基础资料':'开通代理商账号',`<form id="hq-config" data-id="${esc(p?.id)}">
+    <div style="padding:10px 13px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12.5px;line-height:1.55;margin-bottom:14px">
+      所有代理商统一执行超级管理员后台「SKU 套餐配置」与「API 价格配置」中的全局标准价格，不支持按单个代理商差异化改价；专属域名可在开通后前往「域名映射管理」统一绑定。
+    </div>
+    <div class="form-grid">
+      ${field('代理商名称','name',p?.name)}${field('贴牌品牌名称','brand',p?.brand)}
+      <label class="wide">品牌主题色<input type="color" name="color" value="${esc(p?.color||'#1664ff')}"></label>
+    </div><button class="primary">${p?'保存基础资料':'确认开通'}</button></form>`,true);
 }
 function afterSave() {
   const saved = save(hqKey,partners);
@@ -1679,18 +1929,17 @@ document.addEventListener('click',event=>{
     case 'add': configForm(); break;
     case 'details': partnerInfo(p); break;
     case 'edit': configForm(p); break;
-    case 'pricing': openPriceModal(p); break;
     case 'domain': openDomainDeployModal(p); break;
-    case 'reset-prices': {
-      const form = $('#hq-pricing');
-      if (form) {
-        allConfigPriceItems.forEach(item => {
-          const inp = form.querySelector(`[name="price-${item.key}"]`);
-          if (inp) inp.value = (item.price / 100).toFixed(2);
-        });
-        refreshMarkupPreview(form);
-        toast('已填入标准基准价，点击保存生效');
-      }
+    case 'reset-global-api': {
+      resetGlobalApiPriceCents();
+      render();
+      toast('已恢复全部 13 项 API 为标准默认价格并同步全端');
+      break;
+    }
+    case 'reset-global-sku': {
+      resetGlobalSkuConfig();
+      render();
+      toast('已恢复服务版 / 工具版 6 档 SKU 为默认配置并同步代理商端');
       break;
     }
     case 'orders':
@@ -1720,18 +1969,75 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('submit',event=>{
   const form = event.target;
-  if (form.id === 'hq-pricing') {
+  if (form.id === 'hqGlobalApiPriceForm') {
     event.preventDefault();
-    const values = new FormData(form);
-    const prices = pricesFrom(values);
-    if (!prices) { toast('请检查单价和溢价倍数，最多保留两位小数'); return; }
-    const partner = findPartner(form.dataset.id);
-    if (!partner) return;
-    partner.prices = prices;
-    const saved = save(hqKey, partners);
-    $('#dialog').close();
+    const fd = new FormData(form);
+    const next = {};
+    for (const item of GLOBAL_API_PRICE_ITEMS) {
+      if (item.mode === 'free') { next[item.key] = 0; continue; }
+      const raw = String(fd.get('api-' + item.key) ?? '').trim();
+      const num = Number(raw);
+      if (!raw || !/^\d+(?:\.\d{1,2})?$/.test(raw) || !Number.isFinite(num) || num < 0) {
+        toast(`请检查「${item.name}」的价格格式（最多保留两位小数）`);
+        return;
+      }
+      if (item.mode === 'factor' && (num < 1 || num > 10)) {
+        toast('信源整体溢价倍数需在 1.00 ~ 10.00 之间');
+        return;
+      }
+      next[item.key] = Math.round(num * 100);
+    }
+    saveGlobalApiPriceCents(next);
     render();
-    toast(saved ? `已更新「${partner.name}」专属价格，全端实时生效` : '已更新本次预览价格');
+    toast('已保存全平台统一 API 实际价格，全端实时生效');
+    return;
+  }
+  if (form.id === 'hqGlobalSkuForm') {
+    event.preventDefault();
+    const fd = new FormData(form);
+    const cur = getGlobalSkuConfig();
+    const next = { '服务版': [], '工具版': [] };
+    for (const [ver, prefix] of [['服务版','svc'], ['工具版','tool']]) {
+      for (const sku of cur[ver]) {
+        const p = `${prefix}_${sku.tier}`;
+        const fullName = String(fd.get(`${p}_fullName`) || '').trim();
+        const advise = String(fd.get(`${p}_advise`) || '').trim();
+        const price = Number(fd.get(`${p}_price`));
+        const sourceLimit = Number(fd.get(`${p}_sourceLimit`));
+        if (!fullName || !advise || !Number.isFinite(price) || price < 0 || !Number.isFinite(sourceLimit) || sourceLimit < 0) {
+          toast(`请完整填写 ${ver} 档位 #${sku.tier} 的合法名称、口径与价格`);
+          return;
+        }
+        const quotas = {};
+        for (const qk of ['kbMarketing','kwExpand','articles','imageText','videoGen','crawlLimit']) {
+          const val = Number(fd.get(`${p}_q_${qk}`));
+          if (!Number.isInteger(val) || val < 0 || val > 50000) {
+            toast(`${ver}「${fullName}」的套餐额度必须为 0 ~ 50000 的整数`);
+            return;
+          }
+          quotas[qk] = val;
+        }
+        next[ver].push({
+          ...sku,
+          fullName,
+          shortBadge: fullName.replace(/版套餐$/, '套餐'),
+          name: fullName.replace(/版套餐$/, '套餐'),
+          advise,
+          months: 3,
+          price: Number(price.toFixed(2)),
+          sourceLimit: Math.round(sourceLimit),
+          enabled: fd.get(`${p}_enabled`) !== null,
+          quotas
+        });
+      }
+      if (!next[ver].some(x => x.enabled)) {
+        toast(`${ver}至少需要保留 1 个上架的 SKU 档位`);
+        return;
+      }
+    }
+    saveGlobalSkuConfig(next);
+    render();
+    toast('已保存全平台统一 SKU 套餐配置，代理商建单页已实时同步');
     return;
   }
   if(form.id!=='hq-config') return;
@@ -1740,9 +2046,7 @@ document.addEventListener('submit',event=>{
   const [name,brand,color] = ['name','brand','color'].map(k=>String(values.get(k)).trim());
   if (!name || !brand) { toast('请填写代理商名称和贴牌品牌'); return; }
   if (partners.some(p=>p.name===name && p.id!==form.dataset.id)) { toast('该代理商名称已存在'); return; }
-  const prices = pricesFrom(values);
-  if (!prices) { toast('请检查单价和溢价倍数，最多保留两位小数'); return; }
-  const config = {name,brand,color,modules:[...modules],prices};
+  const config = {name,brand,color,modules:[...modules]};
   const partner = findPartner(form.dataset.id);
   if (partner) Object.assign(partner,config);
   else {
@@ -1757,8 +2061,17 @@ document.addEventListener('input',event=>{
     partnerFilter.term=event.target.value;
     $('#hq-results').innerHTML=partnerRows();
   }
-  if (event.target.name === 'price-sourceSpend') {
-    refreshMarkupPreview(event.target.closest('form'));
+  if(event.target.id==='hq-domain-search') {
+    domainFilter.term=event.target.value;
+    const box = $('#hq-domain-results');
+    if (box) box.innerHTML = domainMappingRows();
+  }
+  if (event.target.name === 'api-sourceSpend') {
+    const src = Number(event.target.value || 0);
+    const box = document.querySelector('[data-global-markup-preview]');
+    if (box && Number.isFinite(src)) {
+      box.innerHTML = `原成本 ¥1,000 → 实扣代理商 <b style="color:var(--blue)">¥${(1000 * src).toFixed(2)}</b>`;
+    }
   }
 });
 document.addEventListener('change',event=>{
@@ -1767,6 +2080,19 @@ document.addEventListener('change',event=>{
   if(event.target.id==='hq-state') {
     partnerFilter.status=event.target.value;
     $('#hq-results').innerHTML=partnerRows();
+  }
+  if(event.target.id==='hq-domain-state') {
+    domainFilter.status=event.target.value;
+    const box = $('#hq-domain-results');
+    if (box) box.innerHTML = domainMappingRows();
+  }
+  if(event.target.dataset.skuToggle) {
+    const card = document.querySelector(`[data-sku-card="${event.target.dataset.skuToggle}"]`);
+    if (card) {
+      card.classList.toggle('disabled', !event.target.checked);
+      const lbl = event.target.parentElement?.querySelector('span');
+      if (lbl) lbl.textContent = event.target.checked ? '已上架' : '已停用';
+    }
   }
   if(event.target.id==='hq-order-partner') {
     sponsor=event.target.value;
@@ -1900,7 +2226,7 @@ function hqRechargeModal(pid) {
   const crmNo = 'CRM-202611-' + String(Math.floor(100 + Math.random() * 900));
   modal('CRM 充值入账 · ' + (p?.name || pid), `
     <div style="padding:10px 13px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12.5px;line-height:1.55;margin-bottom:14px">
-      说明：本平台<b>不支持扫码充值</b>，代理商预存资金由商务在 CRM 下单后统一充值入账；入账后代理商可在后台自助创建订单、续费、划拨工具版信源花费及日常消耗扣费。
+      说明：本平台<b>不支持扫码充值</b>，代理商预存资金由商务在 CRM 下单后统一充值入账；入账后代理商可在后台自助新建订单、划拨订单信源花费及日常消耗扣费。
     </div>
     <form id="hqSimpleRecharge" data-id="${esc(pid)}">
       <div class="form-grid">
@@ -1989,7 +2315,7 @@ function hqSimpleBillingPage() {
   const rows = getPeriodBillingRows(billingFilter.period).filter(bill=>!billingFilter.partner||bill.partner===billingFilter.partner);
   const total = rows.reduce((sum,bill)=>sum+billAmount(bill),0);
   const recs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r=>String(r.time || '').slice(0, 7) === billingFilter.period && (!billingFilter.partner || r.partner === billingFilter.partner));
-  const headings = ['代理商','当前余额','建单/续费基础费','生文','选词','基线测算','售前报告','爬虫','信源','交付报告（含 API）','其他 API','扩容','信源划拨（转入订单）','本期消费','操作'];
+  const headings = ['代理商','当前余额','建单基础费','生文','选词','基线测算','售前报告','爬虫','信源','交付报告（含 API）','其他 API','扩容','信源划拨（转入订单）','本期消费','操作'];
   const sourceEntries = orderSourceDebits().filter(r => r.time.startsWith(billingFilter.period) && (!billingFilter.partner || r.partner === billingFilter.partner)).sort((a,b) => b.time.localeCompare(a.time));
   const totBaseOrders = rows.reduce((s,b)=>s+(b.baseOrders||0),0);
   const totCrawlAndSource = rows.reduce((s,b)=>s+itemAmount(b,billingItems[4])+itemAmount(b,billingItems[5]),0);
@@ -2000,10 +2326,10 @@ function hqSimpleBillingPage() {
        `<option value="${esc(p.id)}" ${p.id===billingFilter.partner?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
    </div></section>
    <div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-     ${metric('建单 / 续费基础费', billMoney(totBaseOrders), '按版本和套餐档位季付')}
+     ${metric('建单基础费', billMoney(totBaseOrders), '按版本与套餐档位季付（一期无续费）')}
      ${metric('AI 生文', quantity(rows.reduce((s,b)=>s+(b.articles||0),0))+' 篇', '当期 '+billMoney(rows.reduce((s,b)=>s+itemAmount(b,billingItems[0]),0)))}
      ${metric('销售售前工具', billMoney(rows.reduce((s,b)=>s+itemAmount(b,billingItems[1])+itemAmount(b,billingItems[2])+itemAmount(b,billingItems[3]),0)), '选词 / 基线 / 报告')}
-     ${metric('爬虫 + 信源', billMoney(totCrawlAndSource), '爬虫按次 · 信源含溢价')}
+     ${metric('爬虫 + 信源', billMoney(totCrawlAndSource), '爬虫按次 · 信源含全局溢价')}
    </div>
    <section class="panel"><div class="pad">${section('代理商消耗汇总',badge('合计 '+billMoney(total),'blue'))}</div>
      ${table(headings, rows.map(bill => {
@@ -2019,10 +2345,10 @@ function hqSimpleBillingPage() {
          `${quantity(bill.afterSalesReports || 0)} 份<br><small>${billMoney(bill.afterSalesReportCents || 0)}</small>`,
          billMoney(bill.apiCents || 0), billMoney(bill.expansionCents || 0), billMoney(bill.transferCents || 0),
          `<b>${billMoney(billAmount(bill))}</b>`,
-         `<div class="cell-actions"><button class="link-button hq-price-btn" data-hq="pricing" data-id="${esc(bill.partner)}">调价</button><button class="link-button" data-hq-charge="${esc(bill.partner)}">CRM 充值</button>${action('bill-details','明细',bill.partner)}</div>`
+         `<div class="cell-actions"><button class="link-button" data-hq-charge="${esc(bill.partner)}">CRM 充值</button>${action('bill-details','明细',bill.partner)}</div>`
        ];
      }))}
-     <div class="table-foot">共 ${rows.length} 家代理商 · 当期汇总已随实时流水同步更新</div>
+     <div class="table-foot">共 ${rows.length} 家代理商 · 当期汇总已按全平台统一价格随实时流水同步更新</div>
    </section>
    ${sourceEntries.length ? `<section class="panel"><div class="pad">${section('订单信源消费明细')}</div>
      ${table(['发生时间','代理商','订单','发稿记录','实耗','本单剩余'], sourceEntries.map(r => [
@@ -2056,14 +2382,20 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const pid = e.target.dataset.id;
-    const domain = String(fd.get('domain') || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-    const status = String(fd.get('status') || '未配置');
-    const httpsEnabled = fd.get('httpsEnabled') !== null;
+    const source = String(fd.get('source') || '代理商自有');
+    const domain = String(fd.get('domain') || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+    if (domain && !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
+      toast('请输入合法的映射主域名，例如 geo.partner.com');
+      return;
+    }
+    const cnameTarget = String(fd.get('cnameTarget') || '').trim().toLowerCase() || `oem-${pid.toLowerCase()}.geo-cloud-edge.cn`;
+    const status = domain ? String(fd.get('status') || '待解析验证') : '未配置';
+    const httpsEnabled = domain ? (fd.get('httpsEnabled') !== null) : false;
     const note = String(fd.get('note') || '').trim();
-    saveDomainCfg(pid, { domain, status, httpsEnabled, note, updatedAt: accNow() });
+    saveDomainCfg(pid, { source, domain, cnameTarget, status, httpsEnabled, note, updatedAt: accNow() });
     $('#dialog').close();
     render();
-    toast(`已更新「${findPartner(pid)?.name || pid}」专属域名部署状态为「${status}」`);
+    toast(`已保存「${findPartner(pid)?.name || pid}」域名映射配置并同步至代理商端`);
     return;
   }
   if (e.target.id === 'hqSimpleRecharge') {
@@ -2109,46 +2441,15 @@ const billingPeriods = {
 const currency = new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
 const billMoney = cents => currency.format(cents/100);
 const quantity = number => number.toLocaleString('zh-CN');
-const priceFor = (partner,item) => partner?.prices?.[item.key] ?? item.price;
+const priceFor = (partner,item) => {
+  const g = getGlobalApiPriceCents();
+  return typeof g[item.key] === 'number' ? g[item.key] : item.price;
+};
 const itemAmount = (bill,item) => {
   const val = priceFor(findPartner(bill.partner),item);
   return item.mode==='markup' ? (bill.sourceDebitCents || 0) + Math.round((bill[item.key]||0) * val / 100) : (bill[item.key]||0) * val;
 };
 const billAmount = bill => (bill.baseOrders||0) + (bill.apiCents||0) + (bill.expansionCents||0) + (bill.afterSalesReportCents || 0) + billingItems.reduce((sum,item)=>sum+itemAmount(bill,item),0);
-function priceInputFields(partner) {
-  const unitItems = billingItems.filter(i => i.mode !== 'markup');
-  const markupItems = billingItems.filter(i => i.mode === 'markup');
-  const srcVal = priceFor(partner, markupItems[0]) / 100;
-  return `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>一、进阶套餐基础价（按月配置，按档位季付）</legend>
-    ${basePriceItems.map(item => `<label>${item.name}（元/${item.unit}）
-      <input type="number" name="price-${item.key}" min="0" max="1000000" step="10" required
-      value="${(priceFor(partner,item)/100).toFixed(2)}"></label>`).join('')}
-  </fieldset>
-  <fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>二、扩容、纯 API 与售前服务单价</legend>
-    ${unitItems.map(item => `<label>${item.name === '生文' ? 'AI 生文' : (item.name === '爬虫' ? '爬虫消耗' : item.name)}单价（元/${item.unit}）
-      <input type="number" name="price-${item.key}" min="0" max="1000000" step="0.01" required
-      value="${(priceFor(partner,item)/100).toFixed(2)}"></label>`).join('')}
-  </fieldset>
-  <fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr))"><legend>三、整体溢价倍数（仅超管可见）</legend>
-    ${markupItems.map(item => `<label>${item.key==='sourceSpend'?'信源发布':item.name}溢价倍数（倍）
-      <input type="number" name="price-${item.key}" min="0" max="100" step="0.05" required
-      value="${(priceFor(partner,item)/100).toFixed(2)}"></label>`).join('')}
-    <div class="hq-markup-hint" data-markup-preview>
-      <span>信源发布示例：原成本 ¥1,000 → 实扣代理商 <b>¥${(1000 * srcVal).toFixed(2)}</b>（${srcVal.toFixed(2)} 倍）</span>
-    </div>
-    <small>倍数 1.00 为原价，1.20 为 1.2 倍；爬虫已按次单独定价，仅信源发布按整体溢价倍数结算，代理商及客户端不可见溢价。</small>
-  </fieldset>`;
-}
-function pricesFrom(formData) {
-  const prices = {};
-  for (const item of allConfigPriceItems) {
-    const amount = formData.get('price-'+item.key);
-    const cents = Math.round(Number(amount)*100);
-    if (amount===null || !/^\d+(?:\.\d{1,2})?$/.test(amount) || cents>100000000) return null;
-    prices[item.key]=cents;
-  }
-  return prices;
-}
 const billingFilter = {period:accNow().slice(0, 7),partner:''};
 function billingPage() { return hqSimpleBillingPage(); }
 function showBillingDetail(partnerId) {
@@ -2157,8 +2458,8 @@ function showBillingDetail(partnerId) {
   const total = billAmount(bill);
   const partner = findPartner(partnerId);
   modal((partner?.name||partnerId)+' · 消费明细（'+esc(billingFilter.period)+'）',
-    table(['项目','用量 / 原成本','单价 / 溢价','小计'],[
-      ['<b>建单 / 续费基础费</b>','当期汇总','按版本和套餐档位季付',billMoney(bill.baseOrders||0)],
+    table(['项目','用量 / 原成本','统一单价 / 溢价','小计'],[
+      ['<b>建单基础费</b>','当期汇总','按版本和套餐档位季付',billMoney(bill.baseOrders||0)],
       ...billingItems.map(item=>[
         `<b>${item.name}</b>`,
         item.mode==='markup' ? '信源发布流水' : quantity(bill[item.key]||0)+' '+item.unit,
@@ -2176,9 +2477,9 @@ function updateBillingFilter(field,value) {
   $(field==='period'?'#billing-period':'#billing-partner')?.focus();
 }
 
-render();
 const hqQuery = new URLSearchParams(location.search);
-if (hqQuery.get('open') === 'pricing') openPriceModal(findPartner(hqQuery.get('partner') || 'OEM-001'));
+if (hqQuery.get('open') === 'pricing') location.hash = 'api-pricing';
+render();
 
 </script>
 </body>

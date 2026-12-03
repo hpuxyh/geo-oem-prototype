@@ -1,4 +1,6 @@
-const deliveryReportFee = 25;
+function getDeliveryReportFee() {
+  return typeof getGlobalApiRates === 'function' ? getGlobalApiRates().afterSalesReport : 25;
+}
 
 function deliveryStoreKey() {
   return 'geo-oem-delivery-v1-' + curTenantId() + '-' + curOrderId();
@@ -37,11 +39,12 @@ document.addEventListener('click', event => {
   const action = button.dataset.delivery;
   if (action === 'new' && !IS_SVC_CLIENT) {
     const today = localOrderDate();
+    const fee = getDeliveryReportFee();
     openDialog('生成交付报告草稿', `<form id="deliveryGenerate">
-      <p>订单 ${esc(curOrderId())} · 生成一份草稿扣代理商余额 ¥${deliveryReportFee}。同一周期已有报告可免费继续编辑或查看。</p>
+      <p>订单 ${esc(curOrderId())} · 生成一份草稿扣代理商余额 ¥${fee.toFixed(2)}。同一周期已有报告可免费继续编辑或查看。</p>
       <label class="form-field">报告开始日期<input type="date" name="start" value="${today.slice(0, 7)}-01" max="${today}" required></label>
       <label class="form-field">报告结束日期<input type="date" name="end" value="${today}" max="${today}" required></label>
-      <button class="btn primary">确认生成 · ¥${deliveryReportFee}</button></form>`);
+      <button class="btn primary">确认生成 · ¥${fee.toFixed(2)}</button></form>`);
     return;
   }
   const report = deliveryReports().find(r => r.id === button.dataset.key);
@@ -93,7 +96,7 @@ document.addEventListener('submit', async event => {
       '本期订单信源发稿实耗：¥' + spend.toFixed(2),
       '交付进展与后续事项：请补充本期完成事项、监测结果和下期安排。'
     ].join('\n') };
-    const pay = accDeduct(curTenantId(), '交付报告', project + ' · ' + curOrderId() + ' · ' + start + ' 至 ' + end, deliveryReportFee);
+    const pay = accDeduct(curTenantId(), '交付报告', project + ' · ' + curOrderId() + ' · ' + start + ' 至 ' + end, getDeliveryReportFee());
     if (!pay.ok) return toast(pay.msg);
     reports.unshift(report);
     localStorage.setItem(deliveryStoreKey(), JSON.stringify(reports));

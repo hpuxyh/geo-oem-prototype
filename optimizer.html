@@ -1505,6 +1505,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
+<script src="./platform-config.js"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1578,9 +1579,9 @@ const tenantFixtures = {
       {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
       {id:'GEO-261104',customer:'知禾软件',industry:'企业软件',package:'工具版',amount:9800,sales:'林佳',owner:'',service:'使用中',rank:'在榜',start:'2026-11-14',end:'2027-02-11',renewal:'待联系',published:8,note:'工具版客户自助运营，已开通账号。'},
       {id:'GEO-261098',customer:'木石家居',industry:'家居建材',package:'服务版',amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
-      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',renewal:'跟进中',published:16,note:'已发送阶段报告，约本周沟通续费。'},
-      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',renewal:'待联系',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
-      {id:'GEO-261070',customer:'远山智能',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',renewal:'已续费',published:10,note:'首期品牌监测与基线报告。'}
+      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',published:16,note:'已完成阶段报告交付。'},
+      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
+      {id:'GEO-261070',customer:'远山智能',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',published:10,note:'首期品牌监测与基线报告。'}
     ]
   },
   'OEM-002': {
@@ -2088,7 +2089,7 @@ function orderDetails(o) {
   modal(o.customer+' · '+o.id,details([...geoIndustryRows(o.industry),['订单版本',orderVersion(o.package)],['套餐档位',tierTxt],['生效平台',plats.join('、')],['服务周期',o.start+' 至 '+o.end+'（固定 3 个月）'],
     ['客户实际所在地',meta.location||'待补充（用于验证收录）'],['客户信息提报表',meta.sheetFile||(meta.sheetUploaded?'已填报可下载':'暂未上传')],
     ['跟单销售',o.sales],['优化师',o.owner||'待分配'],['服务状态',o.service],['榜单状态',o.rank],['累计发布',o.published+' 篇'],
-    ['续费状态',o.renewal],['订单备注',o.note||'—']])+ `<div class="actions">${action}<button type="button" class="order-preview" data-opt-act="download-sheet" data-id="${esc(o.id)}">下载提报表</button>${preview(o)}</div>`);
+    ['订单备注',o.note||'—']])+ `<div class="actions">${action}<button type="button" class="order-preview" data-opt-act="download-sheet" data-id="${esc(o.id)}">下载提报表</button>${preview(o)}</div>`);
 }
 function field(label,name,value='',type='text',attrs='required') {
   return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;
@@ -2273,13 +2274,8 @@ const DEFAULT_RECORDS = [
   { id:'LS-1001', time:'2026-11-01 09:00', partner:'OEM-001', type:'CRM 充值入账', desc:'CRM 签约订单充值入账（单号 CRM-202611-001）', amount:25000.00, after:25000.00 }
 ];
 
-function accGetCrawlUnitPrice(tid='OEM-001') {
-  try {
-    const list = JSON.parse(localStorage.getItem('geo-oem-hq-v9') || 'null');
-    const p = Array.isArray(list) ? list.find(x => x.id === tid) : null;
-    if (p && p.prices && typeof p.prices.crawlCount === 'number') return p.prices.crawlCount / 100;
-  } catch {}
-  return 2.00;
+function accGetCrawlUnitPrice() {
+  return getGlobalApiRates().crawl;
 }
 
 function consumeOrderCrawlQuota(orderId, count = 1, dryRun = false) {
