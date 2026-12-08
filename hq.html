@@ -2043,6 +2043,12 @@ function afterSave() {
   toast(saved?'已保存在当前浏览器':'已更新本次预览');
 }
 document.addEventListener('click',event=>{
+  const hqSrcBtn = event.target.closest('[data-hq-ledger-src]');
+  if (hqSrcBtn) {
+    billingFilter.source = hqSrcBtn.dataset.hqLedgerSrc || 'all';
+    render();
+    return;
+  }
   const tabBtn = event.target.closest('[data-hq-api-tab]');
   if (tabBtn) {
     apiUsageFilter.tab = tabBtn.dataset.hqApiTab;
@@ -2263,13 +2269,13 @@ const DEFAULT_BALANCES = {
 };
 
 const DEFAULT_RECORDS = [
-  { id:'LS-1208', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单账号「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18640.00 },
-  { id:'LS-1207', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单账号「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3850.00 },
+  { id:'LS-1208', reqId:'REQ-883120', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单账号「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18640.00 },
+  { id:'LS-1207', reqId:'REQ-771208', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单账号「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3850.00 },
   { id:'LS-1206', time:'2026-12-02 14:10', partner:'OEM-001', type:'订单扩容包', channel:'网页端', desc:'订单「远山智能 · GEO-261107」生文扩容 +20 篇、爬虫 +30 次（预扣扩容包）', amount:-130.00, after:18665.00 },
-  { id:'LS-1205', time:'2026-12-01 15:30', partner:'OEM-001', type:'售前报告', channel:'API', desc:'销售账号「陈乔」诊断报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18795.00 },
-  { id:'LS-1204', time:'2026-12-01 14:18', partner:'OEM-001', type:'售前报价', channel:'API', desc:'销售账号「林佳」报价 API × 1 次（¥3.00/次）', amount:-3.00, after:18820.00 },
-  { id:'LS-1203', time:'2026-12-01 14:15', partner:'OEM-001', type:'推词', channel:'API', desc:'销售账号「陈乔」推词 API × 1 次（¥5.00/次）', amount:-5.00, after:18823.00 },
-  { id:'LS-1202', time:'2026-12-01 10:35', partner:'OEM-002', type:'售前基线测算', channel:'API', desc:'销售账号「姚琪」基线 API × 1 次（¥15.00/次）', amount:-15.00, after:3875.00 },
+  { id:'LS-1205', reqId:'REQ-883039', time:'2026-12-01 15:30', partner:'OEM-001', type:'售前报告', channel:'API', desc:'销售账号「陈乔」诊断报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18795.00 },
+  { id:'LS-1204', reqId:'REQ-883011', time:'2026-12-01 14:18', partner:'OEM-001', type:'售前报价', channel:'API', desc:'销售账号「林佳」报价 API × 1 次（¥3.00/次）', amount:-3.00, after:18820.00 },
+  { id:'LS-1203', reqId:'REQ-883024', time:'2026-12-01 14:15', partner:'OEM-001', type:'推词', channel:'API', desc:'销售账号「陈乔」推词 API × 1 次（¥5.00/次）', amount:-5.00, after:18823.00 },
+  { id:'LS-1202', reqId:'REQ-771164', time:'2026-12-01 10:35', partner:'OEM-002', type:'售前基线测算', channel:'API', desc:'销售账号「姚琪」基线 API × 1 次（¥15.00/次）', amount:-15.00, after:3875.00 },
   { id:'LS-1201', time:'2026-12-01 09:20', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建服务版订单「远山智能」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-4500.00, after:18828.00 },
   { id:'LS-1109', time:'2026-11-19 14:05', partner:'OEM-001', type:'推词', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:23328.00 },
   { id:'LS-1108', time:'2026-11-19 13:18', partner:'OEM-001', type:'售前基线测算', channel:'网页端', desc:'销售「陈乔」发起售前基线测算 × 1 次（¥15.00/次）', amount:-15.00, after:23333.00 },
@@ -2504,6 +2510,22 @@ function hqSimpleBillingPage() {
     (billingFilter.period === '全部账期' || String(r.time || '').slice(0, 7) === billingFilter.period) &&
     (!billingFilter.partner || r.partner === billingFilter.partner)
   );
+  const periodApiLogs = getHqApiLogs().filter(l =>
+    (billingFilter.period === '全部账期' || String(l.billTime || l.callTime || '').slice(0, 7) === billingFilter.period) &&
+    (!billingFilter.partner || l.partner === billingFilter.partner)
+  );
+  const unifiedRecs = typeof getUnifiedLedgerRecords === 'function'
+    ? getUnifiedLedgerRecords(recs, periodApiLogs)
+    : recs;
+  const ledgerSrc = billingFilter.source || 'all';
+  const visibleRecs = unifiedRecs.filter(r => {
+    if (ledgerSrc === 'api') return r.channel === 'API';
+    if (ledgerSrc === 'web') return r.channel !== 'API';
+    return true;
+  });
+  const hqApiCount = unifiedRecs.filter(r => r.channel === 'API').length;
+  const hqApiPaid = unifiedRecs.filter(r => r.channel === 'API' && Number(r.amount || 0) < 0)
+    .reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
   const sourceEntries = orderSourceDebits().filter(r =>
     (billingFilter.period === '全部账期' || r.time.startsWith(billingFilter.period)) &&
     (!billingFilter.partner || r.partner === billingFilter.partner)
@@ -2554,24 +2576,48 @@ function hqSimpleBillingPage() {
      ${table(['发生时间','代理商','订单','发稿记录','实耗','本单剩余'], sourceEntries.map(r => [
        esc(r.time), esc(findPartner(r.partner)?.name || r.partner), esc(r.orderId), esc(r.desc), billMoney(Math.round(-r.amount * 100)), billMoney(Math.round(r.after * 100))
      ]))}</section>` : ''}
-   <section class="panel"><div class="pad">${section('CRM 充值入账与扣费流水（网页端 + API）', badge(`共 ${recs.length} 条`, ''))}</div>
-     ${table(['流水号','时间','代理商','来源','科目','说明','变动金额','变动后余额'], recs.slice(0, 20).map(r => {
+   <section class="panel"><div class="pad">${section('CRM 充值入账与全量扣费流水（网页端 + 每一次 API 调用）', `<div class="actions" style="flex-wrap:wrap">
+     <button type="button" class="${ledgerSrc === 'all' ? 'primary' : ''}" data-hq-ledger-src="all" style="min-height:30px;padding:3px 11px;font-size:12px">全部（${unifiedRecs.length}）</button>
+     <button type="button" class="${ledgerSrc === 'api' ? 'primary' : ''}" data-hq-ledger-src="api" style="min-height:30px;padding:3px 11px;font-size:12px">仅看 API 调用（${hqApiCount} · 实扣 ¥${hqApiPaid.toFixed(2)}）</button>
+     <button type="button" class="${ledgerSrc === 'web' ? 'primary' : ''}" data-hq-ledger-src="web" style="min-height:30px;padding:3px 11px;font-size:12px">网页端与 CRM（${unifiedRecs.length - hqApiCount}）</button>
+   </div>`)}</div>
+     ${table(['流水号 / Request ID','时间','代理商','来源','科目 / 计费方式','说明','花费 / 变动金额','变动后余额'], visibleRecs.slice(0, 100).map(r => {
        const pt = findPartner(r.partner);
        const pn = pt?.name || r.partner;
-       const pos = r.amount >= 0;
-       const ch = r.channel || (r.type.includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
+       const amt = Number(r.amount || 0);
+       const pos = amt > 0;
+       const zero = amt === 0;
+       const ch = r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
        const chTone = ch === 'API' ? 'amber' : (ch === 'CRM' ? 'green' : '');
+       const idCell = r.reqId && r.reqId !== r.id
+         ? `<small style="font-family:ui-monospace,monospace">${esc(r.reqId)}</small><br><small class="muted" style="font-family:ui-monospace,monospace">${esc(r.id)}</small>`
+         : `<small style="font-family:ui-monospace,monospace">${esc(r.reqId || r.id)}</small>`;
+       const typeCell = `${badge(r.type, pos || zero ? 'green' : (r.isSourceWallet || r.type === '新建订单' ? 'amber' : 'blue'))}${r.billingMode ? `<br><small class="muted" style="white-space:nowrap">${esc(r.billingMode)}</small>` : ''}`;
+       const descCell = r.apiPath
+         ? `<div>${esc(r.desc)}</div><small class="muted" style="font-family:ui-monospace,monospace">${esc(r.apiPath)}</small>`
+         : esc(r.desc);
+       const amtCell = pos
+         ? `<b style="color:var(--green);white-space:nowrap">+¥${amt.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`
+         : (zero
+             ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted" style="white-space:nowrap">${esc(r.billingMode || '套餐额度抵扣')}</small>`
+             : (r.isSourceWallet
+                 ? `<b style="color:#b45309;white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b><br><small class="muted" style="white-space:nowrap">扣订单信源余额</small>`
+                 : `<b style="color:var(--red);white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>${ch === 'API' ? '<br><small class="muted" style="white-space:nowrap">扣代理商总账户</small>' : ''}`));
+       const balCell = r.isSourceWallet
+         ? `<span style="white-space:nowrap">总账 ¥${Number(r.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ¥' + r.orderSourceAfter.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) : '总余额不变'}</small>`
+         : `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`;
        return [
-         `<small style="font-family:ui-monospace,monospace">${esc(r.id)}</small>`,
+         idCell,
          `<small style="white-space:nowrap">${esc(r.time)}</small>`,
          `<b>${esc(pn)}</b>`,
          badge(ch, chTone),
-         badge(r.type, pos ? 'green' : (r.type === '新建订单' ? 'amber' : 'blue')),
-         esc(r.desc),
-         `<b style="color:${pos ? 'var(--green)' : 'var(--red)'};white-space:nowrap">${pos ? '+' : '-'}¥${Math.abs(r.amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`,
-         `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</span>`
+         typeCell,
+         descCell,
+         amtCell,
+         balCell
        ];
      }))}
+     <div class="table-foot">已自动归集该筛选条件下全部 CRM 充值、网页端操作与每一次 API 调用流水（最多展示最近 100 条）。</div>
    </section>`;
 }
 
@@ -2647,7 +2693,7 @@ const billingPeriods = {
 const currency = new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
 const billMoney = cents => currency.format(cents/100);
 const quantity = number => number.toLocaleString('zh-CN');
-const billingFilter = {period:'2026-12', partner:''};
+const billingFilter = {period:'2026-12', partner:'', source:'all'};
 function billingPage() { return hqSimpleBillingPage(); }
 function showBillingDetail(partnerId) {
   const bill = getPeriodBillingRows(billingFilter.period).find(row=>row.partner===partnerId);

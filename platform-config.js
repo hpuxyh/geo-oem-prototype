@@ -100,29 +100,29 @@ const DEFAULT_GLOBAL_DOMAIN_CFGS = Object.freeze({
 // 统一遵循「API 调用须登录订单账号或销售账号，与网页端共用同一套额度与扣费逻辑」
 const SEED_PARTNER_API_LOGS = Object.freeze({
   'OEM-001': [
-    { id: 'REQ-883120', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'after_sales_report', mod: '售后报告 API', path: '/v1/geo/report/after-sales', billingMode: '按份收费', quotaNote: '扣代理商余额', callTime: '2026-12-03 11:18:10', billTime: '2026-12-03 11:18:12', ms: 1850, status: 200, qty: '1 份', cost: 25.00, after: 18615.00 },
-    { id: 'REQ-883108', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-12-03 09:45:21', billTime: '2026-12-03 09:45:23', ms: 610, status: 200, qty: '1 篇', cost: 48.00, after: 18640.00 },
-    { id: 'REQ-883095', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'content_gen', mod: '生文 API', path: '/v1/geo/content/generate', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 48）', callTime: '2026-12-02 16:40:12', billTime: '2026-12-02 16:40:14', ms: 1540, status: 200, qty: '1 篇', cost: 0.00, after: 18640.00 },
-    { id: 'REQ-883082', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 18）', callTime: '2026-12-02 14:22:08', billTime: '2026-12-02 14:22:09', ms: 310, status: 200, qty: '1 次', cost: 0.00, after: 18640.00 },
-    { id: 'REQ-883068', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'video_gen', mod: '生视频 API', path: '/v1/geo/content/video', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 条（余 3）', callTime: '2026-12-02 11:05:33', billTime: '2026-12-02 11:05:37', ms: 3290, status: 200, qty: '1 条', cost: 0.00, after: 18640.00 },
-    { id: 'REQ-883051', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'image_text', mod: '图文 API', path: '/v1/geo/content/image-text', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 19）', callTime: '2026-12-01 17:12:40', billTime: '2026-12-01 17:12:42', ms: 1760, status: 200, qty: '1 篇', cost: 0.00, after: 18640.00 },
-    { id: 'REQ-883039', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'diagnosis', mod: '诊断报告 API', path: '/v1/geo/report/diagnosis', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 15:30:19', billTime: '2026-12-01 15:30:22', ms: 2210, status: 200, qty: '1 份', cost: 25.00, after: 18640.00 },
-    { id: 'REQ-883024', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'kw_recommend', mod: '推词 API', path: '/v1/geo/keywords/recommend', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:15:04', billTime: '2026-12-01 14:15:05', ms: 480, status: 200, qty: '1 次', cost: 5.00, after: 18665.00 },
-    { id: 'REQ-883011', accountType: 'sales', orderId: 'SALES-林佳', customer: '销售账号 · 林佳', version: '销售账号', modKey: 'quote', mod: '报价 API', path: '/v1/geo/presales/quote', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:18:22', billTime: '2026-12-01 14:18:23', ms: 350, status: 200, qty: '1 次', cost: 3.00, after: 18670.00 },
-    { id: 'REQ-883002', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'weekly_report', mod: '周报 API', path: '/v1/geo/report/weekly', billingMode: '含于爬虫计费', quotaNote: '随爬虫计费', callTime: '2026-12-01 10:00:11', billTime: '2026-12-01 10:00:13', ms: 1620, status: 200, qty: '1 份', cost: 0.00, after: 18673.00 },
-    { id: 'REQ-882914', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 6）', callTime: '2026-11-19 13:52:09', billTime: '2026-11-19 13:52:10', ms: 640, status: 200, qty: '1 次', cost: 0.00, after: 18673.00 },
-    { id: 'REQ-882840', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 42）', callTime: '2026-11-18 19:05:11', billTime: '2026-11-18 19:05:12', ms: 290, status: 200, qty: '1 次', cost: 0.00, after: 18673.00 },
-    { id: 'REQ-882811', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-11-18 17:05:33', billTime: '2026-11-18 17:05:34', ms: 620, status: 200, qty: '1 篇', cost: 48.00, after: 18673.00 },
-    { id: 'REQ-882765', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'baseline', mod: '基线 API', path: '/v1/geo/baseline/check', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-11-17 15:22:04', billTime: '2026-11-17 15:22:06', ms: 1440, status: 200, qty: '1 次', cost: 15.00, after: 18673.00 },
-    { id: 'REQ-882712', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'kw_expand', mod: '生词 API', path: '/v1/geo/keywords/expand', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 22）', callTime: '2026-11-16 10:18:47', billTime: '2026-11-16 10:18:48', ms: 445, status: 200, qty: '1 次', cost: 0.00, after: 18688.00 }
+    { id: 'REQ-883120', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'after_sales_report', mod: '售后报告 API', path: '/v1/geo/report/after-sales', billingMode: '按份收费', quotaNote: '扣代理商余额', callTime: '2026-12-03 11:18:10', billTime: '2026-12-03 11:18:12', ms: 1850, status: 200, qty: '1 份', cost: 25.00, after: 18640.00 },
+    { id: 'REQ-883108', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-12-03 09:45:21', billTime: '2026-12-03 09:45:23', ms: 610, status: 200, qty: '1 篇', cost: 48.00, after: 18665.00 },
+    { id: 'REQ-883095', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'content_gen', mod: '生文 API', path: '/v1/geo/content/generate', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 48）', callTime: '2026-12-02 16:40:12', billTime: '2026-12-02 16:40:14', ms: 1540, status: 200, qty: '1 篇', cost: 0.00, after: 18665.00 },
+    { id: 'REQ-883082', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 18）', callTime: '2026-12-02 14:22:08', billTime: '2026-12-02 14:22:09', ms: 310, status: 200, qty: '1 次', cost: 0.00, after: 18665.00 },
+    { id: 'REQ-883068', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'video_gen', mod: '生视频 API', path: '/v1/geo/content/video', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 条（余 3）', callTime: '2026-12-02 11:05:33', billTime: '2026-12-02 11:05:37', ms: 3290, status: 200, qty: '1 条', cost: 0.00, after: 18795.00 },
+    { id: 'REQ-883051', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'image_text', mod: '图文 API', path: '/v1/geo/content/image-text', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 19）', callTime: '2026-12-01 17:12:40', billTime: '2026-12-01 17:12:42', ms: 1760, status: 200, qty: '1 篇', cost: 0.00, after: 18795.00 },
+    { id: 'REQ-883039', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'diagnosis', mod: '诊断报告 API', path: '/v1/geo/report/diagnosis', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 15:30:19', billTime: '2026-12-01 15:30:22', ms: 2210, status: 200, qty: '1 份', cost: 25.00, after: 18795.00 },
+    { id: 'REQ-883011', accountType: 'sales', orderId: 'SALES-林佳', customer: '销售账号 · 林佳', version: '销售账号', modKey: 'quote', mod: '报价 API', path: '/v1/geo/presales/quote', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:18:22', billTime: '2026-12-01 14:18:23', ms: 350, status: 200, qty: '1 次', cost: 3.00, after: 18820.00 },
+    { id: 'REQ-883024', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'kw_recommend', mod: '推词 API', path: '/v1/geo/keywords/recommend', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:15:04', billTime: '2026-12-01 14:15:05', ms: 480, status: 200, qty: '1 次', cost: 5.00, after: 18823.00 },
+    { id: 'REQ-883002', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'weekly_report', mod: '周报 API', path: '/v1/geo/report/weekly', billingMode: '含于爬虫计费', quotaNote: '随爬虫计费', callTime: '2026-12-01 10:00:11', billTime: '2026-12-01 10:00:13', ms: 1620, status: 200, qty: '1 份', cost: 0.00, after: 18828.00 },
+    { id: 'REQ-882914', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 6）', callTime: '2026-11-19 13:52:09', billTime: '2026-11-19 13:52:10', ms: 640, status: 200, qty: '1 次', cost: 0.00, after: 23333.00 },
+    { id: 'REQ-882840', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 42）', callTime: '2026-11-18 19:05:11', billTime: '2026-11-18 19:05:12', ms: 290, status: 200, qty: '1 次', cost: 0.00, after: 23373.00 },
+    { id: 'REQ-882811', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-11-18 17:05:33', billTime: '2026-11-18 17:05:34', ms: 620, status: 200, qty: '1 篇', cost: 48.00, after: 23373.00 },
+    { id: 'REQ-882765', accountType: 'sales', orderId: 'SALES-陈乔', customer: '销售账号 · 陈乔', version: '销售账号', modKey: 'baseline', mod: '基线 API', path: '/v1/geo/baseline/check', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-11-17 15:22:04', billTime: '2026-11-17 15:22:06', ms: 1440, status: 200, qty: '1 次', cost: 15.00, after: 23373.00 },
+    { id: 'REQ-882712', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'kw_expand', mod: '生词 API', path: '/v1/geo/keywords/expand', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 22）', callTime: '2026-11-16 10:18:47', billTime: '2026-11-16 10:18:48', ms: 445, status: 200, qty: '1 次', cost: 0.00, after: 27873.00 }
   ],
   'OEM-002': [
-    { id: 'REQ-771208', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'after_sales_report', mod: '售后报告 API', path: '/v1/geo/report/after-sales', billingMode: '按份收费', quotaNote: '扣代理商余额', callTime: '2026-12-02 15:40:12', billTime: '2026-12-02 15:40:14', ms: 1790, status: 200, qty: '1 份', cost: 25.00, after: 3825.00 },
-    { id: 'REQ-771195', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-12-02 11:20:05', billTime: '2026-12-02 11:20:07', ms: 590, status: 200, qty: '1 篇', cost: 48.00, after: 3850.00 },
-    { id: 'REQ-771182', accountType: 'order', orderId: 'GEO-261091', customer: '澜桥仪器', version: '工具版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 5）', callTime: '2026-12-01 16:08:30', billTime: '2026-12-01 16:08:31', ms: 610, status: 200, qty: '1 次', cost: 0.00, after: 3850.00 },
-    { id: 'REQ-771164', accountType: 'sales', orderId: 'SALES-姚琪', customer: '销售账号 · 姚琪', version: '销售账号', modKey: 'baseline', mod: '基线 API', path: '/v1/geo/baseline/check', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 10:35:18', billTime: '2026-12-01 10:35:20', ms: 1420, status: 200, qty: '1 次', cost: 15.00, after: 3850.00 },
-    { id: 'REQ-771012', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'content_gen', mod: '生文 API', path: '/v1/geo/content/generate', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 46）', callTime: '2026-11-18 16:12:40', billTime: '2026-11-18 16:12:42', ms: 1490, status: 200, qty: '1 篇', cost: 0.00, after: 3865.00 },
-    { id: 'REQ-771005', accountType: 'order', orderId: 'GEO-261091', customer: '澜桥仪器', version: '工具版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 61）', callTime: '2026-11-17 11:05:22', billTime: '2026-11-17 11:05:23', ms: 305, status: 200, qty: '1 次', cost: 0.00, after: 3865.00 }
+    { id: 'REQ-771208', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'after_sales_report', mod: '售后报告 API', path: '/v1/geo/report/after-sales', billingMode: '按份收费', quotaNote: '扣代理商余额', callTime: '2026-12-02 15:40:12', billTime: '2026-12-02 15:40:14', ms: 1790, status: 200, qty: '1 份', cost: 25.00, after: 3850.00 },
+    { id: 'REQ-771195', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-12-02 11:20:05', billTime: '2026-12-02 11:20:07', ms: 590, status: 200, qty: '1 篇', cost: 48.00, after: 3875.00 },
+    { id: 'REQ-771182', accountType: 'order', orderId: 'GEO-261091', customer: '澜桥仪器', version: '工具版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 5）', callTime: '2026-12-01 16:08:30', billTime: '2026-12-01 16:08:31', ms: 610, status: 200, qty: '1 次', cost: 0.00, after: 3875.00 },
+    { id: 'REQ-771164', accountType: 'sales', orderId: 'SALES-姚琪', customer: '销售账号 · 姚琪', version: '销售账号', modKey: 'baseline', mod: '基线 API', path: '/v1/geo/baseline/check', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 10:35:18', billTime: '2026-12-01 10:35:20', ms: 1420, status: 200, qty: '1 次', cost: 15.00, after: 3875.00 },
+    { id: 'REQ-771012', accountType: 'order', orderId: 'GEO-261092', customer: '恒拓精密', version: '服务版', modKey: 'content_gen', mod: '生文 API', path: '/v1/geo/content/generate', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 46）', callTime: '2026-11-18 16:12:40', billTime: '2026-11-18 16:12:42', ms: 1490, status: 200, qty: '1 篇', cost: 0.00, after: 3890.00 },
+    { id: 'REQ-771005', accountType: 'order', orderId: 'GEO-261091', customer: '澜桥仪器', version: '工具版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 61）', callTime: '2026-11-17 11:05:22', billTime: '2026-11-17 11:05:23', ms: 305, status: 200, qty: '1 次', cost: 0.00, after: 3890.00 }
   ],
   'OEM-003': [
     { id: 'REQ-660102', accountType: 'order', orderId: 'GEO-261086', customer: '松石科技', version: '服务版', modKey: 'kw_expand', mod: '生词 API', path: '/v1/geo/keywords/expand', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 18）', callTime: '2026-11-12 14:20:09', billTime: '2026-11-12 14:20:10', ms: 420, status: 200, qty: '1 次', cost: 0.00, after: 0.00 },
@@ -355,12 +355,118 @@ function getAllPartnerApiLogs(partnerIds = []) {
       if (seen.has(uid)) continue;
       seen.add(uid);
       const isSales = log.accountType === 'sales' || String(log.orderId || '').startsWith('SALES-');
+      const billingMode = log.billingMode === '销售月额度实扣' ? '扣代理商总账户' : log.billingMode;
+      const quotaNote = isSales && String(log.quotaNote || '').includes('月额度') ? '直接扣代理商余额' : log.quotaNote;
       merged.push({
         ...log,
+        billingMode,
+        quotaNote,
         partner: pid,
         accountType: isSales ? 'sales' : 'order'
       });
     }
   }
   return merged.sort((a, b) => String(b.billTime || b.callTime || '').localeCompare(String(a.billTime || a.callTime || '')));
+}
+
+const LEGACY_SEED_REQ_MAP = Object.freeze({
+  'LS-1208': 'REQ-883120',
+  'LS-1207': 'REQ-771208',
+  'LS-1205': 'REQ-883039',
+  'LS-1204': 'REQ-883011',
+  'LS-1203': 'REQ-883024',
+  'LS-1202': 'REQ-771164'
+});
+
+const API_MOD_TO_LEDGER_TYPE = Object.freeze({
+  kw_recommend:       '推词',
+  quote:              '售前报价',
+  baseline:           '售前基线测算',
+  diagnosis:          '售前报告',
+  after_sales_report: '交付报告',
+  source_pub:         '三方信源发稿',
+  kb_marketing:       '套餐抵扣 · 知识库',
+  kw_expand:          '套餐抵扣 · 生词',
+  content_gen:        '套餐抵扣 · 生文',
+  image_text:         '套餐抵扣 · 图文',
+  video_gen:          '套餐抵扣 · 视频',
+  crawler:            '套餐抵扣 · 爬虫',
+  weekly_report:      '周报 API'
+});
+
+function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
+  const apiByReq = new Map();
+  for (const log of apiLogs || []) {
+    if (!log || !log.id) continue;
+    apiByReq.set(log.id, log);
+  }
+  const seenReqIds = new Set();
+  const unified = [];
+
+  for (const r of baseRecords || []) {
+    const matchedReqId = r.reqId || LEGACY_SEED_REQ_MAP[r.id] || '';
+    const log = matchedReqId ? apiByReq.get(matchedReqId) : null;
+    if (matchedReqId) seenReqIds.add(matchedReqId);
+    const ch = r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
+    const rawMode = r.billingMode || log?.billingMode || '';
+    const billingMode = rawMode === '销售月额度实扣' ? '扣代理商总账户' : rawMode;
+    unified.push({
+      ...r,
+      channel: ch,
+      reqId: matchedReqId || '',
+      apiMod: r.apiMod || log?.mod || '',
+      apiPath: r.apiPath || log?.path || '',
+      billingMode,
+      quotaNote: r.quotaNote || log?.quotaNote || '',
+      orderId: r.orderId || log?.orderId || '',
+      isSourceWallet: Boolean(r.isSourceWallet),
+      sortTime: String(log?.billTime || log?.callTime || r.time || '')
+    });
+  }
+
+  for (const log of apiLogs || []) {
+    if (!log || !log.id || seenReqIds.has(log.id)) continue;
+    seenReqIds.add(log.id);
+    const isSales = log.accountType === 'sales' || String(log.orderId || '').startsWith('SALES-');
+    const isSource = log.modKey === 'source_pub' || log.billingMode === '订单信源余额';
+    const cost = Number(Number(log.cost || 0).toFixed(2));
+    const billingMode = log.billingMode === '销售月额度实扣'
+      ? '扣代理商总账户'
+      : (log.billingMode || (cost === 0 ? '套餐额度抵扣' : (isSource ? '订单信源余额' : '扣代理商总账户')));
+    const quotaNote = isSales && String(log.quotaNote || '').includes('月额度')
+      ? '直接扣代理商余额'
+      : (log.quotaNote || '');
+    const qtyText = log.qty || '1 次';
+    let desc = '';
+    if (isSales) {
+      desc = `${log.customer || log.orderId} ${log.mod} × ${qtyText}（直接扣代理商总账户）`;
+    } else if (isSource) {
+      desc = `订单账号「${log.customer || ''} · ${log.orderId}」${log.mod} × ${qtyText}（${quotaNote || '扣本单信源余额'}）`;
+    } else {
+      desc = `订单账号「${log.customer || ''} · ${log.orderId}」${log.mod} × ${qtyText}（${quotaNote || billingMode}）`;
+    }
+    const rawTime = String(log.billTime || log.callTime || '');
+    unified.push({
+      id: log.id,
+      reqId: log.id,
+      time: rawTime.slice(0, 19),
+      sortTime: rawTime,
+      partner: log.partner || '',
+      type: API_MOD_TO_LEDGER_TYPE[log.modKey] || (log.mod || 'API 调用'),
+      channel: 'API',
+      desc,
+      amount: cost > 0 ? -cost : 0,
+      after: Number(log.after ?? 0),
+      apiMod: log.mod || '',
+      apiPath: log.path || '',
+      billingMode,
+      quotaNote,
+      orderId: log.orderId || '',
+      customer: log.customer || '',
+      orderSourceAfter: typeof log.orderSourceAfter === 'number' ? log.orderSourceAfter : null,
+      isSourceWallet: isSource
+    });
+  }
+
+  return unified.sort((a, b) => String(b.sortTime || b.time || '').localeCompare(String(a.sortTime || a.time || '')));
 }

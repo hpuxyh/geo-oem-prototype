@@ -2613,13 +2613,13 @@ const DEFAULT_BALANCES = {
 };
 
 const DEFAULT_RECORDS = [
-  { id:'LS-1208', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单账号「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18640.00 },
-  { id:'LS-1207', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单账号「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3850.00 },
+  { id:'LS-1208', reqId:'REQ-883120', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单账号「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18640.00 },
+  { id:'LS-1207', reqId:'REQ-771208', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单账号「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3850.00 },
   { id:'LS-1206', time:'2026-12-02 14:10', partner:'OEM-001', type:'订单扩容包', channel:'网页端', desc:'订单「远山智能 · GEO-261107」生文扩容 +20 篇、爬虫 +30 次（预扣扩容包）', amount:-130.00, after:18665.00 },
-  { id:'LS-1205', time:'2026-12-01 15:30', partner:'OEM-001', type:'售前报告', channel:'API', desc:'销售账号「陈乔」诊断报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18795.00 },
-  { id:'LS-1204', time:'2026-12-01 14:18', partner:'OEM-001', type:'售前报价', channel:'API', desc:'销售账号「林佳」报价 API × 1 次（¥3.00/次）', amount:-3.00, after:18820.00 },
-  { id:'LS-1203', time:'2026-12-01 14:15', partner:'OEM-001', type:'推词', channel:'API', desc:'销售账号「陈乔」推词 API × 1 次（¥5.00/次）', amount:-5.00, after:18823.00 },
-  { id:'LS-1202', time:'2026-12-01 10:35', partner:'OEM-002', type:'售前基线测算', channel:'API', desc:'销售账号「姚琪」基线 API × 1 次（¥15.00/次）', amount:-15.00, after:3875.00 },
+  { id:'LS-1205', reqId:'REQ-883039', time:'2026-12-01 15:30', partner:'OEM-001', type:'售前报告', channel:'API', desc:'销售账号「陈乔」诊断报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18795.00 },
+  { id:'LS-1204', reqId:'REQ-883011', time:'2026-12-01 14:18', partner:'OEM-001', type:'售前报价', channel:'API', desc:'销售账号「林佳」报价 API × 1 次（¥3.00/次）', amount:-3.00, after:18820.00 },
+  { id:'LS-1203', reqId:'REQ-883024', time:'2026-12-01 14:15', partner:'OEM-001', type:'推词', channel:'API', desc:'销售账号「陈乔」推词 API × 1 次（¥5.00/次）', amount:-5.00, after:18823.00 },
+  { id:'LS-1202', reqId:'REQ-771164', time:'2026-12-01 10:35', partner:'OEM-002', type:'售前基线测算', channel:'API', desc:'销售账号「姚琪」基线 API × 1 次（¥15.00/次）', amount:-15.00, after:3875.00 },
   { id:'LS-1201', time:'2026-12-01 09:20', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建服务版订单「远山智能」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-4500.00, after:18828.00 },
   { id:'LS-1109', time:'2026-11-19 14:05', partner:'OEM-001', type:'推词', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:23328.00 },
   { id:'LS-1108', time:'2026-11-19 13:18', partner:'OEM-001', type:'售前基线测算', channel:'网页端', desc:'销售「陈乔」发起售前基线测算 × 1 次（¥15.00/次）', amount:-15.00, after:23333.00 },
@@ -2682,7 +2682,7 @@ function accRecharge(tid, amount, note, type='CRM 充值入账') {
   accSave(ACC_KEYS.records, recs);
   return next;
 }
-function accDeduct(tid, type, desc, cost, channel = '网页端') {
+function accDeduct(tid, type, desc, cost, channel = '网页端', extra = null) {
   const bal = accGetBalance(tid);
   if (bal < cost) {
     return { ok: false, balance: bal, msg: `账户余额不足（当前余额 ¥${bal.toFixed(2)}，本次需扣 ¥${Number(cost).toFixed(2)}），请联系商务通过 CRM 充值入账。` };
@@ -2696,7 +2696,8 @@ function accDeduct(tid, type, desc, cost, channel = '网页端') {
     id: 'LS-' + (1210 + recs.length),
     time: accNow(), partner: tid, type, channel, desc,
     amount: -Number(Number(cost).toFixed(2)),
-    after: next
+    after: next,
+    ...(extra && typeof extra === 'object' ? extra : {})
   });
   accSave(ACC_KEYS.records, recs);
   return { ok: true, balance: next };
@@ -2956,45 +2957,78 @@ function openRateRulesModal() {
 }
 
 function walletLedgerPanel(recs) {
-  const filterGroups = ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告'];
+  const apiLogs = (getApiCfg(tenantId).logs || []).map(l => ({ ...l, partner: tenantId }));
+  const unified = typeof getUnifiedLedgerRecords === 'function'
+    ? getUnifiedLedgerRecords(recs, apiLogs)
+    : recs;
+  const filterGroups = ['全部','API 调用','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告'];
   const salesTypes = ['推词','选词工具','售前报价','报价','售前基线测算','售前报告'];
   const orderTypes = ['新建订单','订单续费'];
   const expandTypes = ['订单扩容包','订单调额扩容'];
   const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
   if (!filterGroups.includes(ledgerFilter)) ledgerFilter = '全部';
-  const filtered = recs.filter(r => {
+  const filtered = unified.filter(r => {
     if (ledgerFilter === '全部') return true;
-    if (ledgerFilter === 'CRM 充值') return r.type.includes('充值');
+    if (ledgerFilter === 'API 调用') return r.channel === 'API';
+    if (ledgerFilter === 'CRM 充值') return String(r.type || '').includes('充值');
     if (ledgerFilter === '新建订单') return orderTypes.includes(r.type);
     if (ledgerFilter === '套餐扩容') return expandTypes.includes(r.type);
-    if (ledgerFilter === '三方信源') return sourceTypes.includes(r.type);
+    if (ledgerFilter === '三方信源') return sourceTypes.includes(r.type) || r.isSourceWallet;
     if (ledgerFilter === '售前工具') return salesTypes.includes(r.type);
     return r.type === ledgerFilter;
   });
+  const apiCount = filtered.filter(r => r.channel === 'API').length;
+  const apiPaidSum = filtered.filter(r => r.channel === 'API' && Number(r.amount || 0) < 0)
+    .reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+  const apiZeroCount = filtered.filter(r => r.channel === 'API' && Number(r.amount || 0) === 0).length;
   return `<section class="panel">
-    <div class="filters" style="justify-content:space-between">
+    <div class="filters" style="justify-content:space-between;row-gap:8px">
       <div class="wallet-pills">
-        ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}</button>`).join('')}
+        ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${unified.filter(r=>r.channel==='API').length})` : ''}</button>`).join('')}
       </div>
-      <small class="muted">共 ${filtered.length} 条记录（网页端 + API 统一总账）</small>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 其中 API 调用 <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣/免费 ${apiZeroCount} 次` : ''}）` : ''}</small>
+        <a href="#api" class="link-button" style="font-size:12px">前往 API 接入导出 →</a>
+      </div>
     </div>
     ${table(
-      ['时间','来源','科目','明细说明','变动金额','变动后余额'],
-      filtered.slice(0, 25).map(r => {
-        const pos = r.amount >= 0;
-        const ch = r.channel || (r.type.includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
+      ['时间','来源','科目 / 计费方式','明细说明（含 Request ID）','花费 / 变动金额','变动后余额'],
+      filtered.slice(0, 100).map(r => {
+        const amt = Number(r.amount || 0);
+        const pos = amt > 0;
+        const zero = amt === 0;
+        const ch = r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
         const chTone = ch === 'API' ? 'amber' : (ch === 'CRM' ? 'green' : '');
-        const tone = pos ? 'green' : (orderTypes.includes(r.type) || expandTypes.includes(r.type) || salesTypes.includes(r.type) ? 'amber' : 'blue');
+        const typeTone = pos ? 'green'
+          : (zero ? 'green'
+            : (r.isSourceWallet || orderTypes.includes(r.type) || expandTypes.includes(r.type) || salesTypes.includes(r.type) ? 'amber' : 'blue'));
+        const modeLine = r.billingMode
+          ? `<br><small class="muted" style="white-space:nowrap">${esc(r.billingMode)}</small>`
+          : '';
+        const descCell = r.reqId
+          ? `<div>${esc(r.desc)}</div><small class="muted" style="font-family:ui-monospace,monospace">${esc(r.reqId)}${r.apiPath ? ' · ' + esc(r.apiPath) : ''}</small>`
+          : esc(r.desc);
+        const amtCell = pos
+          ? `<b style="color:var(--green);white-space:nowrap">+¥${amt.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b>`
+          : (zero
+              ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted" style="white-space:nowrap">${esc(r.billingMode || '套餐额度抵扣')}</small>`
+              : (r.isSourceWallet
+                  ? `<b style="color:#b45309;white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b><br><small class="muted" style="white-space:nowrap">扣订单信源余额</small>`
+                  : `<b style="color:var(--red);white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b>${ch === 'API' ? '<br><small class="muted" style="white-space:nowrap">扣代理商总账户</small>' : ''}`));
+        const balCell = r.isSourceWallet
+          ? `<span style="white-space:nowrap">总账 ¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ¥' + r.orderSourceAfter.toLocaleString('zh-CN',{minimumFractionDigits:2}) : '总余额不变'}</small>`
+          : `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span>`;
         return [
           `<small style="white-space:nowrap">${esc(r.time)}</small>`,
           badge(ch, chTone),
-          badge(r.type, tone),
-          esc(r.desc),
-          `<b style="color:${pos?'var(--green)':'var(--red)'};white-space:nowrap">${pos?'+':'-'}¥${Math.abs(r.amount).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b>`,
-          `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span>`
+          `${badge(r.type, typeTone)}${modeLine}`,
+          descCell,
+          amtCell,
+          balCell
         ];
       })
     )}
+    <div class="table-foot">已自动归集全部网页操作、CRM 充值与每一次 API 调用（含扣代理商总账户、扣订单信源余额及套餐内 ¥0 抵扣流水），最多展示最近 100 条。</div>
   </section>`;
 }
 
@@ -3330,6 +3364,16 @@ function getApiCfg(tid = tenantId) {
   if (map[tid]) {
     const cfg = map[tid];
     if (!Array.isArray(cfg.logs)) cfg.logs = buildSeedApiLogs(tid);
+    else {
+      cfg.logs = cfg.logs.map(l => {
+        if (!l) return l;
+        const isSales = l.accountType === 'sales' || String(l.orderId || '').startsWith('SALES-');
+        if (l.billingMode === '销售月额度实扣' || (isSales && String(l.quotaNote || '').includes('月额度'))) {
+          return { ...l, billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额' };
+        }
+        return l;
+      });
+    }
     return cfg;
   }
   const slug = tid.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -4455,7 +4499,11 @@ document.addEventListener('click', event => {
       const customer = `销售账号 · ${sellerName}`;
 
       const desc = `销售账号「${sellerName}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
-      const pay = accDeduct(tenantId, sMeta.recType, desc, item.unit, 'API');
+      const pay = accDeduct(tenantId, sMeta.recType, desc, item.unit, 'API', {
+        reqId, apiMod: item.name, apiPath: item.path,
+        billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额',
+        orderId: accountId, customer
+      });
       if (!pay.ok) { toast(pay.msg); return; }
 
       cur.used += 1;
@@ -4603,6 +4651,7 @@ document.addEventListener('click', event => {
     let billingModeLabel = item.mode;
     let quotaNote = '';
     let quotaSnap = null;
+    let orderSourceAfter = null;
 
     if (item.isFree) {
       billingModeLabel = '含于爬虫计费';
@@ -4622,11 +4671,16 @@ document.addEventListener('click', event => {
       billingModeLabel = '订单信源余额';
       quotaNote = `扣本单信源余额（余 ¥${debit.balance.toFixed(2)}）`;
       actualCost = item.unit;
+      orderSourceAfter = debit.balance;
       targetQ.sourceSpend = Number((Number(targetQ.sourceSpend || 0) + item.unit).toFixed(2));
       save(storageKey, data);
     } else {
       const desc = `订单账号「${orderTag}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
-      pay = accDeduct(tenantId, '交付报告', desc, item.unit, 'API');
+      pay = accDeduct(tenantId, '交付报告', desc, item.unit, 'API', {
+        reqId, apiMod: item.name, apiPath: item.path,
+        billingMode: '按份收费', quotaNote: '扣代理商余额',
+        orderId, customer
+      });
       if (!pay.ok) { toast(pay.msg); return; }
       billingModeLabel = '按份收费';
       quotaNote = '扣代理商余额';
@@ -4639,7 +4693,8 @@ document.addEventListener('click', event => {
       modKey: item.key, mod: item.name, path: item.path,
       billingMode: billingModeLabel, quotaNote,
       callTime, billTime, ms, status: 200, qty: `1 ${quantityUnit}`,
-      cost: actualCost, after: pay.balance
+      cost: actualCost, after: pay.balance,
+      ...(typeof orderSourceAfter === 'number' ? { orderSourceAfter } : {})
     });
     saveApiCfg(tenantId, cfg);
     render();
@@ -4674,11 +4729,11 @@ document.addEventListener('click', event => {
           ? `已扣减本单「${esc(qMeta.label)}」套餐额度 <b>1 ${qMeta.unit}</b>（已用 ${quotaSnap.used}/${quotaSnap.limit} · <b>套餐内 ¥0.00</b>）`
           : (item.isSource
               ? `已从本单信源余额实扣 <b>¥${actualCost.toFixed(2)}</b>（本单累计已耗 ¥${targetQ.sourceSpend.toLocaleString('zh-CN')}）`
-              : `已按份从代理商余额实扣 <b>¥${actualCost.toFixed(2)}</b>（余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，已同步汇入总账）`));
+              : `已按份从代理商余额实扣 <b>¥${actualCost.toFixed(2)}</b>（余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`));
     modal(`API 调试调用成功 · ${item.name}`, `
       <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
         ✓ 接口返回 <b>200 OK</b>，订单账号 <code>${esc(creds.account)}</code>（${esc(orderTag)}），${bannerBillingMsg}<br>
-        <small style="font-weight:500">请求时间：${esc(callTime)} ｜ 结算时间：${esc(billTime)}</small>
+        <small style="font-weight:500">已同步记入「账户与费用 → 收支明细（总账）」（来源：API） ｜ 请求时间：${esc(callTime)} ｜ 结算时间：${esc(billTime)}</small>
       </div>
       <pre class="api-json-pre">${esc(respJson)}</pre>
       <div class="actions" style="justify-content:flex-end;margin-top:14px">
