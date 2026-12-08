@@ -146,6 +146,20 @@ input:focus, select:focus, textarea:focus {
   border-color: color-mix(in srgb, var(--blue) 55%, #ffffff) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent) !important;
 }
+input[readonly], input:disabled, select:disabled, textarea[readonly], textarea:disabled,
+input.locked-field-input, input.opt-ro-input {
+  background-color: #f3f5f8 !important;
+  border-color: #e6eaf0 !important;
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280;
+  cursor: not-allowed !important;
+  opacity: 1 !important;
+}
+input[readonly]:focus, input:disabled:focus, select:disabled:focus,
+textarea[readonly]:focus, textarea:disabled:focus {
+  border-color: #e6eaf0 !important;
+  box-shadow: none !important;
+}
 .button, button {
   border-radius: 8px !important;
   box-shadow: none !important;
@@ -235,7 +249,7 @@ td.nowrap, th.nowrap, .nowrap { white-space: nowrap !important; }
 
 /* 胶囊筛选（流水科目等） */
 .pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.pill-tabs button, [data-ledger-filter], [data-hq-ledger-src], [data-ledger-api-mod] {
+.pill-tabs button, [data-ledger-channel], [data-ledger-filter], [data-hq-ledger-src], [data-ledger-api-mod] {
   border-radius: 999px !important;
   border: 1px solid transparent !important;
   background: #f2f4f7 !important;
@@ -245,7 +259,7 @@ td.nowrap, th.nowrap, .nowrap { white-space: nowrap !important; }
   font-size: 12.5px !important;
   font-weight: 500 !important;
 }
-.pill-tabs button.active, [data-ledger-filter].active, [data-ledger-filter].primary, [data-hq-ledger-src].primary, [data-ledger-api-mod].active, [data-ledger-api-mod].primary {
+.pill-tabs button.active, [data-ledger-channel][aria-pressed="true"], [data-ledger-filter][aria-pressed="true"], [data-ledger-filter].active, [data-ledger-filter].primary, [data-hq-ledger-src].primary, [data-ledger-api-mod][aria-pressed="true"], [data-ledger-api-mod].active, [data-ledger-api-mod].primary {
   background: color-mix(in srgb, var(--blue) 10%, #ffffff) !important;
   color: var(--blue) !important;
   font-weight: 600 !important;
