@@ -2350,18 +2350,18 @@ function staffAccount(page,name) {
   const summary = cover(name+' · '+role,portalRole?'GEO · '+role+'系统':'GEO · 账号预览',
     person.team+' · '+person.status,returnLink);
   const quotaCards = sales ? `<section class="panel pad" style="margin-bottom:18px">
-    <div class="section-head"><h2>本月售前额度</h2><small class="muted">余额 <b>¥${accGetBalance(tenantId).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></small></div>
+    <div class="section-head"><h2>本月售前工具使用统计</h2><small class="muted">直接从代理商总账户扣除 · 总余额 <b>¥${accGetBalance(tenantId).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></small></div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
       <div style="padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:#f8fbff;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><small style="color:var(--muted)">选词工具</small><div style="font-size:17px;font-weight:750;margin-top:2px">${q.keywords.used} / ${q.keywords.limit} 次</div></div>
+        <div><small style="color:var(--muted)">选词工具（¥${rates.keywordTool.toFixed(0)}/次）</small><div style="font-size:17px;font-weight:750;margin-top:2px">已用 ${q.keywords.used} 次</div></div>
         <button class="link-button" data-work-view="keywords">去选词 →</button>
       </div>
       <div style="padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:#f8fbff;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><small style="color:var(--muted)">售前基线测算</small><div style="font-size:17px;font-weight:750;margin-top:2px">${q.baseline.used} / ${q.baseline.limit} 次</div></div>
+        <div><small style="color:var(--muted)">售前基线测算（¥${rates.baseline.toFixed(0)}/次）</small><div style="font-size:17px;font-weight:750;margin-top:2px">已用 ${q.baseline.used} 次</div></div>
         <button class="link-button" data-work-view="baseline">去测算 →</button>
       </div>
       <div style="padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:#f8fbff;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div><small style="color:var(--muted)">售前报告</small><div style="font-size:17px;font-weight:750;margin-top:2px">${q.diagnosis.used} / ${q.diagnosis.limit} 份</div></div>
+        <div><small style="color:var(--muted)">售前报告（¥${rates.presales.toFixed(0)}/份）</small><div style="font-size:17px;font-weight:750;margin-top:2px">已用 ${q.diagnosis.used} 份</div></div>
         <button class="link-button" data-work-view="diagnosis">去生成 →</button>
       </div>
     </div>
@@ -2752,18 +2752,15 @@ function salesSimpleBar(kind='diagnosis') {
     baseline:  { name:'售前基线测算', unit:'次', cost:rates.baseline,    item:q.baseline },
     diagnosis: { name:'诊断报告',     unit:'份', cost:rates.presales,    item:q.diagnosis }
   }[kind] || { name:'诊断报告', unit:'份', cost:rates.presales, item:q.diagnosis };
-  const remain = Math.max(0, meta.item.limit - meta.item.used);
-  const pct = meta.item.limit > 0 ? Math.min(100, Math.round((meta.item.used / meta.item.limit) * 100)) : 100;
-  const warn = bal < meta.cost || remain <= 0;
+  const warn = bal < meta.cost;
   return `<div class="sales-quota-strip ${warn ? 'warn' : ''}">
     <div class="sales-quota-left">
       <span class="sales-quota-pill">本月${meta.name}</span>
-      <span><b>${meta.item.used}</b> / ${meta.item.limit} ${meta.unit}</span>
-      <span class="sales-quota-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
-      <small class="muted">单价 ¥${meta.cost.toFixed(2)}/${meta.unit}</small>
+      <span>已使用 <b>${meta.item.used}</b> ${meta.unit}</span>
+      <small class="muted">单价 ¥${meta.cost.toFixed(2)}/${meta.unit} · 直接从代理商总账户扣除</small>
     </div>
     <div class="sales-quota-bal" style="${warn ? 'background:#fff1f2;border-color:#fecdd3;color:#9f1239' : ''}">
-      ${bal < meta.cost ? '余额不足，请通过 CRM 充值' : (remain <= 0 ? '本月额度已用完' : `账户余额 <b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`)}
+      ${warn ? '代理商总账户余额不足，请通过 CRM 充值' : `代理商总余额 <b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>`}
     </div>
   </div>`;
 }
@@ -2925,9 +2922,6 @@ function createEstimate(form) {
   }
   if (['product','keyword'].some(key=>splitValues(v[key]).length!==1)) { toast('产品名称和业务关键词各填写一项'); return; }
   const q = accGetSellerQuota(tenantId, portalAccount);
-  if (q.keywords.used >= q.keywords.limit) {
-    toast('您本月选词工具次数已用完，请联系管理员在销售管理中调高上限'); return;
-  }
   const price = accGetHqRates(tenantId).keywordTool;
   const res = accDeduct(tenantId, '选词工具', `销售「${portalAccount}」为「${v.company.trim()}」使用选词工具 × 1 次（¥${price.toFixed(2)}/次）`, price);
   if (!res.ok) { toast(res.msg); return; }
@@ -3083,9 +3077,6 @@ function submitWizard() {
   if (error) { $('#wizard-error').textContent=error;return; }
   if (wizardStep<3) { wizardStep++;showWizard();return; }
   const q = accGetSellerQuota(tenantId, portalAccount);
-  if (q.baseline.used >= q.baseline.limit) {
-    $('#wizard-error').textContent = '您本月售前基线测算次数已用完，请联系管理员在销售管理中调高上限。'; return;
-  }
   const price = accGetHqRates(tenantId).baseline;
   const res = accDeduct(tenantId, '售前基线测算', `销售「${portalAccount}」发起「${baseline.name}」售前基线测算 × 1 次（¥${price.toFixed(2)}/次）`, price);
   if (!res.ok) { $('#wizard-error').textContent = res.msg; return; }
@@ -3126,7 +3117,6 @@ function submitDiagnosis(form) {
   else if (platforms.length<2 || platforms.length>6) error='请选择 2–6 个 AI 平台。';
   if (error) { $('#diagnosis-error').textContent=error;return; }
   const q = accGetSellerQuota(tenantId, portalAccount);
-  if (q.diagnosis.used >= q.diagnosis.limit) { $('#diagnosis-error').textContent = '您本月售前报告次数已用完，请联系管理员在销售管理中调高上限。'; return; }
   const price = accGetHqRates(tenantId).presales;
   const res = accDeduct(tenantId, '售前报告', `销售「${portalAccount}」生成「${name}」售前诊断报告 × 1 份（¥${price.toFixed(2)}/份）`, price);
   if (!res.ok) { $('#diagnosis-error').textContent = res.msg; return; }

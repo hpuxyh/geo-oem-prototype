@@ -1606,8 +1606,8 @@
       const rate = accGetHqRates(tenantId).keywordTool;
       modal('选词工具权益说明', details([
         ['适用模式', '品牌曝光（支持 AI 语义拓展、语义后缀组合与客户自主指定词）'],
-        ['本月个人额度', `已使用 ${q.keywords.used} / ${q.keywords.limit} 次`],
-        ['单次计费标准', `¥${rate.toFixed(2)} / 次（从代理商余额实时扣减）`],
+        ['本月已使用', `${q.keywords.used} 次（不单独划销售额度，直接从代理商总账户扣除）`],
+        ['单次计费标准', `¥${rate.toFixed(2)} / 次（从代理商总账户余额实时扣减）`],
         ['报价包含维度', 'PC/移动搜索量、4 大 AI 平台月提问量、7 大平台排名/收录预估报价']
       ]));
       return;
@@ -1942,10 +1942,6 @@
         return;
       }
       const q = accGetSellerQuota(tenantId, portalAccount);
-      if (q.keywords.used >= q.keywords.limit) {
-        toast('您本月选词工具次数已用完，请联系管理员在销售管理中调高上限');
-        return;
-      }
       const price = accGetHqRates(tenantId).keywordTool;
       const res = accDeduct(tenantId, '选词工具', `销售「${portalAccount}」为「${d.company.trim()}」使用选词工具 × 1 次（¥${price.toFixed(2)}/次）`, price);
       if (!res.ok) { toast(res.msg); return; }
@@ -2030,10 +2026,6 @@
         return;
       }
       const q = accGetSellerQuota(tenantId, portalAccount);
-      if (q.baseline.used >= q.baseline.limit) {
-        renderWizardModal('您本月售前基线测算次数已用完，请联系管理员在销售管理中调高上限。');
-        return;
-      }
       const price = accGetHqRates(tenantId).baseline;
       const res = accDeduct(tenantId, '售前基线测算', `销售「${portalAccount}」发起「${w.customer}」售前基线测算 × 1 次（¥${price.toFixed(2)}/次）`, price);
       if (!res.ok) { renderWizardModal(res.msg); return; }

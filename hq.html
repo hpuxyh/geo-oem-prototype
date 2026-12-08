@@ -1820,11 +1820,11 @@ function apiPricingPage() {
       ${metric('筛选 API 实扣总额', '¥' + totalCost.toLocaleString('zh-CN', { minimumFractionDigits: 2 }), `${apiUsageFilter.period} · 能力 ¥${(totalCost - srcCost).toFixed(2)} + 信源 ¥${srcCost.toFixed(2)}`)}
       ${metric('筛选调用总次数', totalCalls + ' 次', `套餐抵扣 ${pkgCalls} 次（¥0）· 实扣 ${billedCalls} 次`)}
       ${metric('信源全局结算倍数', srcFactor.toFixed(2) + ' 倍', '仅超管可见，不支持按代理商改价')}
-      ${metric('命中调用账号', `${orderAccounts.size} 订单 · ${salesAccounts.size} 销售`, 'API 与网页账号共用同一套额度')}
+      ${metric('命中调用账号', `${orderAccounts.size} 订单 · ${salesAccounts.size} 销售`, 'API 与网页端共用同一套计费规则')}
     </div>
     <div class="cfg-banner">
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
-      <div><b>统一计费与登录规则：</b>① 全平台统一执行下方 API 实际价格，<b>不支持针对不同代理商单独改价</b>；② API 调用与网页端共用同一套账号额度——<b>售前 4 项须登录销售账号调用</b>（扣销售月额度 + 余额实扣），<b>交付 9 项须登录已授权订单账号调用</b>（6 项走订单套餐额度 ¥0，信源扣本单信源余额，售后报告按份实扣，周报 ¥0）。</div>
+      <div><b>统一计费与登录规则：</b>① 全平台统一执行下方 API 实际价格，<b>不支持针对不同代理商单独改价</b>；② API 调用与网页端共用同一套计费规则——<b>售前 4 项须登录销售账号调用</b>（不单独划分销售额度，直接从代理商总账户余额实扣），<b>交付 9 项须登录已授权订单账号调用</b>（6 项走订单套餐额度 ¥0，信源扣本单信源余额，售后报告按份实扣，周报 ¥0）。</div>
     </div>
     <form id="hqGlobalApiPriceForm">
       <section class="panel">${table(['能力分组 / 登录身份','API 接口与计费说明','全局统一实际价格（可编辑）','筛选调用次数','筛选实扣金额'], rows)}</section>

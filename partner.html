@@ -2948,7 +2948,7 @@ function openRateRulesModal() {
       ['<b style="white-space:nowrap">服务版建单<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">基础 / 进阶 / 顶配套餐</span>',`<b style="color:var(--blue)">基础 ¥${getOrderSkuFee('服务版',1)} · 进阶 ¥${getOrderSkuFee('服务版',3)}<br>顶配 ¥${getOrderSkuFee('服务版',5)}</b>`,`内含生文 <b>${s1.articles} / ${s3.articles} / ${s5.articles} 篇</b>及知识库/生词/图文/视频/爬虫共 6 项额度`],
       ['<b style="white-space:nowrap">6 项套餐扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue)">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)}<br>生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'网页与订单账号 API 均扣减订单 6 项套餐额度（额度内 ¥0），仅扩容时预扣'],
       ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">按媒体标价实扣</span>','<b>按所选媒体标价实扣</b>','网页与订单账号 API 均从本单已划拨的信源余额实扣，受风控阈值保护'],
-      ['<b style="white-space:nowrap">售前工具（4 项）</b>','<span style="white-space:nowrap">按次/按份实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'网页销售端与销售账号 API 均扣销售个人月额度，并实扣代理商 CRM 余额'],
+      ['<b style="white-space:nowrap">售前工具（4 项）</b>','<span style="white-space:nowrap">按次/按份实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'不单独划分销售额度，网页销售端与销售账号 API 均直接从代理商总账户余额实扣'],
       ['<b style="white-space:nowrap">售后交付报告</b>','<span style="white-space:nowrap">按份独立收费</span>',`<b style="color:var(--blue)">¥${r.afterSalesReport.toFixed(2)} / 份</b>`,'优化师生成交付报告与订单账号调用售后报告 API 同口径按份扣代理商余额']
     ]),
     true
@@ -2999,7 +2999,6 @@ function walletLedgerPanel(recs) {
 }
 
 function walletRulesPanel(vd, mCfg) {
-  const sd = vd.salesDefaults;
   const skuCfg = getGlobalSkuConfig();
   const rows = ['服务版', '工具版'].flatMap(version => skuCfg[version].map(sku => [
     badge(version, version === '工具版' ? 'green' : 'blue'),
@@ -3015,7 +3014,7 @@ function walletRulesPanel(vd, mCfg) {
     ${table(['版本','套餐档位','季付基础价',...PKG_QUOTA_META.map(m => m.label),'默认信源风控阈值'], rows)}
   </section>
 
-  <section class="panel pad" style="margin-bottom:16px">
+  <section class="panel pad">
     ${section('客户端信源价格展示')}
     <div class="wallet-rule-grid">
       <div class="wallet-rule-item">
@@ -3037,18 +3036,6 @@ function walletRulesPanel(vd, mCfg) {
           </select>
         </label>
       </div>
-    </div>
-  </section>
-
-  <section class="panel pad">
-    <div class="section-head" style="margin-bottom:0">
-      <div>
-        <h2>销售售前工具默认月度额度</h2>
-        <p class="muted" style="font-size:12.5px;margin-top:4px">
-          推词 <b>${sd.keywords} 次/月</b> · 报价 <b>${sd.quote} 次/月</b> · 基线测算 <b>${sd.baseline} 次/月</b> · 诊断报告 <b>${sd.diagnosis} 份/月</b>
-        </p>
-      </div>
-      <a class="button" href="#sales">去设置 →</a>
     </div>
   </section>`;
 }
@@ -3181,8 +3168,6 @@ function simpleWalletPage() {
 }
 
 function simpleSalesPage() {
-  const vd = accGetVerDefaults(tenantId);
-  const sd = vd.salesDefaults;
   const rates = accGetHqRates(tenantId);
   const rows = people('销售').map(p => {
     const orders = data.orders.filter(o => o.sales === p.name);
@@ -3195,31 +3180,16 @@ function simpleSalesPage() {
       `<a href="${account}" target="_blank" rel="noopener"><b>${esc(p.name)}</b></a><br><small>${esc(p.team)}</small>`,
       tag(p.status),
       `<b>${orders.length} 笔</b><br><small>服务 ${svcCnt} · 工具 ${toolCnt}</small>`,
-      `<b>${q.keywords.used} / ${q.keywords.limit} 次</b><br><small>¥${(q.keywords.used*rates.keywordTool).toFixed(0)}</small>`,
-      `<b>${q.quote.used} / ${q.quote.limit} 次</b><br><small>¥${(q.quote.used*rates.quote).toFixed(0)}</small>`,
-      `<b>${q.baseline.used} / ${q.baseline.limit} 次</b><br><small>¥${(q.baseline.used*rates.baseline).toFixed(0)}</small>`,
-      `<b>${q.diagnosis.used} / ${q.diagnosis.limit} 份</b><br><small>¥${(q.diagnosis.used*rates.presales).toFixed(0)}</small>`,
-      `<b>¥${spend.toFixed(0)}</b>`,
-      `<div class="cell-actions"><button class="link-button" data-p-sellerlim="${esc(p.name)}">单独调额度</button><a href="${account}" target="_blank" rel="noopener">进入销售端 →</a>${btn('edit-person','编辑',p.name)}</div>`
+      `<b>${q.keywords.used} 次</b><br><small class="muted">¥${(q.keywords.used*rates.keywordTool).toFixed(0)}</small>`,
+      `<b>${q.quote.used} 次</b><br><small class="muted">¥${(q.quote.used*rates.quote).toFixed(0)}</small>`,
+      `<b>${q.baseline.used} 次</b><br><small class="muted">¥${(q.baseline.used*rates.baseline).toFixed(0)}</small>`,
+      `<b>${q.diagnosis.used} 份</b><br><small class="muted">¥${(q.diagnosis.used*rates.presales).toFixed(0)}</small>`,
+      `<b style="color:var(--blue)">¥${spend.toFixed(0)}</b>`,
+      `<div class="cell-actions"><a href="${account}" target="_blank" rel="noopener">进入销售端 →</a>${btn('edit-person','编辑',p.name)}</div>`
     ];
   });
-  return heading('销售管理','', btn('add-sales','＋ 新增销售','',true)) +
-    `<section class="panel pad" style="margin-bottom:16px">
-      ${section('售前工具默认月度额度（4 项 · 按实际调用实扣代理商余额）')}
-      <form id="salesDefaultForm">
-        <div class="ver-default-fields" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px">
-          <label>推词（次/月 · ¥${rates.keywordTool.toFixed(0)}/次）<input type="number" name="def_keywords" min="0" max="5000" value="${sd.keywords}" required></label>
-          <label>报价（次/月 · ¥${rates.quote.toFixed(0)}/次）<input type="number" name="def_quote" min="0" max="5000" value="${sd.quote}" required></label>
-          <label>基线测算（次/月 · ¥${rates.baseline.toFixed(0)}/次）<input type="number" name="def_baseline" min="0" max="2000" value="${sd.baseline}" required></label>
-          <label>诊断报告（份/月 · ¥${rates.presales.toFixed(0)}/份）<input type="number" name="def_diagnosis" min="0" max="1000" value="${sd.diagnosis}" required></label>
-        </div>
-        <div class="actions" style="justify-content:flex-end">
-          <button type="button" data-p-act="apply-sales-default">套用到全部销售</button>
-          <button type="submit" class="primary">保存默认值</button>
-        </div>
-      </form>
-    </section>
-    <section class="panel">${table(['销售 / 团队','状态','跟单订单','推词','报价','基线测算','诊断报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
+  return heading('销售管理', `销售账号不单独划分额度，售前 4 项工具（推词 ¥${rates.keywordTool.toFixed(0)} / 报价 ¥${rates.quote.toFixed(0)} / 基线 ¥${rates.baseline.toFixed(0)} / 报告 ¥${rates.presales.toFixed(0)}）按实际调用直接从代理商总账户余额扣除。`, btn('add-sales','＋ 新增销售','',true)) +
+    `<section class="panel">${table(['销售 / 团队','状态','跟单订单','本月推词','本月报价','本月基线','本月报告','本月消费','操作'], rows)}${foot(rows.length)}</section>`;
 }
 
 document.addEventListener('click', e => {
@@ -3245,31 +3215,6 @@ document.addEventListener('click', e => {
     if (location.hash === '#quotas') render();
     else location.hash = 'quotas';
   }
-  if (act === 'apply-sales-default') {
-    const form = $('#salesDefaultForm');
-    if (form) {
-      const fd = new FormData(form);
-      const sd = {
-        keywords: Number(fd.get('def_keywords') || 50),
-        quote: Number(fd.get('def_quote') || 30),
-        baseline: Number(fd.get('def_baseline') || 20),
-        diagnosis: Number(fd.get('def_diagnosis') || 15)
-      };
-      const vd = accGetVerDefaults(tenantId);
-      vd.salesDefaults = sd;
-      accSaveVerDefaults(tenantId, vd);
-      people('销售').forEach(p => {
-        const cur = accGetSellerQuota(tenantId, p.name);
-        cur.keywords.limit = Math.max(cur.keywords.used, sd.keywords);
-        cur.quote.limit = Math.max(cur.quote.used, sd.quote);
-        cur.baseline.limit = Math.max(cur.baseline.used, sd.baseline);
-        cur.diagnosis.limit = Math.max(cur.diagnosis.used, sd.diagnosis);
-        accSaveSellerLim(tenantId, p.name, cur);
-      });
-      render();
-      toast(`已更新全部销售的月度默认上限（推词 ${sd.keywords} / 报价 ${sd.quote} / 基线 ${sd.baseline} / 报告 ${sd.diagnosis}）`);
-    }
-  }
   const rstBtn = e.target.closest('[data-reset-ver-default]');
   if (rstBtn) {
     const o = data.orders.find(x => x.id === rstBtn.dataset.resetVerDefault);
@@ -3283,29 +3228,6 @@ document.addEventListener('click', e => {
       updateOrderQuotaPreview();
       toast(`已填入【${orderTierInfo(o).fullName}】默认套餐额度，保存后生效`);
     }
-  }
-  const sl = e.target.closest('[data-p-sellerlim]');
-  if (sl) {
-    const nm = sl.dataset.pSellerlim;
-    const cur = accGetSellerQuota(tenantId, nm);
-    modal('调整本月售前工具额度 · ' + nm, `
-      <form id="simpleSellerLimForm" data-name="${esc(nm)}">
-        <div class="hq-price-fields" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px">
-          <label>推词（次）<small>已用 ${cur.keywords.used}</small>
-            <input type="number" name="lim_keywords" min="${cur.keywords.used}" max="5000" value="${cur.keywords.limit}" required>
-          </label>
-          <label>报价（次）<small>已用 ${cur.quote.used}</small>
-            <input type="number" name="lim_quote" min="${cur.quote.used}" max="5000" value="${cur.quote.limit}" required>
-          </label>
-          <label>基线测算（次）<small>已用 ${cur.baseline.used}</small>
-            <input type="number" name="lim_baseline" min="${cur.baseline.used}" max="2000" value="${cur.baseline.limit}" required>
-          </label>
-          <label>诊断报告（份）<small>已用 ${cur.diagnosis.used}</small>
-            <input type="number" name="lim_diagnosis" min="${cur.diagnosis.used}" max="1000" value="${cur.diagnosis.limit}" required>
-          </label>
-        </div>
-        <button type="submit" class="primary">保存</button>
-      </form>`, true);
   }
 });
 
@@ -3347,36 +3269,6 @@ document.addEventListener('change', e => {
   }
 });
 
-document.addEventListener('submit', e => {
-  if (e.target.id === 'salesDefaultForm') {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const vd = accGetVerDefaults(tenantId);
-    vd.salesDefaults = {
-      keywords: Number(fd.get('def_keywords')),
-      quote: Number(fd.get('def_quote')),
-      baseline: Number(fd.get('def_baseline')),
-      diagnosis: Number(fd.get('def_diagnosis'))
-    };
-    accSaveVerDefaults(tenantId, vd);
-    render();
-    toast('已保存销售月度默认额度（新增销售自动套用）');
-  }
-  if (e.target.id === 'simpleSellerLimForm') {
-    e.preventDefault();
-    const nm = e.target.dataset.name;
-    const fd = new FormData(e.target);
-    const cur = accGetSellerQuota(tenantId, nm);
-    cur.keywords.limit  = Number(fd.get('lim_keywords'));
-    cur.quote.limit     = Number(fd.get('lim_quote'));
-    cur.baseline.limit  = Number(fd.get('lim_baseline'));
-    cur.diagnosis.limit = Number(fd.get('lim_diagnosis'));
-    accSaveSellerLim(tenantId, nm, cur);
-    $('#dialog').close();
-    render();
-    toast(`已更新 ${nm} 本月个人售前工具额度`);
-  }
-});
 window.addEventListener('storage', event => {
   if (!portalRole && event.key === storageKey) Object.assign(data, load(storageKey, data));
   render();
@@ -3461,10 +3353,10 @@ function getCoreApiCatalog(tid = tenantId) {
   const r = accGetHqRates(tid);
   const srcUnit = Number((40 * getHiddenSourceFactor()).toFixed(2));
   return [
-    { key: 'kw_recommend',       authScope: 'sales', group: '售前规划',       name: '推词 API',           path: '/v1/geo/keywords/recommend',  mode: '销售月额度实扣', unit: r.keywordTool,      desc: '须登录销售账号：扣销售月额度，按次从代理商余额实扣' },
-    { key: 'quote',              authScope: 'sales', group: '售前规划',       name: '报价 API',           path: '/v1/geo/presales/quote',      mode: '销售月额度实扣', unit: r.quote,            desc: '须登录销售账号：扣销售月额度，按次从代理商余额实扣' },
-    { key: 'baseline',           authScope: 'sales', group: '售前规划',       name: '基线 API',           path: '/v1/geo/baseline/check',      mode: '销售月额度实扣', unit: r.baseline,         desc: '须登录销售账号：扣销售月额度，按次从代理商余额实扣' },
-    { key: 'diagnosis',          authScope: 'sales', group: '售前规划',       name: '诊断报告 API',       path: '/v1/geo/report/diagnosis',    mode: '销售月额度实扣', unit: r.presales,         quantityUnit: '份', desc: '须登录销售账号：扣销售月额度，按份从代理商余额实扣' },
+    { key: 'kw_recommend',       authScope: 'sales', group: '售前规划',       name: '推词 API',           path: '/v1/geo/keywords/recommend',  mode: '扣代理商总账户', unit: r.keywordTool,      desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
+    { key: 'quote',              authScope: 'sales', group: '售前规划',       name: '报价 API',           path: '/v1/geo/presales/quote',      mode: '扣代理商总账户', unit: r.quote,            desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
+    { key: 'baseline',           authScope: 'sales', group: '售前规划',       name: '基线 API',           path: '/v1/geo/baseline/check',      mode: '扣代理商总账户', unit: r.baseline,         desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
+    { key: 'diagnosis',          authScope: 'sales', group: '售前规划',       name: '诊断报告 API',       path: '/v1/geo/report/diagnosis',    mode: '扣代理商总账户', unit: r.presales,         quantityUnit: '份', desc: '须登录销售账号：不单独划销售额度，按份直接从代理商总账户余额实扣' },
     { key: 'kb_marketing',       authScope: 'order', group: '知识底座',       name: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', mode: '套餐额度抵扣',   unit: r.kbMarketing,      desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
     { key: 'kw_expand',          authScope: 'order', group: '内容生产与分发', name: '生词 API',           path: '/v1/geo/keywords/expand',     mode: '套餐额度抵扣',   unit: r.kwExpand,         desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
     { key: 'content_gen',        authScope: 'order', group: '内容生产与分发', name: '生文 API',           path: '/v1/geo/content/generate',    mode: '套餐额度抵扣',   unit: r.articles,         quantityUnit: '篇', desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
@@ -3553,11 +3445,8 @@ function describeApiTest(item, ctx) {
   if (!enabled) return { label: '全局鉴权已暂停', blocked: true };
   if (item.authScope === 'sales') {
     if (!sellerName) return { label: '请先添加销售账号', blocked: true };
-    const sMeta = SALES_API_QUOTA_META[item.key];
-    const sq = accGetSellerQuota(tenantId, sellerName)[sMeta.key];
-    if (sq.used >= sq.limit) return { label: `${sellerName}本月额度已用尽`, blocked: true };
     if (accGetBalance(tenantId) < item.unit) return { label: '代理商余额不足', blocked: true };
-    return { label: `扣${sellerName}月额度 + 余额 ¥${item.unit.toFixed(2)}` };
+    return { label: `直接扣代理商余额 ¥${item.unit.toFixed(2)}` };
   }
   if (!order) return { label: '暂无可用订单账号', blocked: true };
   if (!isOrderApiAllowed(order)) return { label: '本单未开启 API 授权', blocked: true };
@@ -3638,15 +3527,15 @@ function apiPage() {
       }
     } else if (selSeller) {
       const sq = accGetSellerQuota(tenantId, selSeller.name);
+      const agBal = accGetBalance(tenantId);
       const salesChips = [
-        ['推词', sq.keywords],
-        ['报价', sq.quote],
-        ['基线测算', sq.baseline],
-        ['诊断报告', sq.diagnosis]
-      ].map(([lbl, cur]) => {
-        const full = cur.used >= cur.limit;
-        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:${full ? '#fff1f2' : '#fff'};border:1px solid ${full ? '#fecdd3' : '#fde68a'};color:${full ? '#be123c' : '#92400e'}">${lbl} <b>${cur.used}/${cur.limit}</b></span>`;
-      }).join('');
+        ['推词', sq.keywords.used, '次'],
+        ['报价', sq.quote.used, '次'],
+        ['基线测算', sq.baseline.used, '次'],
+        ['诊断报告', sq.diagnosis.used, '份']
+      ].map(([lbl, used, unit]) =>
+        `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:#fff;border:1px solid #fde68a;color:#92400e">${lbl} 已用 <b>${used} ${unit}</b></span>`
+      ).join('');
       authContextStrip = `<div style="margin:0 20px 14px;padding:12px 14px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -3654,10 +3543,10 @@ function apiPage() {
             <code>SALES-${esc(selSeller.name)}</code>
             <b>${esc(selSeller.name)}</b><span class="muted">（${esc(selSeller.team)}）</span>
           </div>
-          <span style="font-size:12px;color:#92400e">与销售网页端共用个人月额度，并按全局单价从代理商余额实扣</span>
+          <span style="font-size:12px;color:#92400e">不单独划销售额度，按全局单价直接从代理商总账户余额扣除（当前余额 <b>¥${agBal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>）</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12px;font-weight:650;color:#92400e">本月个人额度</span>
+          <span style="font-size:12px;font-weight:650;color:#92400e">本月已用统计</span>
           ${salesChips}
         </div>
       </div>`;
@@ -3746,7 +3635,7 @@ function apiPage() {
     tabPanelHtml = `
       <section class="panel" style="margin-bottom:16px">
         <div class="pad">${section('订单账号 API 授权管理', badge(`已授权 ${grantedOrdersCount} / ${data.orders.length} 单`, 'blue'))}
-          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 9 项 API 须登录已授权订单账号调用（未授权订单返回 403）；售前 4 项 API 须登录在职销售账号调用（受个人月额度管控）。</p>
+          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 9 项 API 须登录已授权订单账号调用（未授权订单返回 403）；售前 4 项 API 须登录在职销售账号调用（不单独划销售额度，直接从代理商总账户余额扣除）。</p>
         </div>
         ${table(
           ['订单编号 / 客户', '版本', '订单登录账号', 'API 授权状态', '操作'],
@@ -4183,17 +4072,9 @@ function editOrder(o) {
       o.id));
 }
 function editPerson(role,p) {
-  const q = p ? accGetSellerQuota(tenantId, p.name) : null;
-  const sd = accGetVerDefaults(tenantId).salesDefaults;
-  const salesQuotaFields = role === '销售' ? `<fieldset class="wide hq-price-fields" style="grid-template-columns:repeat(4,minmax(0,1fr))"><legend>本月售前工具额度</legend>
-    <label>推词（次）<input name="lim_keywords" type="number" min="${q?q.keywords.used:0}" max="5000" value="${q?q.keywords.limit:sd.keywords}" required></label>
-    <label>报价（次）<input name="lim_quote" type="number" min="${q?q.quote.used:0}" max="5000" value="${q?q.quote.limit:sd.quote}" required></label>
-    <label>基线测算（次）<input name="lim_baseline" type="number" min="${q?q.baseline.used:0}" max="2000" value="${q?q.baseline.limit:sd.baseline}" required></label>
-    <label>诊断报告（份）<input name="lim_diagnosis" type="number" min="${q?q.diagnosis.used:0}" max="1000" value="${q?q.diagnosis.limit:sd.diagnosis}" required></label>
-  </fieldset>` : '';
   modal((p?'编辑':'新增')+role,form('editPerson',field('姓名','name',p?.name||'','text',p?'required readonly':'required maxlength="20"')+
     field(role==='销售'?'团队':'擅长领域','team',p?.team||'','text','required maxlength="30"')+
-    select('状态','status',['在职','停用'],p?.status||'在职')+salesQuotaFields+`<input type="hidden" name="role" value="${role}">`,p?.name), role === '销售');
+    select('状态','status',['在职','停用'],p?.status||'在职')+`<input type="hidden" name="role" value="${role}">`,p?.name));
 }
 const actions = {
   'add-order':newOrder, order:(_,o)=>orderDetails(o), 'edit-order':(_,o)=>editOrder(o),
@@ -4326,18 +4207,8 @@ const updates = {
     values.team=values.team.trim();
     if (!values.name || !values.team) return '请填写姓名和团队或领域';
     if (!id && data.people.some(p=>p.name===values.name)) return '成员姓名已存在';
-    const lk = values.lim_keywords, lq = values.lim_quote, lb = values.lim_baseline, ld = values.lim_diagnosis;
-    delete values.lim_keywords; delete values.lim_quote; delete values.lim_baseline; delete values.lim_diagnosis;
     if (id) Object.assign(data.people.find(p=>p.name===id),values);
     else data.people.push(values);
-    if (values.role === '销售' && lk !== undefined) {
-      const cur = accGetSellerQuota(tenantId, values.name);
-      cur.keywords.limit  = Math.max(cur.keywords.used, Number(lk));
-      if (lq !== undefined) cur.quote.limit = Math.max(cur.quote.used, Number(lq));
-      cur.baseline.limit  = Math.max(cur.baseline.used, Number(lb));
-      cur.diagnosis.limit = Math.max(cur.diagnosis.used, Number(ld));
-      accSaveSellerLim(tenantId, values.name, cur);
-    }
   },
   brandForm() {
     syncLiveDualBrand();
@@ -4572,7 +4443,7 @@ document.addEventListener('click', event => {
     const billTime = accNowSec(1);
     const quantityUnit = item.isSource ? '篇' : (item.quantityUnit || '次');
 
-    // ========== 分支 A：销售账号调用（售前 4 项 API）==========
+    // ========== 分支 A：销售账号调用（售前 4 项 API：不划销售额度，直接从代理商总账户扣除）==========
     if (item.authScope === 'sales') {
       const sellerName = $('#apiTestSellerSel')?.value || apiTestSeller || people('销售')[0]?.name || '';
       if (!sellerName) { toast('当前代理商暂无销售账号，请先在「销售管理」添加销售'); return; }
@@ -4583,44 +4454,19 @@ document.addEventListener('click', event => {
       const accountId = 'SALES-' + sellerName;
       const customer = `销售账号 · ${sellerName}`;
 
-      if (cur.used + 1 > cur.limit) {
-        const errJson = JSON.stringify({
-          code: 42903,
-          http_status: 429,
-          error: 'SALES_QUOTA_EXCEEDED',
-          message: `销售账号「${sellerName}」本月「${sMeta.label}」额度已用尽（${cur.used}/${cur.limit} ${sMeta.unit}）`,
-          request_id: reqId,
-          sales_account: accountId,
-          quota: { module: sMeta.label, used: cur.used, limit: cur.limit, remain: 0 },
-          call_time: callTime,
-          charged_cny: 0
-        }, null, 2);
-        modal(`API 调用被拦截 · 429 销售月额度已用尽`, `
-          <div style="padding:12px 14px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:13px;font-weight:600;line-height:1.6">
-            ✕ 接口返回 <b>429 SALES_QUOTA_EXCEEDED</b>（未扣费 ¥0.00）：销售账号 <b>${esc(sellerName)}</b> 本月「${esc(sMeta.label)}」额度已达上限（<b>${cur.used}/${cur.limit} ${sMeta.unit}</b>）。
-          </div>
-          <pre class="api-json-pre">${esc(errJson)}</pre>
-          <div class="actions" style="justify-content:flex-end;margin-top:14px">
-            <a class="button primary" href="#sales" onclick="document.getElementById('dialog').close()">去调整销售月额度 →</a>
-            <button type="button" onclick="document.getElementById('dialog').close()">关闭</button>
-          </div>
-        `);
-        return;
-      }
-
       const desc = `销售账号「${sellerName}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
       const pay = accDeduct(tenantId, sMeta.recType, desc, item.unit, 'API');
       if (!pay.ok) { toast(pay.msg); return; }
 
       cur.used += 1;
       accSaveSellerLim(tenantId, sellerName, sellerQuota);
-      const quotaNote = `${sellerName}月额度 ${cur.used}/${cur.limit}`;
+      const quotaNote = '直接扣代理商余额';
 
       cfg.logs = cfg.logs || [];
       cfg.logs.unshift({
         id: reqId, accountType: 'sales', orderId: accountId, customer, version: '销售账号',
         modKey: item.key, mod: item.name, path: item.path,
-        billingMode: '销售月额度实扣', quotaNote,
+        billingMode: '扣代理商总账户', quotaNote,
         callTime, billTime, ms, status: 200, qty: `1 ${quantityUnit}`,
         cost: item.unit, after: pay.balance
       });
@@ -4633,8 +4479,8 @@ document.addEventListener('click', event => {
         auth_scope: 'sales_account',
         sales_account: accountId,
         module: item.name,
-        billing_mode: 'sales_quota_and_agency_balance',
-        sales_quota: { module: sMeta.label, used: cur.used, limit: cur.limit, remain: Math.max(0, cur.limit - cur.used) },
+        billing_mode: 'agency_balance_direct',
+        sales_usage: { module: sMeta.label, month_used: cur.used },
         call_time: callTime,
         billed_at: billTime,
         charged_cny: item.unit,
@@ -4643,7 +4489,7 @@ document.addEventListener('click', event => {
       }, null, 2);
       modal(`API 调试调用成功 · ${item.name}`, `
         <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
-          ✓ 接口返回 <b>200 OK</b>，登录身份 <b>${esc(customer)}</b>，已扣减「${esc(sMeta.label)}」月额度（${cur.used}/${cur.limit}）并从代理商余额实扣 <b>¥${item.unit.toFixed(2)}</b>（余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）<br>
+          ✓ 接口返回 <b>200 OK</b>，登录身份 <b>${esc(customer)}</b>，已直接从代理商总账户实扣 <b>¥${item.unit.toFixed(2)}</b>（当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} ｜ 本月累计「${esc(sMeta.label)}」${cur.used} ${sMeta.unit}）<br>
           <small style="font-weight:500">已同步记入「账户与费用」总账（来源：API） ｜ 请求时间：${esc(callTime)}</small>
         </div>
         <pre class="api-json-pre">${esc(respJson)}</pre>
