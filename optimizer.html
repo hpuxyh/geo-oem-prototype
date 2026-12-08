@@ -1575,13 +1575,13 @@ const tenantFixtures = {
       {name:'宋知',role:'优化师',team:'企业软件',status:'在职'}
     ],
     orders:[
-      {id:'GEO-261107',customer:'远山智能',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'许澄',service:'优化中',rank:'在榜',start:'2026-11-01',end:'2027-01-29',renewal:'待联系',published:12,note:'覆盖工业视觉检测与外观质检场景。'},
-      {id:'GEO-261105',customer:'星海精密',industry:'工业制造',package:'服务版',amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
+      {id:'GEO-261107',customer:'远山智能',industry:'工业制造/工业设备',package:'服务版',amount:19800,sales:'陈乔',owner:'许澄',service:'优化中',rank:'在榜',start:'2026-11-01',end:'2027-01-29',renewal:'待联系',published:12,note:'覆盖工业视觉检测与外观质检场景。'},
+      {id:'GEO-261105',customer:'星海精密',industry:'工业制造/材料与零部件',package:'服务版',amount:19800,sales:'陈乔',owner:'',service:'优化中',rank:'暂无监测数据',start:'2026-11-16',end:'2027-02-14',renewal:'待联系',published:0,note:'新建服务版订单，待分配优化师。'},
       {id:'GEO-261104',customer:'知禾软件',industry:'企业软件',package:'工具版',amount:9800,sales:'林佳',owner:'',service:'使用中',rank:'在榜',start:'2026-11-14',end:'2027-02-11',renewal:'待联系',published:8,note:'工具版客户自助运营，已开通账号。'},
-      {id:'GEO-261098',customer:'木石家居',industry:'家居建材',package:'服务版',amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
-      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材',package:'服务版',amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',published:16,note:'已完成阶段报告交付。'},
-      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
-      {id:'GEO-261070',customer:'远山智能',industry:'工业制造',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',published:10,note:'首期品牌监测与基线报告。'}
+      {id:'GEO-261098',customer:'木石家居',industry:'家居建材/家具定制',package:'服务版',amount:19800,sales:'陈乔',owner:'周言',service:'优化中',rank:'掉榜',start:'2026-10-14',end:'2027-01-11',renewal:'待联系',published:7,note:'优先复测全屋定制相关问题。'},
+      {id:'GEO-261082',customer:'新桥门窗',industry:'家居建材/门窗与建材',package:'服务版',amount:19800,sales:'林佳',owner:'周言',service:'已交付',rank:'在榜',start:'2026-09-16',end:'2026-12-15',published:16,note:'已完成阶段报告交付。'},
+      {id:'GEO-261075',customer:'澄川智造',industry:'工业制造/新能源装备',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'使用中',rank:'未上榜',start:'2026-09-09',end:'2026-12-08',published:14,note:'工具版客户自助使用，跟单销售持续跟进。'},
+      {id:'GEO-261070',customer:'远山智能',industry:'工业制造/工业设备',package:'工具版',amount:9800,sales:'陈乔',owner:'',service:'已交付',rank:'在榜',start:'2026-08-01',end:'2026-10-29',published:10,note:'首期品牌监测与基线报告。'}
     ]
   },
   'OEM-002': {
@@ -2255,29 +2255,9 @@ const ACC_KEYS = {
   sellerLim:'geo-oem-simple-seller-v4'
 };
 
-const DEFAULT_BALANCES = {
-  'OEM-001': 18640.00,
-  'OEM-002': 3850.00,
-  'OEM-003': 0.00
-};
+const DEFAULT_BALANCES = SHARED_DEFAULT_BALANCES;
 
-const DEFAULT_RECORDS = [
-  { id:'LS-1208', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单账号「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18640.00 },
-  { id:'LS-1207', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单账号「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3850.00 },
-  { id:'LS-1206', time:'2026-12-02 14:10', partner:'OEM-001', type:'订单扩容包', channel:'网页端', desc:'订单「远山智能 · GEO-261107」生文扩容 +20 篇、爬虫 +30 次（预扣扩容包）', amount:-130.00, after:18665.00 },
-  { id:'LS-1205', time:'2026-12-01 15:30', partner:'OEM-001', type:'售前报告', channel:'API', desc:'销售账号「陈乔」诊断报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18795.00 },
-  { id:'LS-1204', time:'2026-12-01 14:18', partner:'OEM-001', type:'售前报价', channel:'API', desc:'销售账号「林佳」报价 API × 1 次（¥3.00/次）', amount:-3.00, after:18820.00 },
-  { id:'LS-1203', time:'2026-12-01 14:15', partner:'OEM-001', type:'推词', channel:'API', desc:'销售账号「陈乔」推词 API × 1 次（¥5.00/次）', amount:-5.00, after:18823.00 },
-  { id:'LS-1202', time:'2026-12-01 10:35', partner:'OEM-002', type:'售前基线测算', channel:'API', desc:'销售账号「姚琪」基线 API × 1 次（¥15.00/次）', amount:-15.00, after:3875.00 },
-  { id:'LS-1201', time:'2026-12-01 09:20', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建服务版订单「远山智能」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-4500.00, after:18828.00 },
-  { id:'LS-1109', time:'2026-11-19 14:05', partner:'OEM-001', type:'推词', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:23328.00 },
-  { id:'LS-1108', time:'2026-11-19 13:18', partner:'OEM-001', type:'售前基线测算', channel:'网页端', desc:'销售「陈乔」发起售前基线测算 × 1 次（¥15.00/次）', amount:-15.00, after:23333.00 },
-  { id:'LS-1107', time:'2026-11-19 10:42', partner:'OEM-001', type:'售前报告', channel:'网页端', desc:'销售「陈乔」生成售前诊断报告 × 1 份（¥25.00/份）', amount:-25.00, after:23348.00 },
-  { id:'LS-1106', time:'2026-11-16 15:20', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建服务版订单「星海精密」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-4500.00, after:23373.00 },
-  { id:'LS-1105', time:'2026-11-15 16:30', partner:'OEM-002', type:'划拨信源花费', channel:'网页端', desc:'向订单「恒拓精密 · GEO-261092」划拨信源发稿花费（资金转入订单）', amount:-2000.00, after:3890.00 },
-  { id:'LS-1104', time:'2026-11-14 11:10', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建工具版订单「知禾软件」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-1500.00, after:27873.00 },
-  { id:'LS-1101', time:'2026-11-01 09:00', partner:'OEM-001', type:'CRM 充值入账', channel:'CRM', desc:'CRM 签约订单充值入账（单号 CRM-202611-001）', amount:30000.00, after:30000.00 }
-];
+const DEFAULT_RECORDS = SHARED_DEFAULT_RECORDS;
 
 function accGetCrawlUnitPrice() {
   return getGlobalApiRates().crawl;
