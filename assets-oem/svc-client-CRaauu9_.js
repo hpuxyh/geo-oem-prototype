@@ -1,0 +1,1 @@
+import{ht as e}from"./main-visiGGRQ.js";import{n as t,t as n}from"./shell-CktsC4p_.js";/* empty css                         */var r=e(),i={App:e=>(0,r.jsx)(t,{...e,edition:`svc-client`,pages:n})};export{i as default};

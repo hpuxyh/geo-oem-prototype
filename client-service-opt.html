@@ -2,13 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>服务版 · 优化师端</title>
-</head>
-<body>
+<title>GEO OEM · 服务版优化师端</title>
 <script>
 const p = new URLSearchParams(location.search);
-p.set('svcRole', 'optimizer');
-location.replace('./client.html?' + p.toString() + (location.hash || '#report'));
+p.delete('svcRole');
+location.replace('./oem-svc-opt.html' + (p.toString() ? '?' + p.toString() : ''));
 </script>
-</body>
+</head>
+<body></body>
 </html>

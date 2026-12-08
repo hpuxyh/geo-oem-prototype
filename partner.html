@@ -1881,10 +1881,9 @@ function preview(order=sampleOrder(),compact=false,forcedEdition='') {
   const params = new URLSearchParams({tenant:tenantId,brand:cfg.brand||data.brand,color:cfg.color||data.color,version:ver});
   if (!isTool) params.set('svcRole', 'client');
   if (order) Object.entries({order:order.id,project:order.customer,industry:order.industry,status:order.service,start:order.start,end:order.end,published:order.published,plan:orderVersion(order.package),rank:order.rank}).forEach(([key,value])=>params.set(key,value));
-  const targetFile = isTool ? './client-tool.html' : './client.html';
-  const hash = '#report';
+  const targetFile = isTool ? './oem-tool.html' : './oem-svc-client.html';
   const label = compact ? (isTool ? '工具版·客户端 ↗' : '服务版·客户端 ↗') : (isTool ? '打开工具版客户端 ↗' : '打开服务版客户端 ↗');
-  return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}${hash}">${label}</a>`;
+  return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}">${label}</a>`;
 }
 const isServiceOrder = o => orderVersion(o.package) === '服务版';
 function overview() {
@@ -2282,46 +2281,7 @@ function brandPage() {
       </div>
     </form>
     <aside class="mini-preview-card" id="liveMiniPreview">${renderMiniPreview()}</aside>
-  </div>
-  ${(() => {
-    const dCfg = getDomainCfg(tenantId);
-    const stTone = dCfg.status === '已部署生效' ? 'green' : (dCfg.status === '待解析验证' ? 'amber' : '');
-    const srcLabel = dCfg.source === '总部代购' ? '平台代购' : (dCfg.source || '代理商自有');
-    const hostUrl = dCfg.domain ? `${dCfg.httpsEnabled ? 'https://' : 'http://'}${dCfg.domain}` : '';
-    return `<section class="panel pad domain-deploy-box">
-      ${section('专属域名映射 · 服务版与工具版共用（只读）', badge(dCfg.status + (dCfg.httpsEnabled ? ' · HTTPS' : ''), stTone))}
-      <div class="rate-alert-box" style="margin-bottom:14px">
-        <span style="font-size:16px;line-height:1.2">ⓘ</span>
-        <div><b>统一托管映射说明：</b>专属域名映射、DNS 解析核验与 HTTPS 证书绑定均由<b>平台管理员统一配置</b>并托管部署在云端；此处仅作只读查看。如需新增或变更专属域名，请联系平台对接人协助配置。</div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px">
-        <div style="padding:11px 13px;border-radius:10px;background:#f8fafd;border:1px solid var(--line)">
-          <small class="muted" style="display:block;margin-bottom:4px">当前映射主域名</small>
-          ${dCfg.domain ? `<b style="color:var(--blue);font-size:14px;word-break:break-all">${esc(hostUrl)}</b>` : '<span class="muted">暂未配置独立域名</span>'}
-        </div>
-        <div style="padding:11px 13px;border-radius:10px;background:#f8fafd;border:1px solid var(--line)">
-          <small class="muted" style="display:block;margin-bottom:4px">域名来源与证书</small>
-          <b style="font-size:13.5px">${esc(srcLabel)}</b>
-          <span class="muted" style="margin-left:6px;font-size:12px">${dCfg.httpsEnabled ? '🔒 HTTPS 已开启' : 'HTTPS 未开启'}</span>
-        </div>
-        <div style="padding:11px 13px;border-radius:10px;background:#f8fafd;border:1px solid var(--line)">
-          <small class="muted" style="display:block;margin-bottom:4px">最近配置更新</small>
-          <b style="font-size:13px">${esc(dCfg.updatedAt || '—')}</b>
-        </div>
-      </div>
-      <div class="domain-cname-row" style="margin-bottom:${dCfg.domain || dCfg.note ? '10px' : '0'}">
-        <div>
-          <b>DNS CNAME 解析目标（托管云端入口）：</b>
-          <code>${esc(dCfg.cnameTarget)}</code>
-        </div>
-        <button type="button" data-copy-text="${esc(dCfg.cnameTarget)}" style="min-height:30px;padding:4px 10px;font-size:12px">复制 CNAME 地址</button>
-      </div>
-      ${dCfg.domain ? `<div style="font-size:12px;color:var(--muted);line-height:1.7">
-        已映射角色入口：<code>${esc(hostUrl)}/admin</code>（管理后台） · <code>${esc(hostUrl)}/sales</code>（销售端） · <code>${esc(hostUrl)}/opt</code>（优化师端） · <code>${esc(hostUrl)}/client</code>（客户端）
-      </div>` : ''}
-      ${dCfg.note ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)">平台配置备注：${esc(dCfg.note)}</div>` : ''}
-    </section>`;
-  })()}`;
+  </div>`;
 }
 
 // ============================================================================

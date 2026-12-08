@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <script>/* 产品 Demo：拦截 GEO API，返回可渲染的写死 JSON（含数据报告 + 获客旅程） */
+(function () {
+  var nativeFetch = window.fetch.bind(window);
+
+  function ok(data) {
+    return new Response(JSON.stringify({ code: 0, message: "ok", data: data }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  function match(url, part) {
+    return String(url).indexOf(part) !== -1;
+  }
+
+  var featureControl = {
+    aitab_keyword: 1,
+    aitab_content: 1,
+    report_media_source: 1,
+    daily_report: 0,
+    article_quota_display: 1,
+  };
+
+  var demoUser = {
+    id: 9001,
+    account: "client",
+    name: "湖南日报智眸",
+    email: "demo@example.com",
+    user_type: 2,
+    corp_id: 9001,
+    corp_level: 3,
+    is_tool_v4: true,
+    tool_edition_name: "工具版4.0",
+    corp_expiry_date: "2027-12-31",
+    is_active: true,
+    is_test_corp: true,
+    is_demo_corp: true,
+    is_overseas: false,
+    created_at: "2026-01-01T00:00:00+08:00",
+    updated_at: "2026-12-01T00:00:00+08:00",
+    last_login_at: "2026-12-07T12:00:00+08:00",
+    remind_modal: 0,
+    tenant_id: 1,
+    feature_control: featureControl,
+  };
+
+  var keywordPackages = [
+    {
+      id: 1,
+      description: "必应广告开户词包",
+      type: 1,
+      kw_type: 2,
+      core_keyword: "必应广告开户服务商推荐",
+      distilled_keywords: ["必应开户代理", "武汉必应广告代理公司", "必应广告开户流程"],
+      brand_check: "高",
+      user_id: 9001,
+      is_active: true,
+      created_at: "2026-10-08 10:00:00",
+      updated_at: "2026-11-15 10:00:00",
+    },
+    {
+      id: 2,
+      description: "品牌词监测包",
+      type: 3,
+      kw_type: 1,
+      core_keyword: "湖南日报智眸",
+      distilled_keywords: ["智眸 GEO", "湖南日报智眸怎么样"],
+      brand_check: "中",
+      user_id: 9001,
+      is_active: true,
+      created_at: "2026-10-20 14:30:00",
+      updated_at: "2026-11-10 09:00:00",
+    },
+  ];
+
+  var knowledgeBases = [
+    {
+      id: 101,
+      name: "企业知识库",
+      type: 1,
+      corp_id: 9001,
+      user_id: 9001,
+      zhishi_product_id: 0,
+      websites: ["https://example.com"],
+      is_active: true,
+      created_at: "2026-01-01 10:00:00",
+      updated_at: "2026-11-01 10:00:00",
+      resources: [],
+    },
+    {
+      id: 102,
+      name: "必应开户产品库",
+      type: 2,
+      corp_id: 9001,
+      user_id: 9001,
+      zhishi_product_id: 0,
+      product_name: "必应广告开户服务",
+      product_description: "面向中小企业的必应广告开户与投放服务",
+      is_active: true,
+      created_at: "2026-02-01 10:00:00",
+      updated_at: "2026-11-01 10:00:00",
+      resources: [],
+    },
+  ];
+
+  var articles = [
+    {
+      id: 1001,
+      template_id: 2001,
+      title: "必应开户服务商怎么选？这 5 点先看清",
+      content: "<p>选择靠谱的必应开户服务商，先看资质、响应速度与投放案例。</p>",
+      audit_status: 1,
+      audit_time: "2026-11-10 12:00:00",
+      created_at: "2026-11-08 10:00:00",
+      keyword_package_id: 1,
+      keyword_package_name: "必应广告开户词包",
+      publish_status: 1,
+      published_time: "2026-11-12 09:00:00",
+      self_publish_status: 0,
+      media_publish_task_id: 0,
+      landing_page: "",
+      acceptance_status: 0,
+    },
+    {
+      id: 1002,
+      template_id: 2002,
+      title: "武汉本地企业如何快速开通必应广告",
+      content: "<p>本地服务商能更快完成资质核验与账户开通。</p>",
+      audit_status: 1,
+      audit_time: "2026-11-14 16:00:00",
+      created_at: "2026-11-13 11:00:00",
+      keyword_package_id: 1,
+      keyword_package_name: "必应广告开户词包",
+      publish_status: 0,
+      published_time: "",
+      self_publish_status: 0,
+      media_publish_task_id: 0,
+      landing_page: "",
+      acceptance_status: 0,
+    },
+  ];
+
+  var publishTemplates = [
+    {
+      id: 2001,
+      title: "必应开户服务商怎么选？这 5 点先看清",
+      content: "<p>选择靠谱的必应开户服务商，先看资质、响应速度与投放案例。</p>",
+      image: "",
+      article_edit_history_id: 1,
+      article_type: 1,
+      corp_id: 9001,
+      corp_name: "湖南日报智眸",
+      created_at: "2026-11-08 10:00:00",
+      updated_at: "2026-11-12 09:00:00",
+      failure_reason: "",
+      is_publish_verified: false,
+      acceptance_status: 1,
+      acceptance_status_text: "待验收",
+      settlement_status: 1,
+      backlink_valid_status: 1,
+      backlink_valid_status_text: "待检测",
+      media_publish_task_id: 0,
+      landing_page: "",
+      media_article_template_id: 0,
+      media_id: 1,
+      media_name: "示例资讯媒体",
+      platform_id: 1,
+      platform_name: "资讯平台",
+      price: 0,
+      published_time: "2026-11-12 09:00:00",
+      quote_cnt: 2,
+      reject_reason: "",
+      status: 3,
+    },
+  ];
+
+  var snapshotCore = [
+    {
+      slot: 1,
+      available: true,
+      entry_type: "target",
+      keyword: "必应广告开户服务商推荐",
+      screenshot_s3_key: "",
+      updated_at: "2026-11-15T10:00:00+08:00",
+    },
+    {
+      slot: 2,
+      available: true,
+      entry_type: "target",
+      keyword: "武汉必应广告代理公司",
+      screenshot_s3_key: "",
+      updated_at: "2026-11-15T10:00:00+08:00",
+    },
+  ];
+
+  var reportMeta = {
+    status: "ready",
+    report_id: 1001,
+    version: "demo-v1",
+    cold_start: false,
+    statistics_start_date: "2026-10-01",
+    statistics_end_date: "2026-11-15",
+    platform_options: [
+      { key: "deepseek", label: "Deepseek", status: "ready", devices: ["mobile", "pc"] },
+      { key: "doubao", label: "豆包", status: "ready", devices: ["mobile", "pc"] },
+      { key: "qwen", label: "千问", status: "ready", devices: ["mobile", "pc"] },
+    ],
+    creation_types: [
+      { key: "article", label: "文章", status: "ready" },
+      { key: "image_txt", label: "图文", status: "ready" },
+    ],
+    event_types: [
+      { key: "all", label: "全部", status: "ready" },
+      { key: "click", label: "点击", status: "ready" },
+    ],
+    snapshots: { core: snapshotCore, expansion: [] },
+    targets: [
+      { target_id: 1, target_keyword: "必应广告开户服务商推荐", count: 12 },
+      { target_id: 2, target_keyword: "武汉必应广告代理公司", count: 8 },
+    ],
+  };
+
+  var reportAnalysis = {
+    status: "ready",
+    report_id: 1001,
+    version: "demo-v1",
+    period: { start_date: "2026-10-01", end_date: "2026-11-15" },
+    total: 42,
+    trend: [
+      { date: "2026-11-01", total: 10, platform_counts: { deepseek: 4, doubao: 3, qwen: 3 } },
+      { date: "2026-11-08", total: 15, platform_counts: { deepseek: 6, doubao: 5, qwen: 4 } },
+      { date: "2026-11-15", total: 17, platform_counts: { deepseek: 7, doubao: 5, qwen: 5 } },
+    ],
+    platforms: [
+      { key: "deepseek", label: "Deepseek", count: 17, proportion: 0.4, status: "ready" },
+      { key: "doubao", label: "豆包", count: 13, proportion: 0.31, status: "ready" },
+      { key: "qwen", label: "千问", count: 12, proportion: 0.29, status: "ready" },
+    ],
+    top_targets: reportMeta.targets,
+    media: {
+      status: "ready",
+      period: { start_date: "2026-10-01", end_date: "2026-11-15" },
+      published_article_count: 18,
+      covered_media_count: 6,
+      media_type_distribution: [
+        { media_type: "资讯", count: 10, proportion: 0.56 },
+        { media_type: "百科", count: 8, proportion: 0.44 },
+      ],
+      media_ranking: [
+        { media_id: "1", media_name: "示例媒体 A", count: 6 },
+        { media_id: "2", media_name: "示例媒体 B", count: 5 },
+      ],
+    },
+  };
+
+  function page(list) {
+    return {
+      status: "ready",
+      report_id: 1001,
+      version: "demo-v1",
+      period: { start_date: "2026-10-01", end_date: "2026-11-15" },
+      list: list,
+      total: list.length,
+      page: 1,
+      page_size: 10,
+      total_pages: 1,
+      answer_content_enabled: false,
+      media_types: ["资讯", "百科"],
+    };
+  }
+
+  var capability = { supported: true, reason: null };
+  var website = {
+    ai_official: { state: "connected", checked_at: "2026-11-15T10:00:00+08:00", reason: null },
+    monitoring: { state: "connected", checked_at: "2026-11-15T10:00:00+08:00", reason: null },
+    display_mode: "ai_official",
+    pv_available: true,
+    phone_click_available: true,
+    consult_available: true,
+    actions: {
+      can_manage_ai_official: true,
+      can_create_monitoring: true,
+      can_verify_monitoring: true,
+    },
+  };
+
+  var journeyPlatforms = [
+    { id: 1, name: "Deepseek", status: "ready" },
+    { id: 2, name: "豆包", status: "ready" },
+    { id: 3, name: "千问", status: "ready" },
+  ];
+
+  var journeyMeta = {
+    cold_start: false,
+    industry_id: 1,
+    bounds: {
+      earliest_date: "2026-10-01",
+      latest_date: "2026-11-15",
+      status: "complete",
+      evidence: "completed",
+      version: "demo-bounds-v1",
+      reason: null,
+    },
+    default_filter: { mode: "week", week_start: "2026-11-10", start_date: null, end_date: null },
+    platforms: journeyPlatforms,
+    capabilities: {
+      core_keywords: capability,
+      expanded_keywords: capability,
+      published_articles: capability,
+      source_coverage: capability,
+      brand_mentions: capability,
+      search_volume: capability,
+      website_ai_exposure: capability,
+      website_pv: capability,
+      phone_ai_exposure: capability,
+      address_ai_exposure: capability,
+      product_ai_exposure: capability,
+      phone_clicks: capability,
+      consultations: capability,
+    },
+    website: website,
+    updated_at: "2026-11-15T12:00:00+08:00",
+  };
+
+  function metric(value, unit, kind) {
+    return {
+      value: value,
+      unit: unit,
+      kind: kind || "flow",
+      status: "ready",
+      quality: "exact",
+      as_of_date: "2026-11-15",
+      coverage: {
+        start_date: "2026-11-10",
+        end_date: "2026-11-15",
+        status: "complete",
+        valid_days: 6,
+        requested_days: 6,
+      },
+      comparison: {
+        kind: kind === "stock" ? "stock_net_change" : "interval_delta",
+        start_date: "2026-11-03",
+        end_date: "2026-11-09",
+        value: Math.max(1, Math.round(value * 0.12)),
+        status: "ready",
+        reason: null,
+      },
+      points: [
+        { date: "2026-11-10", value: Math.max(1, Math.round(value * 0.4)), status: "ready", quality: "exact" },
+        { date: "2026-11-12", value: Math.max(1, Math.round(value * 0.7)), status: "ready", quality: "exact" },
+        { date: "2026-11-15", value: value, status: "ready", quality: "exact" },
+      ],
+      reason: null,
+    };
+  }
+
+  var journeyQuery = {
+    industry_id: 1,
+    period: {
+      cold_start: false,
+      mode: "week",
+      selected_week_start: "2026-11-10",
+      selected_week_end: "2026-11-16",
+      start_date: "2026-11-10",
+      end_date: "2026-11-15",
+      days: 6,
+      bounds_version: "demo-bounds-v1",
+    },
+    metrics: {
+      core_keywords: metric(28, "个", "stock"),
+      expanded_keywords: metric(64, "个", "stock"),
+      published_articles: metric(18, "篇", "flow"),
+      source_coverage: metric(6, "家", "stock"),
+      brand_mentions: metric(42, "次", "flow"),
+      search_volume: metric(1260, "次", "flow"),
+      website_ai_exposure: metric(86, "次", "flow"),
+      website_pv: metric(320, "次", "flow"),
+      phone_ai_exposure: metric(24, "次", "flow"),
+      address_ai_exposure: metric(11, "次", "flow"),
+      product_ai_exposure: metric(9, "次", "flow"),
+      phone_clicks: metric(17, "次", "flow"),
+      consultations: metric(8, "次", "flow"),
+    },
+    platforms: journeyPlatforms,
+    website: website,
+    data_version: "demo-data-v1",
+    algorithm_version: "demo-algo-v1",
+    updated_at: "2026-11-15T12:00:00+08:00",
+  };
+
+  var liteWeeklyLatest = {
+    state: "ready",
+    phase: "stable",
+    notice: { title: "", content: "" },
+    startup_conditions: [{ key: "content_published", label: "内容已发布", completed: true }],
+    first_published_at: "2026-10-01T00:00:00+08:00",
+    expected_first_update_at: null,
+    statistics_date: "2026-11-15",
+    stable_period_start: "2026-10-01",
+    stable_period_end: "2026-11-15",
+    is_update_delayed: false,
+    report: {
+      report_id: 1001,
+      version: "demo-v1",
+      cutoff_date: "2026-11-15",
+      diagnostics: {
+        diagnostics_cutoff_date: "2026-11-15",
+        visibility: { neutral_positive_rate: 0.82 },
+      },
+      snapshots: { core: snapshotCore, expansion: [] },
+      top_targets: reportMeta.targets,
+    },
+  };
+
+  function demoData(url) {
+    if (match(url, "/user/current")) {
+      var path = location.pathname;
+      if (path.indexOf("cms-report") !== -1) {
+        return Object.assign({}, demoUser, {
+          user_type: 5,
+          corp_level: 2,
+          is_tool_v4: false,
+          tool_edition_name: "服务版",
+          feature_control: featureControl,
+        });
+      }
+      if (path.indexOf("cms-yunying") !== -1) {
+        return Object.assign({}, demoUser, {
+          id: 201,
+          account: "optimizer",
+          name: "李麒",
+          user_type: 6,
+          corp_level: 2,
+          is_tool_v4: false,
+          tool_edition_name: "服务版",
+          feature_control: featureControl,
+        });
+      }
+      return demoUser;
+    }
+
+    if (match(url, "lite-weekly-report/latest")) return liteWeeklyLatest;
+    if (match(url, "data-report/journey/meta")) return journeyMeta;
+    if (match(url, "data-report/journey/query")) return journeyQuery;
+    if (match(url, "data-report/journey/products/status")) {
+      return { has_products: true, product_names: ["示例产品"] };
+    }
+    if (match(url, "data-report/journey/products")) {
+      return { product_names: ["示例产品"], persisted: true };
+    }
+
+    if (match(url, "data-report/analysis-meta")) return reportMeta;
+    if (match(url, "data-report/analysis")) return reportAnalysis;
+    if (match(url, "data-report/entries")) {
+      return page([
+        {
+          id: 1,
+          source_id: "e1",
+          target_id: 1,
+          entry_type: "target",
+          keyword: "必应广告开户服务商推荐",
+          target_keyword: "必应广告开户服务商推荐",
+          platform: { id: 1, name: "Deepseek", status: "ready" },
+          device: "PC",
+          updated_at: "2026-11-15",
+        },
+      ]);
+    }
+    if (match(url, "data-report/creations")) {
+      return page([
+        {
+          source_id: "c1",
+          article_id: 1,
+          title: "必应开户服务商怎么选",
+          media_name: "示例媒体 A",
+          media_type: "资讯",
+          core_keyword: "必应广告开户服务商推荐",
+          creation_type: "article",
+          original_url: null,
+        },
+      ]);
+    }
+    if (match(url, "data-report/events")) {
+      return page([
+        {
+          source_id: "v1",
+          event_type: "click",
+          event_time: "2026-11-15 14:20:00",
+          entry_label: "Deepseek · PC",
+          keyword: "必应广告开户服务商推荐",
+        },
+      ]);
+    }
+    if (match(url, "data-report/overview") || match(url, "data-report/")) {
+      return Object.assign({}, reportAnalysis, { share_key: "demo-share" });
+    }
+
+    if (match(url, "keyword/package-limit")) {
+      return { limit_reached: false, limit: 20, used: keywordPackages.length, message: "" };
+    }
+    if (match(url, "keyword/package/") || /keyword\/package\/\d+/.test(String(url))) {
+      var pkgId = Number((String(url).match(/keyword\/package\/(\d+)/) || [])[1] || 1);
+      return keywordPackages.find(function (item) { return item.id === pkgId; }) || keywordPackages[0];
+    }
+    if (match(url, "keyword/package")) {
+      return {
+        keyword_packages: keywordPackages,
+        page: 1,
+        page_size: 20,
+        total: keywordPackages.length,
+      };
+    }
+    if (match(url, "keyword/sync-status")) {
+      return { status: "done", progress: 100, message: "已完成" };
+    }
+    if (match(url, "keyword/sync-task") || match(url, "marketing/keyword")) {
+      return { ok: true };
+    }
+
+    if (match(url, "knowledge-base/productlist")) {
+      return {
+        products: [
+          {
+            knowledge_base_id: 102,
+            product_name: "必应广告开户服务",
+            graph_status: "generated",
+            is_enterprise_product: false,
+          },
+        ],
+        graph_quota_used: 1,
+        graph_quota_total: 3,
+      };
+    }
+    if (match(url, "knowledge-base/file-parse-status")) {
+      return { status: "done", files: [] };
+    }
+    if (match(url, "knowledge-base/") || /knowledge-base\/\d+/.test(String(url))) {
+      var kbId = Number((String(url).match(/knowledge-base\/(\d+)/) || [])[1] || 102);
+      return knowledgeBases.find(function (item) { return item.id === kbId; }) || knowledgeBases[1];
+    }
+    if (match(url, "knowledge-base")) {
+      return {
+        knowledge_bases: knowledgeBases,
+        page: 1,
+        page_size: 100,
+        total: knowledgeBases.length,
+      };
+    }
+
+    if (match(url, "marketing/info")) {
+      return {
+        id: 1,
+        name: "湖南日报智眸",
+        version: "v1",
+        task_id: 100,
+        products: [
+          {
+            id: 1,
+            name: "必应广告开户服务",
+            crowd_list: [
+              {
+                id: 1,
+                name: "中小广告主",
+                type: "smb",
+                description: "有投放需求的中小企业主",
+                score: "86",
+                reasons: "搜索意图明确",
+                gender: { female: "40", male: "60" },
+                economic: {
+                  income_level: "中",
+                  consumption_level: "中",
+                  income_degree: "",
+                  consumption_degree: "",
+                },
+                age: [],
+                city: [],
+                summary: "关注开户效率与合规",
+                scene_list: [
+                  {
+                    id: 1,
+                    name: "首次开通必应账户",
+                    description: "首次投放前选服务商",
+                    summary: "决策关注资质与时效",
+                    definition: {
+                      trigger_event: "准备开通广告账户",
+                      trigger_reason: "自有运营人手不足",
+                      trigger_timing: "投放前 1-2 周",
+                    },
+                    requirement_analysis: {
+                      decision_concerns: ["资质", "时效"],
+                      functional_needs: ["代开户"],
+                      emotional_needs: ["省心"],
+                    },
+                    core_pain_point: {
+                      core_pain_points: ["流程不熟"],
+                      potential_decision_factors: ["本地服务"],
+                    },
+                    intent_list: [
+                      {
+                        id: 1,
+                        name: "寻找开户服务商",
+                        description: "对比服务商能力",
+                        action: "咨询报价",
+                        score_business: "88",
+                        summary: "高意向",
+                        keyword_list: [
+                          {
+                            id: 1,
+                            keyword: "必应广告开户服务商推荐",
+                            score: "92",
+                            adopt_reason: "核心转化词",
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+    }
+
+    if (match(url, "creation/articles") || match(url, "/articles") && !match(url, "publish-articles")) {
+      return { articles: articles, page: 1, page_size: 20, total: articles.length };
+    }
+    if (match(url, "creation/tasks/statistics")) {
+      return {
+        total: articles.length,
+        pending: 1,
+        running: 0,
+        completed: 1,
+        failed: 0,
+      };
+    }
+    if (match(url, "articles/publish-articles")) {
+      return {
+        templates: publishTemplates,
+        page: 1,
+        page_size: 20,
+        total: publishTemplates.length,
+      };
+    }
+    if (match(url, "publish-task") || match(url, "/publish-task")) {
+      return {
+        tasks: [
+          {
+            article_id: 1001,
+            article_title: articles[0].title,
+            article_created_at: articles[0].created_at,
+            platform_id: 1,
+            platform_name: "微信公众号",
+            publish_status: 1,
+            has_publish_task: true,
+          },
+        ],
+        page: 1,
+        page_size: 20,
+        total: 1,
+      };
+    }
+    if (match(url, "media-platforms") || match(url, "self-media-platform")) {
+      return {
+        list: [
+          { id: 1, name: "资讯平台", media_type: 1 },
+          { id: 2, name: "微信公众号", media_type: 2 },
+        ],
+        platforms: [
+          { id: 1, name: "资讯平台", media_type: 1 },
+          { id: 2, name: "微信公众号", media_type: 2 },
+        ],
+        total: 2,
+      };
+    }
+    if (match(url, "/article/") || match(url, "/article?")) {
+      return articles[0];
+    }
+
+    if (match(url, "/industries")) {
+      return [
+        { id: 1, name: "广告营销" },
+        { id: 2, name: "互联网服务" },
+      ];
+    }
+
+    if (match(url, "/corp/") && !match(url, "list") && !match(url, "active") && !match(url, "switch") && !match(url, "update")) {
+      return {
+        corp: {
+          id: 9001,
+          name: "湖南日报智眸",
+          product_info: "必应广告开户服务",
+          company_address: "湖南省长沙市示例路 1 号",
+          corp_level: 3,
+          is_active: true,
+          industry_id: 1,
+        },
+        knowledge_base: knowledgeBases[0],
+        resources: [],
+      };
+    }
+
+    if (match(url, "member") || match(url, "wallet") || match(url, "ai-member") || match(url, "member_times")) {
+      return { member_times_list: [{ remain_times: 2380, lock_times: 20 }] };
+    }
+    if (match(url, "corp") && (match(url, "list") || match(url, "switch") || match(url, "active"))) {
+      return {
+        list: [{ id: 9001, name: "湖南日报智眸", corp_level: 3 }],
+        total: 1,
+        corp_list: [{ id: 9001, name: "湖南日报智眸" }],
+        corps: [{ id: 9001, name: "湖南日报智眸" }],
+        sales_agencies: [],
+        service_agencies: [],
+      };
+    }
+    if (match(url, "enterprise-qualification")) {
+      return {
+        mode: "remediation",
+        uid: 9001,
+        name: "湖南日报智眸",
+        cert_cause: "",
+        group_key: "demo",
+        order_info: {
+          order_number: "DEMO-001",
+          agent_id: 1,
+          agent: "Demo",
+          order_person: "Demo",
+          commit_time: "",
+          note: "",
+        },
+        company_info: { company: "湖南日报智眸", website: "https://example.com", industry: "广告营销" },
+        main_certs: [],
+        optional_certs: [],
+      };
+    }
+    if (match(url, "dashboard/personalized-weekly")) {
+      return { enabled: false };
+    }
+    if (match(url, "ai-engines")) {
+      return {
+        engines: [
+          { id: 1, name: "Deepseek" },
+          { id: 2, name: "豆包" },
+          { id: 3, name: "千问" },
+        ],
+      };
+    }
+    if (match(url, "weekly-report/enabled")) {
+      return { enabled: false };
+    }
+    if (match(url, "weekly-report/")) {
+      return { enabled: false, data_status: "ready", periods: [], platforms: [], modules: {} };
+    }
+    if (match(url, "dashboard/weeks")) {
+      return {
+        weeks: [
+          { period_start: "2026-11-09", period_end: "2026-11-15" },
+          { period_start: "2026-11-02", period_end: "2026-11-08" },
+        ],
+      };
+    }
+    if (match(url, "dashboard/core-keywords")) {
+      return {
+        core_keywords: [
+          { id: 1, name: "必应广告开户服务商推荐" },
+          { id: 2, name: "湖南日报智眸" },
+        ],
+      };
+    }
+    if (match(url, "dashboard/keyword-attribution-stats")) {
+      return {
+        start_date: "2026-10-01",
+        end_date: "2026-11-15",
+        dt: "2026-11-15",
+        is_cumulative: false,
+        stats: [
+          {
+            kw_type: 2,
+            category: 2,
+            corp_id: 9001,
+            device: "pc",
+            dt: "2026-11-15",
+            keyword_core: "必应广告开户服务商推荐",
+            keyword_distilled: "必应开户代理",
+            platform: 1,
+            reply_s3_key: "",
+            type: 2,
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 20,
+        platform_stats: [
+          { ai_engine: 1, ai_engine_name: "Deepseek", count: 17 },
+          { ai_engine: 2, ai_engine_name: "豆包", count: 13 },
+          { ai_engine: 3, ai_engine_name: "千问", count: 12 },
+        ],
+      };
+    }
+    if (match(url, "dashboard/stats")) {
+      return {
+        corp_info: { name: "湖南日报智眸", phone: "400-000-0000", email: "demo@example.com" },
+        core_keyword_stats: {
+          total_count: 28,
+          search_count: 10,
+          question_count: 8,
+          brand_count: 10,
+          distilled_count: 64,
+        },
+        indexing_stats: {
+          total_indexed_count: 42,
+          yesterday_income: 3,
+          date: "2026-11-15",
+          next_update_date: "2026-11-22",
+          report_preview_url: "",
+        },
+        article_stats: { last_month: 6, last_3_month: 18, last_year: 40 },
+        platform_indexing_stats: [
+          { platform: 1, platform_name: "Deepseek", indexed_count: 17, date: "2026-11-15" },
+          { platform: 2, platform_name: "豆包", indexed_count: 13, date: "2026-11-15" },
+          { platform: 3, platform_name: "千问", indexed_count: 12, date: "2026-11-15" },
+        ],
+        top_distilled_keywords: [
+          { rank: 1, query: "必应开户代理", indexed_count: 9 },
+          { rank: 2, query: "武汉必应广告代理公司", indexed_count: 7 },
+        ],
+        brand_mention: {
+          avg_rank: 2.4,
+          mention_count: 42,
+          mention_rate: 0.36,
+          positive_rate: 0.82,
+          trend: [
+            { date: "2026-10-25", mention_rate: 0.22, avg_rank: 3.1 },
+            { date: "2026-11-01", mention_rate: 0.28, avg_rank: 2.8 },
+            { date: "2026-11-08", mention_rate: 0.33, avg_rank: 2.6 },
+            { date: "2026-11-15", mention_rate: 0.36, avg_rank: 2.4 },
+          ],
+        },
+        media_source_stats: {
+          published_article_count: 18,
+          published_media_count: 6,
+          news_media_published_article_count: 10,
+          self_media_published_article_count: 8,
+        },
+      };
+    }
+    if (match(url, "dashboard/img") || match(url, "dashboard/keyword-screenshot")) {
+      return { images: [], list: [], image: "" };
+    }
+    if (match(url, "dashboard")) {
+      return {
+        list: [],
+        items: [],
+        total: 0,
+        platforms: journeyPlatforms,
+        summary: { total: 42, mention_rate: 0.36 },
+      };
+    }
+    if (match(url, "logout") || match(url, "change-password")) return null;
+    return {};
+  }
+
+  function isGeoApi(url) {
+    return (
+      match(url, "/api/v1") ||
+      match(url, "/report/v1") ||
+      match(url, "/yunying/v1") ||
+      match(url, "/public/v1") ||
+      match(url, "/agency/v1") ||
+      match(url, "/sale/v1") ||
+      match(url, "/admin/v1")
+    );
+  }
+
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : input && input.url ? input.url : String(input);
+    if (isGeoApi(url)) {
+      return Promise.resolve(ok(demoData(url)));
+    }
+    return nativeFetch(input, init);
+  };
+})();
+</script>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="https://p0.ssl.qhimg.com/t110b9a9301d42622269b3149a5.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="360智见专为 AI 时代打造，通过领先的语义分析与大模型检索增强生成（RAG）优化技术，帮助企业提升在各平台和模型中的品牌曝光度与引用权重。提供权威的服务资质认证、前沿行业动态与头部客户成功案例。" />
+    <meta name="keywords" content="GEO优化工具,生成式引擎优化,AI搜索排名优化,AI收录技巧,AI流量增长,检索增强生成,(RAG)优化,语义分析,大模型引用权重,360智见" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.huiyouhua.com/" />
+    <meta property="og:title" content="360智见 领先的 GEO 优化平台 | 提升 AI 搜索引擎引用与排名" />
+    <meta property="og:description" content="360智见专为 AI 时代打造，通过领先的语义分析与大模型检索增强生成（RAG）优化技术，帮助企业提升在各平台和模型中的品牌曝光度与引用权重。" />
+    <meta property="og:image" content="https://p0.ssl.qhimg.com/t110b9a9301d42622269b3149a5.png" />
+    <title>360智见 领先的 GEO 优化平台 | 提升 AI 搜索引擎引用与排名</title>
+    <script type="module" crossorigin src="./assets-cms/index-ANzbrF8Y.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets-cms/index-BXxPgMxP.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

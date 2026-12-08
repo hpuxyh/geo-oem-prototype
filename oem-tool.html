@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <script>
+/* 复用研发 Demo 预置本地会话（支持 URL ?tenant= 联动顶部代理商切换，无需后端） */
+(function () {
+  var qs = new URLSearchParams(window.location.search);
+  var reqTid = qs.get("tenant") || "";
+  var fallback = {
+    "OEM-001": { id: "OEM-001", name: "青屿数字科技", brand: "青屿增长", color: "#1664ff" },
+    "OEM-002": { id: "OEM-002", name: "海港品牌咨询", brand: "海港增长", color: "#0891b2" },
+    "OEM-003": { id: "OEM-003", name: "北辰企业服务", brand: "北辰 GEO", color: "#6366f1" }
+  };
+  var tenant = fallback[reqTid] || null;
+  if (!tenant && reqTid) {
+    try {
+      var list = JSON.parse(localStorage.getItem("geo-oem-hq-v9") || "[]");
+      var hit = Array.isArray(list) ? list.find(function (p) { return p && p.id === reqTid; }) : null;
+      if (hit) tenant = { id: hit.id, name: hit.name, brand: hit.brand, color: hit.color || "#1664ff" };
+    } catch (e) {}
+  }
+  if (!tenant) {
+    var m = document.cookie.match(/(?:^|; )geo-oem-tenant=([^;]+)/);
+    var cTid = m ? decodeURIComponent(m[1]) : "";
+    tenant = fallback[cTid] || fallback["OEM-001"];
+  }
+  if (qs.get("brand")) tenant = Object.assign({}, tenant, { brand: qs.get("brand") });
+  if (qs.get("color")) tenant = Object.assign({}, tenant, { color: qs.get("color") });
+  var session = {
+    account: "oem",
+    name: "OEM 管理员",
+    role: "全部系统",
+    allowedApps: [],
+    company: tenant.name,
+    userId: 1,
+    clientLogin: true,
+    tenant: tenant
+  };
+  document.cookie = "geo-oem-session=" + encodeURIComponent(JSON.stringify(session)) + "; path=/; max-age=43200; SameSite=Lax";
+  document.cookie = "geo-oem-tenant=" + encodeURIComponent(tenant.id) + "; path=/; max-age=2592000; SameSite=Lax";
+})();
+</script>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="https://p0.ssl.qhimg.com/t110b9a9301d42622269b3149a5.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GEO OEM · 工具版客户端</title>
+    <script>window.__OEM_APP__ = "tool";</script>
+    <script type="module" crossorigin src="./assets-oem/main-visiGGRQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets-oem/main-DKv24Ssc.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

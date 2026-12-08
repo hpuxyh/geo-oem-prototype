@@ -2213,10 +2213,9 @@ function preview(order=sampleOrder(),compact=false,forcedEdition='') {
   const params = new URLSearchParams({tenant:tenantId,brand:cfg.brand||data.brand,color:cfg.color||data.color,version:ver});
   if (!isTool) params.set('svcRole', 'client');
   if (order) Object.entries({order:order.id,project:order.customer,industry:order.industry,status:order.service,start:order.start,end:order.end,published:order.published,plan:orderVersion(order.package),rank:order.rank}).forEach(([key,value])=>params.set(key,value));
-  const targetFile = isTool ? './client-tool.html' : './client.html';
-  const hash = '#report';
+  const targetFile = isTool ? './oem-tool.html' : './oem-svc-client.html';
   const label = compact ? (isTool ? '工具版·客户端 ↗' : '服务版·客户端 ↗') : (isTool ? '预览工具版·客户端 ↗' : '预览服务版·客户端 ↗');
-  return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}${hash}">${label}</a>`;
+  return `<a class="${compact ? 'order-preview' : 'button'}" target="_blank" rel="noopener" href="${targetFile}?${esc(params.toString())}">${label}</a>`;
 }
 function overview() {
   const unassigned = data.orders.filter(o=>orderVersion(o.package)==='服务版'&&!o.owner);

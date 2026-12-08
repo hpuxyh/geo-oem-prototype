@@ -1,0 +1,1 @@
+import{ht as e}from"./main-visiGGRQ.js";import{n as t,t as n}from"./shell-CktsC4p_.js";var r=e(),i={App:e=>(0,r.jsx)(t,{...e,edition:`tool`,pages:n})};export{i as default};
