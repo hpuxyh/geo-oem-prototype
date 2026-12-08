@@ -1649,7 +1649,7 @@ dd {
 @media (max-width: 720px) { .word-tier-grid { grid-template-columns: 1fr; } }
 </style>
 <link rel="stylesheet" href="./admin-theme-pro.css?v=20261208e">
-<link rel="stylesheet" href="./admin-clean.css?v=20261208e">
+<link rel="stylesheet" href="./admin-clean.css?v=20261208f">
 </head>
 <body data-role="">
 <div class="layout">
@@ -1668,7 +1668,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261208d"></script>
+<script src="./platform-config.js?v=20261208f"></script>
 <script src="./order-source-wallet.js?v=20261208d"></script>
 <script src="./order-period.js"></script>
 <script src="./geo-industry.js"></script>
@@ -2897,6 +2897,7 @@ function partnerBalBar() {
 let walletTab = ['ledger','rules','orders'].includes(portalParams.get('wtab')) ? portalParams.get('wtab') : 'ledger'; // 'ledger' | 'rules' | 'orders'
 let ledgerChannel = 'all'; // 'all' | '网页端' | 'API' | 'CRM'
 let ledgerFilter = '全部';
+let ledgerSubFilter = 'all'; // 单功能细查（售前 4 项 / 套餐 6 项 / 周报 / 信源细项等）
 let ledgerApiFilter = { modKey: 'all', billingMode: 'all', accountId: 'all', term: '' };
 let walletOrderVer = '全部版本';
 let walletOrderTerm = '';
@@ -3015,7 +3016,7 @@ function walletLedgerPanel(recs) {
   const orderTypes = ['新建订单','订单续费'];
   const expandTypes = ['订单扩容包','订单调额扩容'];
   const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
-  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣') || r.type === '周报 API';
+  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣') || r.type === '周报 API' || r.type === '周报';
   const matchBiz = (r, g) => {
     if (g === '全部') return true;
     if (g === 'CRM 充值') return String(r.type || '').includes('充值');
@@ -3027,8 +3028,48 @@ function walletLedgerPanel(recs) {
     if (g === '套餐抵扣 / 周报') return quotaTypes(r);
     return r.type === g;
   };
-  const bizGroups = ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报'];
+  const bizGroups = ledgerChannel === '网页端'
+    ? ['全部','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报']
+    : ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报'];
   if (!bizGroups.includes(ledgerFilter)) ledgerFilter = '全部';
+
+  const subKeyOf = r => {
+    if (r.modKey) return r.modKey;
+    const t = String(r.type || '');
+    if (t === '推词' || t === '选词工具') return 'kw_recommend';
+    if (t === '售前报价' || t === '报价') return 'quote';
+    if (t === '售前基线测算') return 'baseline';
+    if (t === '售前报告') return 'diagnosis';
+    if (t === '交付报告') return 'after_sales_report';
+    if (t === '划拨信源花费') return 'source_alloc';
+    if (t === '余额回拨') return 'source_return';
+    if (t === '三方信源发稿' || t === '信源发稿' || r.isSourceWallet) return 'source_pub';
+    if (t.includes('知识库')) return 'kb_marketing';
+    if (t.includes('生词')) return 'kw_expand';
+    if (t.includes('生文')) return 'content_gen';
+    if (t.includes('图文')) return 'image_text';
+    if (t.includes('视频')) return 'video_gen';
+    if (t.includes('爬虫')) return 'crawler';
+    if (t === '周报 API' || t === '周报') return 'weekly_report';
+    return '';
+  };
+  const SUB_PILLS_BY_BIZ = {
+    '全部': [
+      ['all', '全部功能'],
+      ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告'],
+      ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['weekly_report', '周报'],
+      ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['after_sales_report', '交付报告']
+    ],
+    '售前工具': [
+      ['all', '全部售前'], ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告']
+    ],
+    '套餐抵扣 / 周报': [
+      ['all', '全部套餐 / 周报'], ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['weekly_report', '周报']
+    ],
+    '三方信源': [
+      ['all', '全部信源'], ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['source_return', '余额回拨']
+    ]
+  };
 
   if (ledgerChannel === 'API') {
     const catalog = getCoreApiCatalog(tenantId);
@@ -3090,7 +3131,10 @@ function walletLedgerPanel(recs) {
   }
 
   const channelScoped = ledgerChannel === 'all' ? unified : unified.filter(r => chOf(r) === ledgerChannel);
-  const filtered = channelScoped.filter(r => matchBiz(r, ledgerFilter));
+  const bizScoped = channelScoped.filter(r => matchBiz(r, ledgerFilter));
+  const subPills = ledgerChannel !== 'CRM' ? (SUB_PILLS_BY_BIZ[ledgerFilter] || null) : null;
+  if (!subPills || !subPills.some(([k]) => k === ledgerSubFilter)) ledgerSubFilter = 'all';
+  const filtered = ledgerSubFilter === 'all' ? bizScoped : bizScoped.filter(r => subKeyOf(r) === ledgerSubFilter);
   const apiCount = filtered.filter(r => chOf(r) === 'API').length;
   const apiPaidSum = filtered.filter(r => chOf(r) === 'API' && Number(r.amount || 0) < 0)
     .reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
@@ -3107,12 +3151,21 @@ function walletLedgerPanel(recs) {
         <button type="button" data-ledger-all-export style="min-height:30px;padding:3px 11px;font-size:12px">导出 CSV</button>
       </div>
     </div>
-    ${ledgerChannel !== 'CRM' ? `<div class="filters" style="padding-top:10px;padding-bottom:10px">
+    ${ledgerChannel !== 'CRM' ? `<div class="filters" style="padding-top:10px;padding-bottom:10px;${subPills ? 'border-bottom:1px solid #edf2f9' : ''}">
       <div class="wallet-pills" role="group" aria-label="按科目筛选">
         <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">科目</span>
         ${bizGroups.map(g => {
           const cnt = channelScoped.filter(r => matchBiz(r, g)).length;
           return `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    </div>` : ''}
+    ${subPills ? `<div class="filters" style="padding-top:9px;padding-bottom:10px">
+      <div class="wallet-pills" role="group" aria-label="按单功能细查">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">功能</span>
+        ${subPills.map(([k, lbl]) => {
+          const cnt = k === 'all' ? bizScoped.length : bizScoped.filter(r => subKeyOf(r) === k).length;
+          return `<button type="button" class="wallet-pill" data-ledger-sub="${k}" aria-pressed="${ledgerSubFilter===k}" style="min-height:28px;padding:2px 10px;font-size:12px">${lbl} (${cnt})</button>`;
         }).join('')}
       </div>
     </div>` : ''}
@@ -3308,12 +3361,20 @@ document.addEventListener('click', e => {
   if (lc) {
     ledgerChannel = lc.dataset.ledgerChannel || 'all';
     if (ledgerChannel === 'CRM') ledgerFilter = '全部';
+    ledgerSubFilter = 'all';
     render();
     return;
   }
   const lf = e.target.closest('[data-ledger-filter]');
   if (lf) {
     ledgerFilter = lf.dataset.ledgerFilter;
+    ledgerSubFilter = 'all';
+    render();
+    return;
+  }
+  const ls = e.target.closest('[data-ledger-sub]');
+  if (ls) {
+    ledgerSubFilter = ls.dataset.ledgerSub || 'all';
     render();
     return;
   }

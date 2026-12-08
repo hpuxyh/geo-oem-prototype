@@ -7,7 +7,7 @@ const GLOBAL_API_LOG_STORAGE_KEY = 'geo-oem-api-cfg-v6';
 // ============================================================================
 // 演示种子数据版本：种子账务数据升级后，自动清理旧版本本地缓存（仅清理账务/订单相关键，不影响 CMS 客户端演示数据）
 // ============================================================================
-const GEO_SEED_VERSION = '2026-12-08-ledger-v3';
+const GEO_SEED_VERSION = '2026-12-08-ledger-v4';
 (function migrateGeoSeedData() {
   try {
     if (localStorage.getItem('geo-oem-seed-version') === GEO_SEED_VERSION) return;
@@ -24,9 +24,16 @@ const GEO_SEED_VERSION = '2026-12-08-ledger-v3';
 //       API 售前 4 项使用代理商凭证直调（不绑定销售账号），网页端销售工具记录归属对应销售。
 // ============================================================================
 const SHARED_DEFAULT_RECORDS = Object.freeze([
-  { id:'LS-1211', time:'2026-12-04 10:20', partner:'OEM-001', type:'交付报告', channel:'网页端', desc:'优化师「许澄」生成订单交付报告「远山智能 · GEO-261107」（¥25.00/份）', amount:-25.00, after:18219.00 },
-  { id:'LS-1210', time:'2026-12-03 14:25', partner:'OEM-001', type:'售前报价', channel:'网页端', desc:'销售「林佳」使用售前报价工具 × 1 次（¥3.00/次）', amount:-3.00, after:18244.00 },
-  { id:'LS-1209', time:'2026-12-03 14:10', partner:'OEM-001', type:'推词', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18247.00 },
+  { id:'LS-1215', time:'2026-12-04 16:20', partner:'OEM-001', type:'套餐抵扣 · 生文', modKey:'content_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成 GEO 文章 × 1 篇（扣套餐 1 篇 · 余 67）', amount:0.00, after:18219.00 },
+  { id:'LS-1214', time:'2026-12-04 15:05', partner:'OEM-001', type:'套餐抵扣 · 图文', modKey:'image_text', billingMode:'套餐额度抵扣', channel:'网页端', desc:'客户「知禾软件 · GEO-261104」生成图文内容 × 1 篇（扣套餐 1 篇 · 余 18）', amount:0.00, after:18219.00 },
+  { id:'LS-1213', time:'2026-12-04 14:10', partner:'OEM-001', type:'套餐抵扣 · 爬虫', modKey:'crawler', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「周言」在订单「木石家居 · GEO-261098」发起掉榜复测 × 1 次（扣套餐 1 次 · 余 41）', amount:0.00, after:18219.00 },
+  { id:'LS-1216', time:'2026-12-04 11:45', partner:'OEM-001', type:'套餐抵扣 · 生词', modKey:'kw_expand', billingMode:'套餐额度抵扣', channel:'网页端', desc:'客户「知禾软件 · GEO-261104」创建拓展词包 × 1 次（扣套餐 1 次 · 余 21）', amount:0.00, after:18219.00 },
+  { id:'LS-1217', time:'2026-12-04 11:10', partner:'OEM-001', type:'套餐抵扣 · 知识库', modKey:'kb_marketing', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」更新企业营销知识库 × 1 次（扣套餐 1 次 · 余 5）', amount:0.00, after:18219.00 },
+  { id:'LS-1211', time:'2026-12-04 10:20', partner:'OEM-001', type:'交付报告', modKey:'after_sales_report', channel:'网页端', desc:'优化师「许澄」生成订单交付报告「远山智能 · GEO-261107」（¥25.00/份）', amount:-25.00, after:18219.00 },
+  { id:'LS-1218', time:'2026-12-03 17:30', partner:'OEM-001', type:'套餐抵扣 · 视频', modKey:'video_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成短视频脚本 × 1 条（扣套餐 1 条 · 余 2）', amount:0.00, after:18244.00 },
+  { id:'LS-1219', time:'2026-12-03 16:00', partner:'OEM-001', type:'周报', modKey:'weekly_report', billingMode:'含于爬虫计费', channel:'网页端', desc:'订单「木石家居 · GEO-261098」自动生成监测周报 × 1 份（随爬虫计费 ¥0）', amount:0.00, after:18244.00 },
+  { id:'LS-1210', time:'2026-12-03 14:25', partner:'OEM-001', type:'售前报价', modKey:'quote', channel:'网页端', desc:'销售「林佳」使用售前报价工具 × 1 次（¥3.00/次）', amount:-3.00, after:18244.00 },
+  { id:'LS-1209', time:'2026-12-03 14:10', partner:'OEM-001', type:'推词', modKey:'kw_recommend', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18247.00 },
   { id:'LS-1208', reqId:'REQ-883120', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18252.00 },
   { id:'LS-1212', time:'2026-12-03 10:15', partner:'OEM-002', type:'推词', channel:'网页端', desc:'销售「姚琪」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:3955.00 },
   { id:'LS-1207', reqId:'REQ-771208', time:'2026-12-02 15:40', partner:'OEM-002', type:'交付报告', channel:'API', desc:'订单「恒拓精密 · GEO-261092」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:3960.00 },
@@ -39,6 +46,7 @@ const SHARED_DEFAULT_RECORDS = Object.freeze([
   { id:'LS-1108', time:'2026-11-19 13:18', partner:'OEM-001', type:'售前基线测算', channel:'网页端', desc:'销售「陈乔」发起售前基线测算 × 1 次（¥15.00/次）', amount:-15.00, after:18445.00 },
   { id:'LS-1107', time:'2026-11-19 10:42', partner:'OEM-001', type:'售前报告', channel:'网页端', desc:'销售「陈乔」生成售前诊断报告 × 1 份（¥25.00/份）', amount:-25.00, after:18460.00 },
   { id:'LS-1106', time:'2026-11-16 15:20', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建服务版订单「星海精密」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-4500.00, after:18500.00 },
+  { id:'LS-1111', time:'2026-11-16 11:05', partner:'OEM-001', type:'三方信源发稿', modKey:'source_pub', billingMode:'订单信源余额', isSourceWallet:true, orderId:'GEO-261104', customer:'知禾软件', orderSourceAfter:2932.00, channel:'网页端', desc:'订单「知禾软件 · GEO-261104」网页端发布三方信源 · 品牌资讯站 × 1 篇（扣本单信源余额）', amount:-68.00, after:23000.00 },
   { id:'LS-1105', time:'2026-11-15 16:30', partner:'OEM-002', type:'划拨信源花费', channel:'网页端', desc:'向订单「恒拓精密 · GEO-261092」划拨信源发稿花费（资金转入订单）', amount:-2000.00, after:4000.00 },
   { id:'LS-1110', time:'2026-11-14 11:12', partner:'OEM-001', type:'划拨信源花费', channel:'网页端', desc:'向订单「知禾软件 · GEO-261104」划拨信源发稿花费（资金转入订单）', amount:-3000.00, after:23000.00 },
   { id:'LS-1104', time:'2026-11-14 11:10', partner:'OEM-001', type:'新建订单', channel:'网页端', desc:'新建工具版订单「知禾软件」进阶版套餐 · 固定 3 个月（含 6 项套餐额度）', amount:-1500.00, after:26000.00 },
@@ -137,7 +145,7 @@ const LEDGER_TYPE_GROUP = Object.freeze({
 function ledgerGroupOf(type) {
   const t = String(type || '');
   if (LEDGER_TYPE_GROUP[t]) return LEDGER_TYPE_GROUP[t];
-  if (t.startsWith('套餐抵扣') || t === '周报 API') return 'quota';
+  if (t.startsWith('套餐抵扣') || t === '周报 API' || t === '周报') return 'quota';
   return 'other';
 }
 
@@ -604,14 +612,23 @@ const API_MOD_TO_LEDGER_TYPE = Object.freeze({
 });
 
 const LEDGER_TYPE_TO_API_MOD = Object.freeze({
-  '推词':       'kw_recommend',
-  '选词工具':   'kw_recommend',
-  '售前报价':   'quote',
-  '报价':       'quote',
-  '售前基线测算': 'baseline',
-  '售前报告':   'diagnosis',
-  '交付报告':   'after_sales_report',
-  '三方信源发稿': 'source_pub'
+  '推词':          'kw_recommend',
+  '选词工具':      'kw_recommend',
+  '售前报价':      'quote',
+  '报价':          'quote',
+  '售前基线测算':  'baseline',
+  '售前报告':      'diagnosis',
+  '交付报告':      'after_sales_report',
+  '三方信源发稿':  'source_pub',
+  '信源发稿':      'source_pub',
+  '套餐抵扣 · 知识库': 'kb_marketing',
+  '套餐抵扣 · 生词':   'kw_expand',
+  '套餐抵扣 · 生文':   'content_gen',
+  '套餐抵扣 · 图文':   'image_text',
+  '套餐抵扣 · 视频':   'video_gen',
+  '套餐抵扣 · 爬虫':   'crawler',
+  '周报 API':      'weekly_report',
+  '周报':          'weekly_report'
 });
 
 function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
@@ -632,7 +649,7 @@ function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
     const billingMode = rawMode === '销售月额度实扣' ? '扣代理商总账户' : rawMode;
     const orderId = r.orderId || log?.orderId || '';
     const isAgency = log?.accountType === 'agency' || log?.accountType === 'sales' || orderId === 'AGENCY' || String(orderId).startsWith('SALES-') || String(r.desc || '').includes('代理商凭证直调') || String(r.desc || '').includes('销售账号');
-    const modKey = r.modKey || log?.modKey || (ch === 'API' ? (LEDGER_TYPE_TO_API_MOD[r.type] || '') : '');
+    const modKey = r.modKey || log?.modKey || LEDGER_TYPE_TO_API_MOD[r.type] || '';
     const callTime = log?.callTime || r.callTime || r.time || '';
     const billTime = log?.billTime || r.billTime || callTime;
     unified.push({
