@@ -2518,8 +2518,13 @@ function hqSimpleBillingPage() {
     ? getUnifiedLedgerRecords(recs, periodApiLogs)
     : recs;
   const ledgerSrc = billingFilter.source || 'all';
+  const ledgerMod = billingFilter.apiMod || 'all';
   const visibleRecs = unifiedRecs.filter(r => {
-    if (ledgerSrc === 'api') return r.channel === 'API';
+    if (ledgerSrc === 'api') {
+      if (r.channel !== 'API') return false;
+      if (ledgerMod !== 'all' && r.modKey !== ledgerMod) return false;
+      return true;
+    }
     if (ledgerSrc === 'web') return r.channel !== 'API';
     return true;
   });
@@ -2579,6 +2584,10 @@ function hqSimpleBillingPage() {
    <section class="panel"><div class="pad">${section('CRM 充值入账与全量扣费流水（网页端 + 每一次 API 调用）', `<div class="actions" style="flex-wrap:wrap">
      <button type="button" class="${ledgerSrc === 'all' ? 'primary' : ''}" data-hq-ledger-src="all" style="min-height:30px;padding:3px 11px;font-size:12px">全部（${unifiedRecs.length}）</button>
      <button type="button" class="${ledgerSrc === 'api' ? 'primary' : ''}" data-hq-ledger-src="api" style="min-height:30px;padding:3px 11px;font-size:12px">仅看 API 调用（${hqApiCount} · 实扣 ¥${hqApiPaid.toFixed(2)}）</button>
+     ${ledgerSrc === 'api' ? `<select id="hq-ledger-api-mod" aria-label="按 API 类型筛选" style="min-height:30px;padding:3px 26px 3px 9px;font-size:12px">
+       <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 13 项 API 类型</option>
+       ${GLOBAL_API_PRICE_ITEMS.map(item => `<option value="${esc(item.apiKey)}" ${ledgerMod === item.apiKey ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
+     </select>` : ''}
      <button type="button" class="${ledgerSrc === 'web' ? 'primary' : ''}" data-hq-ledger-src="web" style="min-height:30px;padding:3px 11px;font-size:12px">网页端与 CRM（${unifiedRecs.length - hqApiCount}）</button>
    </div>`)}</div>
      ${table(['流水号 / Request ID','时间','代理商','来源','科目 / 计费方式','说明','花费 / 变动金额','变动后余额'], visibleRecs.slice(0, 100).map(r => {
@@ -2621,6 +2630,12 @@ function hqSimpleBillingPage() {
    </section>`;
 }
 
+document.addEventListener('change', e => {
+  if (e.target.id === 'hq-ledger-api-mod') {
+    billingFilter.apiMod = e.target.value || 'all';
+    render();
+  }
+});
 document.addEventListener('click', e => {
   const cb = e.target.closest('[data-hq-charge]');
   if (cb) hqRechargeModal(cb.dataset.hqCharge);

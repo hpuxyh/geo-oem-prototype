@@ -2928,6 +2928,7 @@ function partnerBalBar() {
 
 let walletTab = ['ledger','rules','orders'].includes(portalParams.get('wtab')) ? portalParams.get('wtab') : 'ledger'; // 'ledger' | 'rules' | 'orders'
 let ledgerFilter = '全部';
+let ledgerApiFilter = { modKey: 'all', billingMode: 'all', accountId: 'all', term: '' };
 let walletOrderVer = '全部版本';
 let walletOrderTerm = '';
 
@@ -2956,20 +2957,148 @@ function openRateRulesModal() {
   );
 }
 
+const LEDGER_API_TYPE_PILLS = Object.freeze([
+  ['all', '全部类型'],
+  ['kw_recommend', '推词'],
+  ['quote', '报价'],
+  ['baseline', '基线'],
+  ['diagnosis', '诊断报告'],
+  ['kb_marketing', '知识库'],
+  ['kw_expand', '生词'],
+  ['content_gen', '生文'],
+  ['image_text', '图文'],
+  ['video_gen', '生视频'],
+  ['source_pub', '发文信源'],
+  ['crawler', '爬虫'],
+  ['after_sales_report', '售后报告'],
+  ['weekly_report', '周报']
+]);
+
+function filterLedgerApiRecords(apiRecs) {
+  const term = String(ledgerApiFilter.term || '').trim().toLowerCase();
+  return apiRecs.filter(r => {
+    if (ledgerApiFilter.modKey !== 'all' && r.modKey !== ledgerApiFilter.modKey) return false;
+    if (ledgerApiFilter.billingMode !== 'all') {
+      const bm = r.billingMode || '';
+      if (ledgerApiFilter.billingMode === 'agency_direct') {
+        if (!['扣代理商总账户', '按份收费'].includes(bm)) return false;
+      } else if (bm !== ledgerApiFilter.billingMode) return false;
+    }
+    if (ledgerApiFilter.accountId !== 'all' && r.orderId !== ledgerApiFilter.accountId) return false;
+    if (term) {
+      const hay = `${r.reqId || ''} ${r.id || ''} ${r.orderId || ''} ${r.customer || ''} ${r.apiMod || ''} ${r.type || ''} ${r.apiPath || ''} ${r.desc || ''}`.toLowerCase();
+      if (!hay.includes(term)) return false;
+    }
+    return true;
+  });
+}
+
+function renderLedgerApiTable(apiFiltered) {
+  const sumAll = apiFiltered.reduce((s, r) => s + (Number(r.amount || 0) < 0 ? Math.abs(Number(r.amount)) : 0), 0);
+  const sumAgency = apiFiltered.reduce((s, r) => s + (!r.isSourceWallet && Number(r.amount || 0) < 0 ? Math.abs(Number(r.amount)) : 0), 0);
+  const sumSource = apiFiltered.reduce((s, r) => s + (r.isSourceWallet && Number(r.amount || 0) < 0 ? Math.abs(Number(r.amount)) : 0), 0);
+  const freeCnt = apiFiltered.filter(r => Number(r.amount || 0) === 0).length;
+  return table(
+    ['请求 / 结算时间', 'Request ID / 状态', '调用账号（订单 / 销售）', 'API 类型 / 接口路径', '计费方式 / 用量', '单次花费', '调用后余额'],
+    apiFiltered.slice(0, 200).map(r => {
+      const amt = Number(r.amount || 0);
+      const zero = amt === 0;
+      const isSales = r.accountType === 'sales' || String(r.orderId || '').startsWith('SALES-');
+      const vTone = isSales ? 'amber' : (r.version === '工具版' ? 'green' : 'blue');
+      const acctCell = isSales
+        ? `${badge('销售账号', 'amber')} <b>${esc(String(r.customer || r.orderId).replace(/^销售账号\s*·\s*/, ''))}</b><br><small class="muted">${esc(r.orderId || '—')}</small>`
+        : `<b>${esc(r.orderId || '—')}</b> ${badge(r.version || '服务版', vTone)}<br><small class="muted">${esc(r.customer || '—')}</small>`;
+      const timeCell = `<small style="white-space:nowrap">请求 ${esc(r.callTime || r.time || '—')}<br><span class="muted">结算 ${esc((r.billTime || r.callTime || r.time || '—').slice(11) || (r.billTime || r.time || '—'))}${r.ms ? ' · ' + r.ms + ' ms' : ''}</span></small>`;
+      const idCell = `<small style="font-family:ui-monospace,monospace">${esc(r.reqId || r.id)}</small><br>${badge(String(r.status || 200) + ' OK', 'green')}`;
+      const modCell = `<b>${esc(r.apiMod || r.type)}</b><br><span class="api-path-code">${esc(r.apiPath || '—')}</span>`;
+      const modeTone = zero ? 'green' : (r.isSourceWallet ? 'amber' : 'blue');
+      const modeCell = `${badge(r.billingMode || '扣代理商总账户', modeTone)}<br><small class="muted">${esc(r.qty || '1 次')}${r.quotaNote ? ' · ' + esc(r.quotaNote) : ''}</small>`;
+      const amtCell = zero
+        ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted" style="white-space:nowrap">${esc(r.billingMode || '套餐额度抵扣')}</small>`
+        : (r.isSourceWallet
+            ? `<b style="color:#b45309;white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b><br><small class="muted" style="white-space:nowrap">扣订单信源余额</small>`
+            : `<b style="color:var(--red);white-space:nowrap">-¥${Math.abs(amt).toLocaleString('zh-CN',{minimumFractionDigits:2})}</b><br><small class="muted" style="white-space:nowrap">扣代理商总账户</small>`);
+      const balCell = r.isSourceWallet
+        ? `<span style="white-space:nowrap">总账 ¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ¥' + r.orderSourceAfter.toLocaleString('zh-CN',{minimumFractionDigits:2}) : '总余额不变'}</small>`
+        : `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span>`;
+      return [timeCell, idCell, acctCell, modCell, modeCell, amtCell, balCell];
+    })
+  ) + `<div class="table-foot">共 <b>${apiFiltered.length}</b> 次 API 调用明细 · 实扣合计 <b style="color:var(--blue)">¥${sumAll.toFixed(2)}</b>（扣代理商总账户 ¥${sumAgency.toFixed(2)} · 扣订单信源 ¥${sumSource.toFixed(2)} · 套餐抵扣/随爬虫免费 ${freeCnt} 次）</div>`;
+}
+
 function walletLedgerPanel(recs) {
   const apiLogs = (getApiCfg(tenantId).logs || []).map(l => ({ ...l, partner: tenantId }));
   const unified = typeof getUnifiedLedgerRecords === 'function'
     ? getUnifiedLedgerRecords(recs, apiLogs)
     : recs;
+  const allApiRecs = unified.filter(r => r.channel === 'API');
   const filterGroups = ['全部','API 调用','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告'];
   const salesTypes = ['推词','选词工具','售前报价','报价','售前基线测算','售前报告'];
   const orderTypes = ['新建订单','订单续费'];
   const expandTypes = ['订单扩容包','订单调额扩容'];
   const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
   if (!filterGroups.includes(ledgerFilter)) ledgerFilter = '全部';
+
+  if (ledgerFilter === 'API 调用') {
+    const catalog = getCoreApiCatalog(tenantId);
+    const modCounts = {};
+    allApiRecs.forEach(r => { if (r.modKey) modCounts[r.modKey] = (modCounts[r.modKey] || 0) + 1; });
+    const acctOpts = new Map();
+    allApiRecs.forEach(r => {
+      if (r.orderId && !acctOpts.has(r.orderId)) {
+        const isSales = r.accountType === 'sales' || String(r.orderId).startsWith('SALES-');
+        acctOpts.set(r.orderId, isSales ? `${r.customer || r.orderId}（销售账号）` : `${r.orderId} · ${r.customer || '订单账号'}`);
+      }
+    });
+    if (ledgerApiFilter.accountId !== 'all' && !acctOpts.has(ledgerApiFilter.accountId)) ledgerApiFilter.accountId = 'all';
+    const apiFiltered = filterLedgerApiRecords(allApiRecs);
+    const apiPaidSum = apiFiltered.filter(r => Number(r.amount || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+    const apiZeroCnt = apiFiltered.filter(r => Number(r.amount || 0) === 0).length;
+    return `<section class="panel" id="ledgerApiPanel">
+      <div class="filters" style="justify-content:space-between;row-gap:8px;border-bottom:1px solid #edf2f9">
+        <div class="wallet-pills">
+          ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${allApiRecs.length})` : ''}</button>`).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <small class="muted">当前命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次调用（实扣 <b>¥${apiPaidSum.toFixed(2)}</b> · 套餐抵扣/免费 ${apiZeroCnt} 次）</small>
+          <a href="#api" class="link-button" style="font-size:12px">前往 API 调试 →</a>
+        </div>
+      </div>
+      <div style="padding:12px 18px;background:#f8fbff;border-bottom:1px solid #e6eef9;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:650;color:#475569;margin-right:2px">按 API 类型：</span>
+          ${LEDGER_API_TYPE_PILLS.map(([k, lbl]) => {
+            const cnt = k === 'all' ? allApiRecs.length : (modCounts[k] || 0);
+            return `<button type="button" class="wallet-pill" data-ledger-api-mod="${k}" aria-pressed="${ledgerApiFilter.modKey===k}" style="min-height:28px;padding:3px 10px;font-size:12px">${lbl}${cnt > 0 ? ` (${cnt})` : ''}</button>`;
+          }).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <select id="ledgerApiModSel" aria-label="按 API 接口类型筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${ledgerApiFilter.modKey==='all'?'selected':''}>全部 13 项 API 类型</option>
+            ${catalog.map(i => `<option value="${esc(i.key)}" ${ledgerApiFilter.modKey===i.key?'selected':''}>${esc(i.group)} · ${esc(i.name)} (${modCounts[i.key] || 0})</option>`).join('')}
+          </select>
+          <select id="ledgerApiBillingSel" aria-label="按扣费方式筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${ledgerApiFilter.billingMode==='all'?'selected':''}>全部扣费方式</option>
+            <option value="agency_direct" ${ledgerApiFilter.billingMode==='agency_direct'?'selected':''}>扣代理商总账户（售前 / 售后报告）</option>
+            <option value="订单信源余额" ${ledgerApiFilter.billingMode==='订单信源余额'?'selected':''}>扣订单信源余额（发文信源）</option>
+            <option value="套餐额度抵扣" ${ledgerApiFilter.billingMode==='套餐额度抵扣'?'selected':''}>套餐额度抵扣（¥0）</option>
+            <option value="含于爬虫计费" ${ledgerApiFilter.billingMode==='含于爬虫计费'?'selected':''}>含于爬虫计费（¥0）</option>
+          </select>
+          <select id="ledgerApiAccountSel" aria-label="按调用账号筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${ledgerApiFilter.accountId==='all'?'selected':''}>全部调用账号（订单 / 销售）</option>
+            ${[...acctOpts.entries()].map(([id, label]) => `<option value="${esc(id)}" ${ledgerApiFilter.accountId===id?'selected':''}>${esc(label)}</option>`).join('')}
+          </select>
+          <input type="search" id="ledgerApiTerm" value="${esc(ledgerApiFilter.term)}" placeholder="搜索 Request ID / 账号 / 接口" aria-label="搜索 API 调用流水" style="min-height:32px;padding:4px 10px;font-size:12.5px;min-width:210px">
+          <button type="button" data-ledger-api-reset style="min-height:32px;padding:4px 10px;font-size:12px">重置</button>
+          <button type="button" data-ledger-api-export style="min-height:32px;padding:4px 12px;font-size:12px;color:var(--blue);border-color:#bfdbfe;background:#eff6ff;font-weight:600">导出当前 API 流水 CSV</button>
+        </div>
+      </div>
+      <div id="ledgerApiTableBox">${renderLedgerApiTable(apiFiltered)}</div>
+    </section>`;
+  }
+
   const filtered = unified.filter(r => {
     if (ledgerFilter === '全部') return true;
-    if (ledgerFilter === 'API 调用') return r.channel === 'API';
     if (ledgerFilter === 'CRM 充值') return String(r.type || '').includes('充值');
     if (ledgerFilter === '新建订单') return orderTypes.includes(r.type);
     if (ledgerFilter === '套餐扩容') return expandTypes.includes(r.type);
@@ -2984,16 +3113,16 @@ function walletLedgerPanel(recs) {
   return `<section class="panel">
     <div class="filters" style="justify-content:space-between;row-gap:8px">
       <div class="wallet-pills">
-        ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${unified.filter(r=>r.channel==='API').length})` : ''}</button>`).join('')}
+        ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${allApiRecs.length})` : ''}</button>`).join('')}
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 其中 API 调用 <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣/免费 ${apiZeroCount} 次` : ''}）` : ''}</small>
-        <a href="#api" class="link-button" style="font-size:12px">前往 API 接入导出 →</a>
+        <button type="button" class="link-button" data-ledger-filter="API 调用" style="font-size:12px">按 API 类型细查 →</button>
       </div>
     </div>
     ${table(
       ['时间','来源','科目 / 计费方式','明细说明（含 Request ID）','花费 / 变动金额','变动后余额'],
-      filtered.slice(0, 100).map(r => {
+      filtered.slice(0, 150).map(r => {
         const amt = Number(r.amount || 0);
         const pos = amt > 0;
         const zero = amt === 0;
@@ -3028,7 +3157,7 @@ function walletLedgerPanel(recs) {
         ];
       })
     )}
-    <div class="table-foot">已自动归集全部网页操作、CRM 充值与每一次 API 调用（含扣代理商总账户、扣订单信源余额及套餐内 ¥0 抵扣流水），最多展示最近 100 条。</div>
+    <div class="table-foot">已自动归集全部网页操作、CRM 充值与每一次 API 调用（含扣代理商总账户、扣订单信源余额及套餐内 ¥0 抵扣流水），点击上方「API 调用」可按 13 项接口类型逐次筛选导出。</div>
   </section>`;
 }
 
@@ -3239,6 +3368,41 @@ document.addEventListener('click', e => {
     render();
     return;
   }
+  const lam = e.target.closest('[data-ledger-api-mod]');
+  if (lam) {
+    ledgerApiFilter.modKey = lam.dataset.ledgerApiMod || 'all';
+    render();
+    return;
+  }
+  if (e.target.closest('[data-ledger-api-reset]')) {
+    ledgerApiFilter = { modKey: 'all', billingMode: 'all', accountId: 'all', term: '' };
+    render();
+    return;
+  }
+  if (e.target.closest('[data-ledger-api-export]')) {
+    const baseRecs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r => r.partner === tenantId);
+    const apiLogs = (getApiCfg(tenantId).logs || []).map(l => ({ ...l, partner: tenantId }));
+    const unifiedApi = (typeof getUnifiedLedgerRecords === 'function' ? getUnifiedLedgerRecords(baseRecs, apiLogs) : baseRecs).filter(r => r.channel === 'API');
+    const rows = filterLedgerApiRecords(unifiedApi).map(r => ({
+      id: r.reqId || r.id,
+      accountType: r.accountType,
+      orderId: r.orderId,
+      customer: r.customer,
+      mod: r.apiMod || r.type,
+      path: r.apiPath || '',
+      billingMode: r.billingMode || '',
+      quotaNote: r.quotaNote || '',
+      callTime: r.callTime || r.time,
+      billTime: r.billTime || r.time,
+      qty: r.qty || '1 次',
+      ms: r.ms || 0,
+      status: r.status || 200,
+      cost: Math.abs(Number(r.amount || 0)),
+      after: r.after
+    }));
+    exportFilteredApiCsv(rows, ledgerApiFilter.modKey === 'all' ? '总账API' : ledgerApiFilter.modKey);
+    return;
+  }
   const act = e.target.closest('[data-p-act]')?.dataset.pAct;
   if (act === 'open-rates') {
     openRateRulesModal();
@@ -3277,11 +3441,24 @@ function refreshWalletOrdersTable() {
   box.innerHTML = walletOrdersTable(list, accGetVerDefaults(tenantId), accGetHqRates(tenantId));
 }
 
+function refreshLedgerApiTableOnly() {
+  const box = $('#ledgerApiTableBox');
+  if (!box) return;
+  const baseRecs = accLoad(ACC_KEYS.records, DEFAULT_RECORDS).filter(r => r.partner === tenantId);
+  const apiLogs = (getApiCfg(tenantId).logs || []).map(l => ({ ...l, partner: tenantId }));
+  const unifiedApi = (typeof getUnifiedLedgerRecords === 'function' ? getUnifiedLedgerRecords(baseRecs, apiLogs) : baseRecs).filter(r => r.channel === 'API');
+  box.innerHTML = renderLedgerApiTable(filterLedgerApiRecords(unifiedApi));
+}
+
 document.addEventListener('input', e => {
   if (e.target.id === 'toolAllocInput') refreshAllocPreview();
   if (e.target.id === 'walletOrderSearch') {
     walletOrderTerm = e.target.value;
     refreshWalletOrdersTable();
+  }
+  if (e.target.id === 'ledgerApiTerm') {
+    ledgerApiFilter.term = e.target.value;
+    refreshLedgerApiTableOnly();
   }
   if (e.target.closest('#quotaEditForm')) {
     updateOrderQuotaPreview();
@@ -3292,6 +3469,21 @@ document.addEventListener('change', e => {
   if (e.target.id === 'walletOrderVerSel') {
     walletOrderVer = e.target.value;
     refreshWalletOrdersTable();
+    return;
+  }
+  if (e.target.id === 'ledgerApiModSel') {
+    ledgerApiFilter.modKey = e.target.value || 'all';
+    render();
+    return;
+  }
+  if (e.target.id === 'ledgerApiBillingSel') {
+    ledgerApiFilter.billingMode = e.target.value || 'all';
+    render();
+    return;
+  }
+  if (e.target.id === 'ledgerApiAccountSel') {
+    ledgerApiFilter.accountId = e.target.value || 'all';
+    render();
     return;
   }
   if (e.target.id === 'simpleMarkupSel' || e.target.id === 'simpleHideSvc') {
@@ -3465,7 +3657,7 @@ function renderApiLogsTable(logs) {
   const sumCost = filtered.reduce((s, l) => s + Number(l.cost || 0), 0);
   return table(
     ['Request ID', '调用账号（订单 / 销售）', 'API 接口', '请求 / 结算时间', '扣费逻辑（同网页端）', '实扣金额'],
-    filtered.slice(0, 30).map(l => {
+    filtered.slice(0, 200).map(l => {
       const sales = isSalesApiLog(l);
       const vTone = sales ? 'amber' : (l.version === '工具版' ? 'green' : 'blue');
       return [
@@ -4500,9 +4692,9 @@ document.addEventListener('click', event => {
 
       const desc = `销售账号「${sellerName}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
       const pay = accDeduct(tenantId, sMeta.recType, desc, item.unit, 'API', {
-        reqId, apiMod: item.name, apiPath: item.path,
+        reqId, modKey: item.key, apiMod: item.name, apiPath: item.path,
         billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额',
-        orderId: accountId, customer
+        orderId: accountId, customer, callTime, billTime, ms, qty: `1 ${quantityUnit}`
       });
       if (!pay.ok) { toast(pay.msg); return; }
 
@@ -4677,9 +4869,9 @@ document.addEventListener('click', event => {
     } else {
       const desc = `订单账号「${orderTag}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
       pay = accDeduct(tenantId, '交付报告', desc, item.unit, 'API', {
-        reqId, apiMod: item.name, apiPath: item.path,
+        reqId, modKey: item.key, apiMod: item.name, apiPath: item.path,
         billingMode: '按份收费', quotaNote: '扣代理商余额',
-        orderId, customer
+        orderId, customer, callTime, billTime, ms, qty: `1 ${quantityUnit}`
       });
       if (!pay.ok) { toast(pay.msg); return; }
       billingModeLabel = '按份收费';

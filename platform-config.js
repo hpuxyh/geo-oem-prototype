@@ -394,6 +394,17 @@ const API_MOD_TO_LEDGER_TYPE = Object.freeze({
   weekly_report:      '周报 API'
 });
 
+const LEDGER_TYPE_TO_API_MOD = Object.freeze({
+  '推词':       'kw_recommend',
+  '选词工具':   'kw_recommend',
+  '售前报价':   'quote',
+  '报价':       'quote',
+  '售前基线测算': 'baseline',
+  '售前报告':   'diagnosis',
+  '交付报告':   'after_sales_report',
+  '三方信源发稿': 'source_pub'
+});
+
 function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
   const apiByReq = new Map();
   for (const log of apiLogs || []) {
@@ -408,19 +419,34 @@ function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
     const log = matchedReqId ? apiByReq.get(matchedReqId) : null;
     if (matchedReqId) seenReqIds.add(matchedReqId);
     const ch = r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
-    const rawMode = r.billingMode || log?.billingMode || '';
+    const rawMode = r.billingMode || log?.billingMode || (ch === 'API' ? '扣代理商总账户' : '');
     const billingMode = rawMode === '销售月额度实扣' ? '扣代理商总账户' : rawMode;
+    const orderId = r.orderId || log?.orderId || '';
+    const isSales = log?.accountType === 'sales' || String(orderId).startsWith('SALES-') || String(r.desc || '').includes('销售账号');
+    const modKey = r.modKey || log?.modKey || (ch === 'API' ? (LEDGER_TYPE_TO_API_MOD[r.type] || '') : '');
+    const callTime = log?.callTime || r.callTime || r.time || '';
+    const billTime = log?.billTime || r.billTime || callTime;
     unified.push({
       ...r,
       channel: ch,
       reqId: matchedReqId || '',
+      modKey,
       apiMod: r.apiMod || log?.mod || '',
       apiPath: r.apiPath || log?.path || '',
       billingMode,
       quotaNote: r.quotaNote || log?.quotaNote || '',
-      orderId: r.orderId || log?.orderId || '',
-      isSourceWallet: Boolean(r.isSourceWallet),
-      sortTime: String(log?.billTime || log?.callTime || r.time || '')
+      orderId,
+      customer: r.customer || log?.customer || '',
+      version: log?.version || r.version || (isSales ? '销售账号' : '服务版'),
+      accountType: isSales ? 'sales' : 'order',
+      callTime,
+      billTime,
+      ms: log?.ms ?? r.ms ?? 0,
+      status: log?.status || 200,
+      qty: log?.qty || r.qty || '1 次',
+      orderSourceAfter: typeof log?.orderSourceAfter === 'number' ? log.orderSourceAfter : (typeof r.orderSourceAfter === 'number' ? r.orderSourceAfter : null),
+      isSourceWallet: Boolean(r.isSourceWallet || log?.modKey === 'source_pub'),
+      sortTime: String(billTime || callTime || r.time || '')
     });
   }
 
@@ -445,14 +471,18 @@ function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
     } else {
       desc = `订单账号「${log.customer || ''} · ${log.orderId}」${log.mod} × ${qtyText}（${quotaNote || billingMode}）`;
     }
-    const rawTime = String(log.billTime || log.callTime || '');
+    const callTime = String(log.callTime || log.billTime || '');
+    const billTime = String(log.billTime || log.callTime || '');
     unified.push({
       id: log.id,
       reqId: log.id,
-      time: rawTime.slice(0, 19),
-      sortTime: rawTime,
+      time: billTime.slice(0, 19),
+      callTime,
+      billTime,
+      sortTime: billTime,
       partner: log.partner || '',
       type: API_MOD_TO_LEDGER_TYPE[log.modKey] || (log.mod || 'API 调用'),
+      modKey: log.modKey || '',
       channel: 'API',
       desc,
       amount: cost > 0 ? -cost : 0,
@@ -463,6 +493,11 @@ function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
       quotaNote,
       orderId: log.orderId || '',
       customer: log.customer || '',
+      version: log.version || (isSales ? '销售账号' : '服务版'),
+      accountType: isSales ? 'sales' : 'order',
+      ms: log.ms || 0,
+      status: log.status || 200,
+      qty: qtyText,
       orderSourceAfter: typeof log.orderSourceAfter === 'number' ? log.orderSourceAfter : null,
       isSourceWallet: isSource
     });
