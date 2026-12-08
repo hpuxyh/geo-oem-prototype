@@ -1426,7 +1426,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js"></script>
+<script src="./platform-config.js?v=20261208d"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1600,7 +1600,7 @@ function hqLedgerOf(pid) {
   const logs = getHqApiLogs().filter(l => l.partner === pid);
   return getUnifiedLedgerRecords(recs, logs);
 }
-function hqWallets() { return accLoad('geo-oem-tool-wallet-v1', SHARED_TOOL_WALLETS); }
+function hqWallets() { return accLoad('geo-oem-tool-wallet-v2', SHARED_TOOL_WALLETS); }
 function hqSummary(pid, period) {
   return summarizeLedger(hqLedgerOf(pid), getSourceWalletDebits(hqWallets(), pid), period);
 }
@@ -1701,15 +1701,15 @@ function apiPricingPage() {
   partnerScopedLogs.forEach(l => {
     const k = l.partner + '::' + l.orderId;
     if (!accountMap.has(k)) {
-      const isSales = l.accountType === 'sales' || String(l.orderId || '').startsWith('SALES-');
+      const isAgency = l.accountType === 'agency' || l.accountType === 'sales' || l.orderId === 'AGENCY' || String(l.orderId || '').startsWith('SALES-');
       accountMap.set(k, {
-        key: k, partner: l.partner, orderId: l.orderId,
-        label: isSales ? `${l.customer || l.orderId}（销售账号）` : `${l.orderId} · ${l.customer || '订单账号'}`,
-        type: isSales ? 'sales' : 'order'
+        key: k, partner: l.partner, orderId: isAgency ? 'AGENCY' : l.orderId,
+        label: isAgency ? '代理商凭证直调（售前 4 项）' : `${l.orderId} · ${l.customer || '订单'}`,
+        type: isAgency ? 'agency' : 'order'
       });
     }
   });
-  const accountOpts = [...accountMap.values()].sort((a, b) => (a.type === b.type ? a.orderId.localeCompare(b.orderId) : (a.type === 'order' ? -1 : 1)));
+  const accountOpts = [...accountMap.values()].sort((a, b) => (a.type === b.type ? a.orderId.localeCompare(b.orderId) : (a.type === 'agency' ? -1 : 1)));
   if (apiUsageFilter.account && !accountMap.has(apiUsageFilter.account)) apiUsageFilter.account = '';
 
   const filteredLogs = allLogs.filter(l => {
@@ -1722,7 +1722,7 @@ function apiPricingPage() {
 
   const statByMod = new Map();
   let totalCalls = 0, pkgCalls = 0, billedCalls = 0, totalCost = 0, srcCost = 0;
-  const orderAccounts = new Set(), salesAccounts = new Set();
+  const orderAccounts = new Set(), agencyCallers = new Set();
   filteredLogs.forEach(l => {
     const cur = statByMod.get(l.modKey) || { total: 0, pkg: 0, paid: 0, cost: 0 };
     const c = Number(l.cost || 0);
@@ -1737,7 +1737,7 @@ function apiPricingPage() {
     else if (c > 0) billedCalls += 1;
     totalCost += c;
     if (l.modKey === 'source_pub') srcCost += c;
-    if (l.accountType === 'sales') salesAccounts.add(l.partner + '::' + l.orderId);
+    if (l.accountType === 'agency' || l.orderId === 'AGENCY') agencyCallers.add(l.partner);
     else orderAccounts.add(l.partner + '::' + l.orderId);
   });
 
@@ -1762,14 +1762,14 @@ function apiPricingPage() {
       priceCell = `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫计费</small>`;
     }
     const st = statByMod.get(item.apiKey) || { total: 0, pkg: 0, paid: 0, cost: 0 };
-    const scopeBadge = item.authScope === 'sales' ? badge('销售账号', 'amber') : badge('订单账号', 'blue');
+    const scopeBadge = item.authScope === 'agency' ? badge('代理商直调', 'amber') : badge('订单调用', 'blue');
     const callCell = st.total
       ? `<b>${st.total} ${esc(item.mode === 'factor' ? '篇' : item.unit)}</b>${st.pkg ? `<br><small class="muted">套餐抵扣 ${st.pkg}</small>` : ''}`
       : `<span class="muted">0</span>`;
     const costCell = st.cost > 0
       ? `<b style="color:var(--blue);white-space:nowrap">¥${st.cost.toFixed(2)}</b>`
       : `<span class="muted">¥0.00</span>`;
-    const ruleText = item.authScope === 'sales' ? '扣代理商余额'
+    const ruleText = item.authScope === 'agency' ? 'AppID 直调 · 扣代理商余额'
       : (item.mode === 'factor' ? '扣订单信源钱包'
       : (item.mode === 'free' ? '随爬虫计费 ¥0'
       : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额')));
@@ -1782,16 +1782,17 @@ function apiPricingPage() {
     ];
   });
 
-  // Build breakdown by partner + account (order/sales)
+  // Build breakdown by partner + caller scope (agency direct / order)
   const accAgg = new Map();
   filteredLogs.forEach(l => {
-    const k = l.partner + '::' + l.orderId;
+    const isAgency = l.accountType === 'agency' || l.orderId === 'AGENCY';
+    const k = l.partner + '::' + (isAgency ? 'AGENCY' : l.orderId);
     let row = accAgg.get(k);
     if (!row) {
       row = {
         key: k, partner: l.partner, partnerName: findPartner(l.partner)?.name || l.partner,
-        orderId: l.orderId, customer: l.customer || l.orderId,
-        accountType: l.accountType, version: l.version || (l.accountType === 'sales' ? '销售账号' : '订单账号'),
+        orderId: isAgency ? 'AGENCY' : l.orderId, customer: isAgency ? '代理商凭证直调（售前 4 项）' : (l.customer || l.orderId),
+        accountType: isAgency ? 'agency' : 'order', version: isAgency ? '代理商直调' : (l.version || '订单调用'),
         calls: 0, pkgCalls: 0, capFee: 0, srcFee: 0, total: 0, lastTime: l.billTime || l.callTime || ''
       };
       accAgg.set(k, row);
@@ -1807,12 +1808,12 @@ function apiPricingPage() {
 
   const breakdownHtml = apiUsageFilter.tab === 'logs'
     ? table(
-        ['请求单号 / 时间', '代理商', '调用账号（订单 / 销售）', 'API 接口', '扣费逻辑', '实扣金额'],
+        ['请求单号 / 时间', '代理商', '调用归属（代理商 / 订单）', 'API 接口', '扣费逻辑', '实扣金额'],
         filteredLogs.slice(0, 30).map(l => [
           `<small style="font-family:ui-monospace,monospace">${esc(l.id)}</small><br><small class="muted">${esc(l.billTime || l.callTime)}</small>`,
           `<b>${esc(findPartner(l.partner)?.name || l.partner)}</b>`,
-          l.accountType === 'sales'
-            ? `${badge('销售账号','amber')} <b>${esc(l.customer || l.orderId)}</b>`
+          (l.accountType === 'agency' || l.orderId === 'AGENCY')
+            ? `${badge('代理商直调','amber')} <b>AppID 凭证</b>`
             : `${badge(l.version || '订单','blue')} <b>${esc(l.orderId)}</b><br><small class="muted">${esc(l.customer)}</small>`,
           `<b>${esc(l.mod)}</b>`,
           `${badge(l.billingMode || '按次实扣', l.cost > 0 ? 'blue' : 'green')}${l.quotaNote ? `<br><small class="muted">${esc(l.quotaNote)}</small>` : ''}`,
@@ -1820,35 +1821,35 @@ function apiPricingPage() {
         ])
       ) + `<div class="table-foot">共 ${filteredLogs.length} 条 API 调用记录 · 当前筛选合计实扣 <b>¥${totalCost.toFixed(2)}</b></div>`
     : table(
-        ['代理商', '调用账号（订单 / 销售）', '身份类型', '调用次数', '套餐抵扣（¥0）', '能力/报告实扣', '三方信源实扣', '合计实扣', '操作'],
+        ['代理商', '调用归属（代理商 / 订单）', '调用方式', '调用次数', '套餐抵扣（¥0）', '能力/报告实扣', '三方信源实扣', '合计实扣', '操作'],
         summaryRows.map(r => [
           `<b>${esc(r.partnerName)}</b><br><small class="muted">${esc(r.partner)}</small>`,
-          r.accountType === 'sales' ? `<b>${esc(r.customer)}</b>` : `<b>${esc(r.orderId)}</b><br><small class="muted">${esc(r.customer)}</small>`,
-          badge(r.version, r.accountType === 'sales' ? 'amber' : (r.version === '工具版' ? 'green' : 'blue')),
+          r.accountType === 'agency' ? `<b>代理商凭证直调</b><br><small class="muted">售前 4 项接口</small>` : `<b>${esc(r.orderId)}</b><br><small class="muted">${esc(r.customer)}</small>`,
+          badge(r.version, r.accountType === 'agency' ? 'amber' : (r.version === '工具版' ? 'green' : 'blue')),
           `<b>${r.calls} 次</b>`,
           `${r.pkgCalls} 次`,
           `¥${r.capFee.toFixed(2)}`,
           `¥${r.srcFee.toFixed(2)}`,
           `<b style="color:var(--blue)">¥${r.total.toFixed(2)}</b>`,
-          `<button type="button" class="link-button" data-hq-api-focus="${esc(r.key)}" data-hq-api-partner="${esc(r.partner)}">只看本账号</button>`
+          `<button type="button" class="link-button" data-hq-api-focus="${esc(r.key)}" data-hq-api-partner="${esc(r.partner)}">只看本归属</button>`
         ])
-      ) + `<div class="table-foot">共 ${summaryRows.length} 个调用账号产生 API 记录 · 合计实扣 <b>¥${totalCost.toFixed(2)}</b></div>`;
+      ) + `<div class="table-foot">共 ${summaryRows.length} 个调用归属产生 API 记录 · 合计实扣 <b>¥${totalCost.toFixed(2)}</b></div>`;
 
-  return introduction('API 价格配置', '13 个接口全平台统一定价；售前 4 项用销售账号调用，交付 9 项用已授权订单账号调用。') +
+  return introduction('API 价格配置', '13 个接口全平台统一定价；售前 4 项用代理商凭证直调，交付 9 项按已授权订单调用。') +
     `<section class="panel" style="margin-bottom:16px"><div class="filters">
       <label>账期 <select id="hq-api-period">${options(periods, apiUsageFilter.period)}</select></label>
       <label>代理商 <select id="hq-api-partner"><option value="">全部代理商</option>${partners.map(p => `<option value="${esc(p.id)}" ${p.id === apiUsageFilter.partner ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-      <label>订单 / 销售账号 <select id="hq-api-account"><option value="">全部订单与销售账号</option>${accountOpts.map(a => `<option value="${esc(a.key)}" ${a.key === apiUsageFilter.account ? 'selected' : ''}>${esc((apiUsageFilter.partner ? '' : (findPartner(a.partner)?.name || a.partner) + ' · ') + a.label)}</option>`).join('')}</select></label>
+      <label>调用归属 <select id="hq-api-account"><option value="">全部归属（代理商直调 / 订单）</option>${accountOpts.map(a => `<option value="${esc(a.key)}" ${a.key === apiUsageFilter.account ? 'selected' : ''}>${esc((apiUsageFilter.partner ? '' : (findPartner(a.partner)?.name || a.partner) + ' · ') + a.label)}</option>`).join('')}</select></label>
       <button type="button" data-hq="reset-api-filter">重置筛选</button>
     </div></section>
     <div class="metrics">
       ${metric('API 实扣', '¥' + totalCost.toLocaleString('zh-CN', { minimumFractionDigits: 2 }), `${apiUsageFilter.period} · 含信源 ¥${srcCost.toFixed(2)}`)}
       ${metric('调用次数', totalCalls + ' 次', `套餐抵扣 ${pkgCalls} · 实扣 ${billedCalls}`)}
       ${metric('信源结算倍数', srcFactor.toFixed(2) + ' 倍', '仅超管可见')}
-      ${metric('调用账号', `${orderAccounts.size + salesAccounts.size} 个`, `订单 ${orderAccounts.size} · 销售 ${salesAccounts.size}`)}
+      ${metric('活跃调用归属', `${orderAccounts.size + agencyCallers.size} 个`, `订单 ${orderAccounts.size} 单 · 代理商直调 ${agencyCallers.size} 家`)}
     </div>
     <form id="hqGlobalApiPriceForm">
-      <section class="panel">${table(['接口','调用身份 / 计费','统一价格','调用次数','实扣金额'], rows)}</section>
+      <section class="panel">${table(['接口','调用方式 / 计费','统一价格','调用次数','实扣金额'], rows)}</section>
       <div class="cfg-sticky-bar">
         <small class="muted">保存后全平台立即按新价格结算，已发生的流水不受影响。</small>
         <div class="actions">
@@ -1859,7 +1860,7 @@ function apiPricingPage() {
     </form>
     <section class="panel" style="margin-top:18px">
       <div class="pad">${section('调用分布', `<div class="actions">
-        <button type="button" class="${apiUsageFilter.tab === 'summary' ? 'primary' : ''}" data-hq-api-tab="summary" style="min-height:32px;padding:4px 12px;font-size:12.5px">按账号汇总</button>
+        <button type="button" class="${apiUsageFilter.tab === 'summary' ? 'primary' : ''}" data-hq-api-tab="summary" style="min-height:32px;padding:4px 12px;font-size:12.5px">按归属汇总</button>
         <button type="button" class="${apiUsageFilter.tab === 'logs' ? 'primary' : ''}" data-hq-api-tab="logs" style="min-height:32px;padding:4px 12px;font-size:12.5px">调用明细（${filteredLogs.length}）</button>
       </div>`)}</div>
       ${breakdownHtml}
@@ -2333,8 +2334,8 @@ document.addEventListener('change',event=>{
 // 代理商预存余额与两段式扣费逻辑（CRM 统一充值入账 + 建单基础费 + 额外服务实扣）
 // ============================================================================
 const ACC_KEYS = {
-  balances: 'geo-oem-simple-bal-v3',
-  records:  'geo-oem-simple-rec-v8',
+  balances: 'geo-oem-simple-bal-v9',
+  records:  'geo-oem-simple-rec-v9',
   mediaCfg: 'geo-oem-simple-media-v2',
   sellerLim:'geo-oem-simple-seller-v4'
 };

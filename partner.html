@@ -1668,8 +1668,8 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js"></script>
-<script src="./order-source-wallet.js"></script>
+<script src="./platform-config.js?v=20261208d"></script>
+<script src="./order-source-wallet.js?v=20261208d"></script>
 <script src="./order-period.js"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
@@ -2595,8 +2595,8 @@ function openOrderQuotaModal(o, draft = null) {
 // 极简账户余额、版本默认额度（6项套餐+风控阈值）与销售四项售前工具额度逻辑
 // ============================================================================
 const ACC_KEYS = {
-  balances: 'geo-oem-simple-bal-v3',
-  records:  'geo-oem-simple-rec-v8',
+  balances: 'geo-oem-simple-bal-v9',
+  records:  'geo-oem-simple-rec-v9',
   mediaCfg: 'geo-oem-simple-media-v2',
   sellerLim:'geo-oem-simple-seller-v4',
   verDefs:  'geo-oem-simple-verdefs-v5'
@@ -2749,7 +2749,7 @@ function accSaveSellerLim(tid, name, obj) {
 // ============================================================================
 // 工具版客户账户「信源发稿花费」划拨钱包（代理商划拨 → 工具版客户发三方信源消耗）
 // ============================================================================
-const TOOL_WALLET_KEY = 'geo-oem-tool-wallet-v1';
+const TOOL_WALLET_KEY = 'geo-oem-tool-wallet-v2';
 const DEFAULT_TOOL_WALLETS = SHARED_TOOL_WALLETS;
 function loadToolWallets() {
   return accLoad(TOOL_WALLET_KEY, DEFAULT_TOOL_WALLETS);
@@ -2895,6 +2895,7 @@ function partnerBalBar() {
 }
 
 let walletTab = ['ledger','rules','orders'].includes(portalParams.get('wtab')) ? portalParams.get('wtab') : 'ledger'; // 'ledger' | 'rules' | 'orders'
+let ledgerChannel = 'all'; // 'all' | '网页端' | 'API' | 'CRM'
 let ledgerFilter = '全部';
 let ledgerApiFilter = { modKey: 'all', billingMode: 'all', accountId: 'all', term: '' };
 let walletOrderVer = '全部版本';
@@ -2907,7 +2908,7 @@ function openRateRulesModal() {
   modal('账户计费标准（网页端 & API 共用同一套规则）',
     `<div class="rate-alert-box">
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
-      <div><b>统一扣费说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>，网页端操作与 API 调用（须登录订单账号或销售账号）共用 <b>100% 同一套额度与扣费逻辑</b>，所有费用统一汇入「账户与费用」总账：
+      <div><b>统一扣费说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>，网页端操作与 API 调用（售前 4 项用代理商 AppID 直调，交付 9 项指定已授权订单调用）共用 <b>100% 同一套额度与扣费逻辑</b>，所有费用统一汇入「账户与费用」总账：
       ① <b>新建订单基础费（固定 3 个月 · 一期不做续费）</b>已含本档 6 项默认额度，额度内消耗 <b>¥0</b>；
       ② <b>套餐扩容包</b>仅在超本档上限向上扩容时一次性预扣；
       ③ <b>三方信源</b>按媒体标价从本订单已划拨信源余额实扣（风控上限不扣钱）；
@@ -2916,10 +2917,10 @@ function openRateRulesModal() {
     table(['消费科目','计费方式','平台统一收费标准','网页端 / API 共同规则'], [
       ['<b style="white-space:nowrap">工具版建单<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">基础 / 进阶 / 顶配套餐</span>',`<b style="color:var(--blue)">基础 ¥${getOrderSkuFee('工具版',1)} · 进阶 ¥${getOrderSkuFee('工具版',3)}<br>顶配 ¥${getOrderSkuFee('工具版',5)}</b>`,`内含生文 <b>${t1.articles} / ${t3.articles} / ${t5.articles} 篇</b>及知识库/生词/图文/视频/爬虫共 6 项额度`],
       ['<b style="white-space:nowrap">服务版建单<br><small class="muted">固定 3 个月</small></b>','<span style="white-space:nowrap">基础 / 进阶 / 顶配套餐</span>',`<b style="color:var(--blue)">基础 ¥${getOrderSkuFee('服务版',1)} · 进阶 ¥${getOrderSkuFee('服务版',3)}<br>顶配 ¥${getOrderSkuFee('服务版',5)}</b>`,`内含生文 <b>${s1.articles} / ${s3.articles} / ${s5.articles} 篇</b>及知识库/生词/图文/视频/爬虫共 6 项额度`],
-      ['<b style="white-space:nowrap">6 项套餐扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue)">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)}<br>生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'网页与订单账号 API 均扣减订单 6 项套餐额度（额度内 ¥0），仅扩容时预扣'],
-      ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">按媒体标价实扣</span>','<b>按所选媒体标价实扣</b>','网页与订单账号 API 均从本单已划拨的信源余额实扣，受风控阈值保护'],
-      ['<b style="white-space:nowrap">售前工具（4 项）</b>','<span style="white-space:nowrap">按次/按份实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'不单独划分销售额度，网页销售端与销售账号 API 均直接从代理商总账户余额实扣'],
-      ['<b style="white-space:nowrap">售后交付报告</b>','<span style="white-space:nowrap">按份独立收费</span>',`<b style="color:var(--blue)">¥${r.afterSalesReport.toFixed(2)} / 份</b>`,'优化师生成交付报告与订单账号调用售后报告 API 同口径按份扣代理商余额']
+      ['<b style="white-space:nowrap">6 项套餐扩容包</b>','<span style="white-space:nowrap">超 SKU 一次性预扣</span>',`<b style="color:var(--blue)">生文 ¥${r.articles.toFixed(2)} · 图文 ¥${r.imageText.toFixed(2)} · 视频 ¥${r.videoGen.toFixed(2)}<br>生词 ¥${r.kwExpand.toFixed(2)} · 知识库 ¥${r.kbMarketing.toFixed(2)} · 爬虫 ¥${r.crawl.toFixed(2)}</b>`,'网页与订单调用 API 均扣减订单 6 项套餐额度（额度内 ¥0），仅扩容时预扣'],
+      ['<b style="white-space:nowrap">三方信源发稿</b>','<span style="white-space:nowrap">按媒体标价实扣</span>','<b>按所选媒体标价实扣</b>','网页与订单调用 API 均从本单已划拨的信源余额实扣，受风控阈值保护'],
+      ['<b style="white-space:nowrap">售前工具（4 项）</b>','<span style="white-space:nowrap">按次/按份实扣</span>',`<b style="color:var(--blue)">推词 ¥${r.keywordTool.toFixed(2)} · 报价 ¥${r.quote.toFixed(2)}<br>基线 ¥${r.baseline.toFixed(2)} · 报告 ¥${r.presales.toFixed(2)}</b>`,'网页销售端与代理商凭证直调 API 均直接从代理商总账户余额实扣'],
+      ['<b style="white-space:nowrap">售后交付报告</b>','<span style="white-space:nowrap">按份独立收费</span>',`<b style="color:var(--blue)">¥${r.afterSalesReport.toFixed(2)} / 份</b>`,'优化师生成交付报告与订单调用售后报告 API 同口径按份扣代理商余额']
     ]),
     true
   );
@@ -2967,14 +2968,14 @@ function renderLedgerApiTable(apiFiltered) {
   const sumSource = apiFiltered.reduce((s, r) => s + (r.isSourceWallet && Number(r.amount || 0) < 0 ? Math.abs(Number(r.amount)) : 0), 0);
   const freeCnt = apiFiltered.filter(r => Number(r.amount || 0) === 0).length;
   return table(
-    ['请求 / 结算时间', 'Request ID / 状态', '调用账号（订单 / 销售）', 'API 类型 / 接口路径', '计费方式 / 用量', '单次花费', '调用后余额'],
+    ['请求 / 结算时间', 'Request ID / 状态', '调用归属（代理商 / 订单）', 'API 类型 / 接口路径', '计费方式 / 用量', '单次花费', '调用后余额'],
     apiFiltered.slice(0, 200).map(r => {
       const amt = Number(r.amount || 0);
       const zero = amt === 0;
-      const isSales = r.accountType === 'sales' || String(r.orderId || '').startsWith('SALES-');
-      const vTone = isSales ? 'amber' : (r.version === '工具版' ? 'green' : 'blue');
-      const acctCell = isSales
-        ? `${badge('销售账号', 'amber')} <b>${esc(String(r.customer || r.orderId).replace(/^销售账号\s*·\s*/, ''))}</b><br><small class="muted">${esc(r.orderId || '—')}</small>`
+      const isAgency = r.accountType === 'agency' || r.orderId === 'AGENCY' || String(r.orderId || '').startsWith('SALES-');
+      const vTone = isAgency ? 'amber' : (r.version === '工具版' ? 'green' : 'blue');
+      const acctCell = isAgency
+        ? `${badge('代理商直调', 'amber')}<br><small class="muted">AppID 凭证 · 售前工具</small>`
         : `<b>${esc(r.orderId || '—')}</b> ${badge(r.version || '服务版', vTone)}<br><small class="muted">${esc(r.customer || '—')}</small>`;
       const timeCell = `<small style="white-space:nowrap">请求 ${esc(r.callTime || r.time || '—')}<br><span class="muted">结算 ${esc((r.billTime || r.callTime || r.time || '—').slice(11) || (r.billTime || r.time || '—'))}${r.ms ? ' · ' + r.ms + ' ms' : ''}</span></small>`;
       const idCell = `<small style="font-family:ui-monospace,monospace">${esc(r.reqId || r.id)}</small><br>${badge(String(r.status || 200) + ' OK', 'green')}`;
@@ -2999,23 +3000,45 @@ function walletLedgerPanel(recs) {
   const unified = typeof getUnifiedLedgerRecords === 'function'
     ? getUnifiedLedgerRecords(recs, apiLogs)
     : recs;
-  const allApiRecs = unified.filter(r => r.channel === 'API');
-  const filterGroups = ['全部','API 调用','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告'];
+  const chOf = r => r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
+  const allApiRecs = unified.filter(r => chOf(r) === 'API');
+  const allWebRecs = unified.filter(r => chOf(r) === '网页端');
+  const allCrmRecs = unified.filter(r => chOf(r) === 'CRM');
+
+  const channelPills = [
+    ['all', `全部来源 (${unified.length})`],
+    ['网页端', `网页端 (${allWebRecs.length})`],
+    ['API', `API 调用 (${allApiRecs.length})`],
+    ['CRM', `CRM 充值 (${allCrmRecs.length})`]
+  ];
   const salesTypes = ['推词','选词工具','售前报价','报价','售前基线测算','售前报告'];
   const orderTypes = ['新建订单','订单续费'];
   const expandTypes = ['订单扩容包','订单调额扩容'];
   const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
-  if (!filterGroups.includes(ledgerFilter)) ledgerFilter = '全部';
+  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣') || r.type === '周报 API';
+  const matchBiz = (r, g) => {
+    if (g === '全部') return true;
+    if (g === 'CRM 充值') return String(r.type || '').includes('充值');
+    if (g === '新建订单') return orderTypes.includes(r.type);
+    if (g === '套餐扩容') return expandTypes.includes(r.type);
+    if (g === '三方信源') return sourceTypes.includes(r.type) || r.isSourceWallet;
+    if (g === '售前工具') return salesTypes.includes(r.type);
+    if (g === '交付报告') return r.type === '交付报告';
+    if (g === '套餐抵扣 / 周报') return quotaTypes(r);
+    return r.type === g;
+  };
+  const bizGroups = ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报'];
+  if (!bizGroups.includes(ledgerFilter)) ledgerFilter = '全部';
 
-  if (ledgerFilter === 'API 调用') {
+  if (ledgerChannel === 'API') {
     const catalog = getCoreApiCatalog(tenantId);
     const modCounts = {};
     allApiRecs.forEach(r => { if (r.modKey) modCounts[r.modKey] = (modCounts[r.modKey] || 0) + 1; });
     const acctOpts = new Map();
+    acctOpts.set('AGENCY', '代理商凭证直调（售前 4 项）');
     allApiRecs.forEach(r => {
-      if (r.orderId && !acctOpts.has(r.orderId)) {
-        const isSales = r.accountType === 'sales' || String(r.orderId).startsWith('SALES-');
-        acctOpts.set(r.orderId, isSales ? `${r.customer || r.orderId}（销售账号）` : `${r.orderId} · ${r.customer || '订单账号'}`);
+      if (r.orderId && r.orderId !== 'AGENCY' && !acctOpts.has(r.orderId)) {
+        acctOpts.set(r.orderId, `${r.orderId} · ${r.customer || '订单'}`);
       }
     });
     if (ledgerApiFilter.accountId !== 'all' && !acctOpts.has(ledgerApiFilter.accountId)) ledgerApiFilter.accountId = 'all';
@@ -3024,17 +3047,18 @@ function walletLedgerPanel(recs) {
     const apiZeroCnt = apiFiltered.filter(r => Number(r.amount || 0) === 0).length;
     return `<section class="panel" id="ledgerApiPanel">
       <div class="filters" style="justify-content:space-between;row-gap:8px;border-bottom:1px solid #edf2f9">
-        <div class="wallet-pills">
-          ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${allApiRecs.length})` : ''}</button>`).join('')}
+        <div class="wallet-pills" role="group" aria-label="按来源筛选">
+          <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">来源</span>
+          ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-ledger-channel="${k}" aria-pressed="${ledgerChannel===k}">${lbl}</button>`).join('')}
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <small class="muted">当前命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次调用（实扣 <b>¥${apiPaidSum.toFixed(2)}</b> · 套餐抵扣/免费 ${apiZeroCnt} 次）</small>
+          <small class="muted">命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次（实扣 <b>¥${apiPaidSum.toFixed(2)}</b> · 套餐抵扣/免费 ${apiZeroCnt} 次）</small>
           <a href="#api" class="link-button" style="font-size:12px">前往 API 调试 →</a>
         </div>
       </div>
       <div style="padding:12px 18px;border-bottom:1px solid var(--c-line);display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span style="font-size:12px;font-weight:650;color:#475569;margin-right:2px">按 API 类型：</span>
+          <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:2px">API 类型</span>
           ${LEDGER_API_TYPE_PILLS.map(([k, lbl]) => {
             const cnt = k === 'all' ? allApiRecs.length : (modCounts[k] || 0);
             return `<button type="button" class="wallet-pill" data-ledger-api-mod="${k}" aria-pressed="${ledgerApiFilter.modKey===k}" style="min-height:28px;padding:3px 10px;font-size:12px">${lbl}${cnt > 0 ? ` (${cnt})` : ''}</button>`;
@@ -3052,11 +3076,11 @@ function walletLedgerPanel(recs) {
             <option value="套餐额度抵扣" ${ledgerApiFilter.billingMode==='套餐额度抵扣'?'selected':''}>套餐额度抵扣（¥0）</option>
             <option value="含于爬虫计费" ${ledgerApiFilter.billingMode==='含于爬虫计费'?'selected':''}>含于爬虫计费（¥0）</option>
           </select>
-          <select id="ledgerApiAccountSel" aria-label="按调用账号筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
-            <option value="all" ${ledgerApiFilter.accountId==='all'?'selected':''}>全部调用账号（订单 / 销售）</option>
+          <select id="ledgerApiAccountSel" aria-label="按调用归属筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${ledgerApiFilter.accountId==='all'?'selected':''}>全部调用归属（代理商直调 / 订单）</option>
             ${[...acctOpts.entries()].map(([id, label]) => `<option value="${esc(id)}" ${ledgerApiFilter.accountId===id?'selected':''}>${esc(label)}</option>`).join('')}
           </select>
-          <input type="search" id="ledgerApiTerm" value="${esc(ledgerApiFilter.term)}" placeholder="搜索 Request ID / 账号 / 接口" aria-label="搜索 API 调用流水" style="min-height:32px;padding:4px 10px;font-size:12.5px;min-width:210px">
+          <input type="search" id="ledgerApiTerm" value="${esc(ledgerApiFilter.term)}" placeholder="搜索 Request ID / 订单 / 接口" aria-label="搜索 API 调用流水" style="min-height:32px;padding:4px 10px;font-size:12.5px;min-width:210px">
           <button type="button" data-ledger-api-reset style="min-height:32px;padding:4px 10px;font-size:12px">重置</button>
           <button type="button" data-ledger-api-export style="min-height:32px;padding:4px 12px;font-size:12px">导出 CSV</button>
         </div>
@@ -3065,42 +3089,41 @@ function walletLedgerPanel(recs) {
     </section>`;
   }
 
-  const filtered = unified.filter(r => {
-    if (ledgerFilter === '全部') return true;
-    if (ledgerFilter === 'CRM 充值') return String(r.type || '').includes('充值');
-    if (ledgerFilter === '新建订单') return orderTypes.includes(r.type);
-    if (ledgerFilter === '套餐扩容') return expandTypes.includes(r.type);
-    if (ledgerFilter === '三方信源') return sourceTypes.includes(r.type) || r.isSourceWallet;
-    if (ledgerFilter === '售前工具') return salesTypes.includes(r.type);
-    return r.type === ledgerFilter;
-  });
-  const apiCount = filtered.filter(r => r.channel === 'API').length;
-  const apiPaidSum = filtered.filter(r => r.channel === 'API' && Number(r.amount || 0) < 0)
+  const channelScoped = ledgerChannel === 'all' ? unified : unified.filter(r => chOf(r) === ledgerChannel);
+  const filtered = channelScoped.filter(r => matchBiz(r, ledgerFilter));
+  const apiCount = filtered.filter(r => chOf(r) === 'API').length;
+  const apiPaidSum = filtered.filter(r => chOf(r) === 'API' && Number(r.amount || 0) < 0)
     .reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
-  const apiZeroCount = filtered.filter(r => r.channel === 'API' && Number(r.amount || 0) === 0).length;
+  const apiZeroCount = filtered.filter(r => chOf(r) === 'API' && Number(r.amount || 0) === 0).length;
   window.__partnerLedgerRows = filtered;
   return `<section class="panel">
-    <div class="filters" style="justify-content:space-between;row-gap:8px">
-      <div class="wallet-pills">
-        ${filterGroups.map(g => `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g}${g==='API 调用' ? ` (${allApiRecs.length})` : ''}</button>`).join('')}
+    <div class="filters" style="justify-content:space-between;row-gap:8px;border-bottom:1px solid #edf2f9">
+      <div class="wallet-pills" role="group" aria-label="按来源筛选">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">来源</span>
+        ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-ledger-channel="${k}" aria-pressed="${ledgerChannel===k}">${lbl}</button>`).join('')}
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 其中 API 调用 <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣/免费 ${apiZeroCount} 次` : ''}）` : ''}</small>
-        <button type="button" class="link-button" data-ledger-filter="API 调用" style="font-size:12px">按 API 类型细查 →</button>
+        <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 含 API <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣/免费 ${apiZeroCount} 次` : ''}）` : ''}</small>
         <button type="button" data-ledger-all-export style="min-height:30px;padding:3px 11px;font-size:12px">导出 CSV</button>
       </div>
     </div>
+    ${ledgerChannel !== 'CRM' ? `<div class="filters" style="padding-top:10px;padding-bottom:10px">
+      <div class="wallet-pills" role="group" aria-label="按科目筛选">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">科目</span>
+        ${bizGroups.map(g => {
+          const cnt = channelScoped.filter(r => matchBiz(r, g)).length;
+          return `<button type="button" class="wallet-pill" data-ledger-filter="${g}" aria-pressed="${ledgerFilter===g}">${g} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    </div>` : ''}
     ${table(
-      ['时间','科目','说明','金额','变动后余额'],
+      ['时间','来源','科目','说明','金额','变动后余额'],
       filtered.slice(0, 150).map(r => {
         const amt = Number(r.amount || 0);
         const pos = amt > 0;
         const zero = amt === 0;
-        const ch = r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
-        const chTone = ch === 'API' ? 'amber' : (ch === 'CRM' ? 'green' : '');
-        const typeTone = pos ? 'green'
-          : (zero ? 'green'
-            : (r.isSourceWallet || orderTypes.includes(r.type) || expandTypes.includes(r.type) || salesTypes.includes(r.type) ? 'amber' : 'blue'));
+        const ch = chOf(r);
+        const chTone = ch === 'API' ? 'blue' : (ch === 'CRM' ? 'green' : '');
         const modeLine = r.billingMode
           ? `<br><small class="muted" style="white-space:nowrap">${esc(r.billingMode)}</small>`
           : '';
@@ -3118,15 +3141,16 @@ function walletLedgerPanel(recs) {
           ? `<span style="white-space:nowrap">总账 ¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ¥' + r.orderSourceAfter.toLocaleString('zh-CN',{minimumFractionDigits:2}) : '总余额不变'}</small>`
           : `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span>`;
         return [
-          `<small class="nowrap">${esc(String(r.time || '').slice(0, 16))}</small><br><small>${esc(ch)}</small>`,
-          `${badge(r.type, pos ? 'green' : (ch === 'API' ? 'blue' : ''))}${modeLine}`,
+          `<small class="nowrap">${esc(String(r.time || '').slice(0, 16))}</small>`,
+          badge(ch, chTone),
+          `${badge(r.type, pos ? 'green' : (zero ? 'green' : (ch === 'API' ? 'blue' : '')))}${modeLine}`,
           descCell,
           amtCell,
           balCell
         ];
       })
     )}
-    <div class="table-foot">共 ${filtered.length} 条 · 含网页端、CRM 充值与每一次 API 调用</div>
+    <div class="table-foot">共 ${filtered.length} 条 · 来源与科目全量对齐，含网页端、CRM 充值与每一次 API 调用</div>
   </section>`;
 }
 
@@ -3142,7 +3166,7 @@ function walletRulesPanel(vd, mCfg) {
   return `
   <section class="panel pad" style="margin-bottom:16px">
     ${section('平台统一套餐 SKU 与默认额度（只读）')}
-    <p class="muted">由平台统一配置的固定 3 个月套餐档位与默认额度，建单按所选档位自动下发。需向上扩容单笔订单时，请进入「各订单消费与调额」点击「套餐扩容」。</p>
+    <p class="muted">由平台统一配置的固定 3 个月套餐档位与默认额度，建单按所选档位自动下发。如需对单笔订单划拨信源花费或套餐扩容，请前往「客户与订单」对应订单操作。</p>
     ${table(['版本','套餐档位','季付基础价',...PKG_QUOTA_META.map(m => m.label),'信源支出上限'], rows)}
   </section>
 
@@ -3180,9 +3204,12 @@ function walletOrdersPanel(vd, rates) {
       (!term || o.customer.toLowerCase().includes(term) || o.id.toLowerCase().includes(term) || o.sales.toLowerCase().includes(term));
   });
   return `<section class="panel">
-    <div class="filters">
-      <input type="search" id="walletOrderSearch" value="${esc(walletOrderTerm)}" placeholder="搜索客户、订单号或跟单销售" aria-label="搜索订单">
-      <select id="walletOrderVerSel" aria-label="筛选版本">${options(['全部版本','服务版','工具版'], walletOrderVer)}</select>
+    <div class="filters" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <input type="search" id="walletOrderSearch" value="${esc(walletOrderTerm)}" placeholder="搜索客户、订单号或跟单销售" aria-label="搜索订单">
+        <select id="walletOrderVerSel" aria-label="筛选版本">${options(['全部版本','服务版','工具版'], walletOrderVer)}</select>
+      </div>
+      <small class="muted">仅展示各订单账务消耗；如需划拨信源或套餐扩容，请前往 <a href="#customers" style="color:var(--blue);font-weight:600">客户与订单 →</a></small>
     </div>
     <div id="walletOrdersBody">${walletOrdersTable(list, vd, rates)}</div>
   </section>`;
@@ -3190,7 +3217,7 @@ function walletOrdersPanel(vd, rates) {
 
 function walletOrdersTable(list, vd, rates) {
   return table(
-    ['客户 / 订单','版本 / 套餐','建单基础费','套餐额度（6 项 · 额度内 ¥0）','三方信源（本单余额 / 实耗）','套餐扩容','操作'],
+    ['客户 / 订单','版本 / 套餐','建单基础费','套餐额度使用（6 项 · 额度内 ¥0）','三方信源（本单余额 / 实耗）','套餐扩容费'],
     list.map(o => {
       const q = ensureOrderQuota(o);
       const ver = orderVersion(o.package);
@@ -3207,8 +3234,7 @@ function walletOrdersTable(list, vd, rates) {
         `<b style="white-space:nowrap">¥${baseFee.toLocaleString('zh-CN')}</b><br><small class="muted">固定 ${o.months||3} 个月</small>`,
         `<b>生文 ${q.articles.used}/${q.articles.limit} · 爬虫 ${q.crawl.used}/${q.crawl.limit}</b><br><small class="muted">图文 ${q.imageText.used}/${q.imageText.limit} · 视频 ${q.videoGen.used}/${q.videoGen.limit} · 生词 ${q.kwExpand.used}/${q.kwExpand.limit} · 知识库 ${q.kbMarketing.used}/${q.kbMarketing.limit}</small>`,
         sourceCell,
-        `<b style="color:var(--blue);white-space:nowrap">¥${expandFee.toFixed(2)}</b>`,
-        `<div class="cell-actions"><button class="link-button alloc-btn" data-alloc-tool="${esc(o.id)}">划拨</button><button class="link-button" data-quota-edit="${esc(o.id)}">套餐扩容</button></div>`
+        `<b style="color:var(--blue);white-space:nowrap">¥${expandFee.toFixed(2)}</b>`
       ];
     })
   ) + foot(list.length);
@@ -3239,7 +3265,7 @@ function simpleWalletPage() {
   <div class="page-note">累计：建单 ${pYuan(all.base)}（${all.baseCount} 单）· 扩容 ${pYuan(all.expand)} · 信源实耗 ${pYuan(all.source)} · 售前工具 ${pYuan(all.presales)} · 交付报告 ${pYuan(all.report)}</div>
   <div class="wallet-tabs" role="tablist" aria-label="账户与费用视图">
     <button type="button" class="wallet-tab" role="tab" data-wallet-tab="ledger" aria-selected="${walletTab==='ledger'}">收支明细（总账）</button>
-    <button type="button" class="wallet-tab" role="tab" data-wallet-tab="orders" aria-selected="${walletTab==='orders'}">各订单额度与调额</button>
+    <button type="button" class="wallet-tab" role="tab" data-wallet-tab="orders" aria-selected="${walletTab==='orders'}">各订单消耗明细</button>
     <button type="button" class="wallet-tab" role="tab" data-wallet-tab="rules" aria-selected="${walletTab==='rules'}">套餐标准与展示价</button>
   </div>
   ${tabBody}`;
@@ -3268,13 +3294,20 @@ function simpleSalesPage() {
   const total = Object.values(bySeller).reduce((a, b) => a + b.total, 0);
   return heading('销售管理', `销售不单独分额度；售前工具按次从代理商总账户扣费（推词 ¥${rates.keywordTool.toFixed(0)} · 报价 ¥${rates.quote.toFixed(0)} · 基线 ¥${rates.baseline.toFixed(0)} · 诊断报告 ¥${rates.presales.toFixed(0)}）。`, btn('add-sales','＋ 新增销售','',true)) +
     `<section class="panel">${table(['销售 / 团队','状态','跟单订单','推词','报价','基线测算','诊断报告','本月消费','操作'], rows)}
-    <div class="table-foot">${month} 合计 ${pYuan(total)} · 数据来自收支流水（网页端 + API）</div></section>`;
+    <div class="table-foot">${month} 网页端销售工具合计 ${pYuan(total)} · 售前 API 由代理商凭证直调，统一计入账户总账</div></section>`;
 }
 
 document.addEventListener('click', e => {
   const wt = e.target.closest('[data-wallet-tab]');
   if (wt) {
     walletTab = wt.dataset.walletTab;
+    render();
+    return;
+  }
+  const lc = e.target.closest('[data-ledger-channel]');
+  if (lc) {
+    ledgerChannel = lc.dataset.ledgerChannel || 'all';
+    if (ledgerChannel === 'CRM') ledgerFilter = '全部';
     render();
     return;
   }
@@ -3431,14 +3464,14 @@ window.addEventListener('storage', event => {
 });
 
 // ============================================================================
-// 核心能力模块 API 接入（须登录订单账号或销售账号，与网页端共用同一套额度与扣费逻辑）
+// 核心能力模块 API 接入（售前 4 项由代理商凭证直调，交付 9 项指定已授权订单调用，与网页端共用同一套额度与扣费逻辑）
 // ============================================================================
-const API_CFG_KEY = typeof GLOBAL_API_LOG_STORAGE_KEY !== 'undefined' ? GLOBAL_API_LOG_STORAGE_KEY : 'geo-oem-api-cfg-v5';
-const SALES_API_QUOTA_META = Object.freeze({
-  kw_recommend: { key: 'keywords',  label: '推词',     unit: '次', recType: '推词' },
-  quote:        { key: 'quote',     label: '报价',     unit: '次', recType: '售前报价' },
-  baseline:     { key: 'baseline',  label: '基线测算', unit: '次', recType: '售前基线测算' },
-  diagnosis:    { key: 'diagnosis', label: '诊断报告', unit: '份', recType: '售前报告' }
+const API_CFG_KEY = typeof GLOBAL_API_LOG_STORAGE_KEY !== 'undefined' ? GLOBAL_API_LOG_STORAGE_KEY : 'geo-oem-api-cfg-v6';
+const PRESALES_API_REC_TYPE = Object.freeze({
+  kw_recommend: '推词',
+  quote:        '售前报价',
+  baseline:     '售前基线测算',
+  diagnosis:    '售前报告'
 });
 function buildSeedApiLogs(tid) {
   if (typeof SEED_PARTNER_API_LOGS !== 'undefined' && Array.isArray(SEED_PARTNER_API_LOGS[tid])) {
@@ -3471,9 +3504,8 @@ const DEFAULT_API_CFGS = {
 };
 const _initAtab = portalParams.get('atab');
 let apiTab = _initAtab === 'creds' ? 'creds' : (['logs', 'orders', 'export'].includes(_initAtab) ? 'logs' : 'catalog');
-let apiAuthMode = portalParams.get('amode') === 'sales' ? 'sales' : 'order'; // 'order' | 'sales'
+let apiAuthMode = ['agency', 'sales'].includes(portalParams.get('amode')) ? 'agency' : 'order'; // 'order' | 'agency'
 let apiTestOrderId = '';
-let apiTestSeller = '';
 const apiLogFilter = { accountId: 'all', modKey: 'all', startDate: '', endDate: '', term: '' };
 
 function accNowSec(offsetSec = 0) {
@@ -3489,9 +3521,17 @@ function getApiCfg(tid = tenantId) {
     else {
       cfg.logs = cfg.logs.map(l => {
         if (!l) return l;
-        const isSales = l.accountType === 'sales' || String(l.orderId || '').startsWith('SALES-');
-        if (l.billingMode === '销售月额度实扣' || (isSales && String(l.quotaNote || '').includes('月额度'))) {
-          return { ...l, billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额' };
+        const isAgency = l.accountType === 'agency' || l.accountType === 'sales' || l.orderId === 'AGENCY' || String(l.orderId || '').startsWith('SALES-');
+        if (isAgency) {
+          return {
+            ...l,
+            accountType: 'agency',
+            orderId: 'AGENCY',
+            customer: '代理商直调（AppID）',
+            version: '代理商直调',
+            billingMode: l.billingMode === '销售月额度实扣' ? '扣代理商总账户' : l.billingMode,
+            quotaNote: String(l.quotaNote || '').includes('月额度') ? '直接扣代理商余额' : l.quotaNote
+          };
         }
         return l;
       });
@@ -3519,24 +3559,24 @@ function getCoreApiCatalog(tid = tenantId) {
   const r = accGetHqRates(tid);
   const srcUnit = Number((40 * getHiddenSourceFactor()).toFixed(2));
   return [
-    { key: 'kw_recommend',       authScope: 'sales', group: '售前规划',       name: '推词 API',           path: '/v1/geo/keywords/recommend',  mode: '扣代理商总账户', unit: r.keywordTool,      desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
-    { key: 'quote',              authScope: 'sales', group: '售前规划',       name: '报价 API',           path: '/v1/geo/presales/quote',      mode: '扣代理商总账户', unit: r.quote,            desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
-    { key: 'baseline',           authScope: 'sales', group: '售前规划',       name: '基线 API',           path: '/v1/geo/baseline/check',      mode: '扣代理商总账户', unit: r.baseline,         desc: '须登录销售账号：不单独划销售额度，按次直接从代理商总账户余额实扣' },
-    { key: 'diagnosis',          authScope: 'sales', group: '售前规划',       name: '诊断报告 API',       path: '/v1/geo/report/diagnosis',    mode: '扣代理商总账户', unit: r.presales,         quantityUnit: '份', desc: '须登录销售账号：不单独划销售额度，按份直接从代理商总账户余额实扣' },
-    { key: 'kb_marketing',       authScope: 'order', group: '知识底座',       name: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', mode: '套餐额度抵扣',   unit: r.kbMarketing,      desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
-    { key: 'kw_expand',          authScope: 'order', group: '内容生产与分发', name: '生词 API',           path: '/v1/geo/keywords/expand',     mode: '套餐额度抵扣',   unit: r.kwExpand,         desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
-    { key: 'content_gen',        authScope: 'order', group: '内容生产与分发', name: '生文 API',           path: '/v1/geo/content/generate',    mode: '套餐额度抵扣',   unit: r.articles,         quantityUnit: '篇', desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
-    { key: 'image_text',         authScope: 'order', group: '内容生产与分发', name: '图文 API',           path: '/v1/geo/content/image-text',  mode: '套餐额度抵扣',   unit: r.imageText,        quantityUnit: '篇', desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
-    { key: 'video_gen',          authScope: 'order', group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',       mode: '套餐额度抵扣',   unit: r.videoGen,         quantityUnit: '条', desc: '须登录已授权订单账号：扣本单套餐额度 ¥0，超额购买扩容包' },
-    { key: 'source_pub',         authScope: 'order', group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',      mode: '订单信源余额',   unit: srcUnit, isSource: true, quantityUnit: '篇', desc: '须登录已授权订单账号：从本单已划拨信源余额按媒体标价实扣（演示：长三角城市网）' },
-    { key: 'crawler',            authScope: 'order', group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',        mode: '套餐额度抵扣',   unit: r.crawl,            desc: '须登录已授权订单账号：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
-    { key: 'after_sales_report', authScope: 'order', group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',  mode: '按份收费',       unit: r.afterSalesReport, quantityUnit: '份', desc: '须登录已授权订单账号：同优化师交付报告，按份从代理商余额实扣' },
-    { key: 'weekly_report',      authScope: 'order', group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',       mode: '含于爬虫计费',   unit: 0.00, isFree: true, quantityUnit: '份', desc: '须登录已授权订单账号：不单独收费 ¥0，随爬虫监测计费' }
+    { key: 'kw_recommend',       authScope: 'agency', group: '售前规划',       name: '推词 API',           path: '/v1/geo/keywords/recommend',  mode: '扣代理商总账户', unit: r.keywordTool,      desc: '代理商凭证直调：按次直接从代理商总账户余额实扣' },
+    { key: 'quote',              authScope: 'agency', group: '售前规划',       name: '报价 API',           path: '/v1/geo/presales/quote',      mode: '扣代理商总账户', unit: r.quote,            desc: '代理商凭证直调：按次直接从代理商总账户余额实扣' },
+    { key: 'baseline',           authScope: 'agency', group: '售前规划',       name: '基线 API',           path: '/v1/geo/baseline/check',      mode: '扣代理商总账户', unit: r.baseline,         desc: '代理商凭证直调：按次直接从代理商总账户余额实扣' },
+    { key: 'diagnosis',          authScope: 'agency', group: '售前规划',       name: '诊断报告 API',       path: '/v1/geo/report/diagnosis',    mode: '扣代理商总账户', unit: r.presales,         quantityUnit: '份', desc: '代理商凭证直调：按份直接从代理商总账户余额实扣' },
+    { key: 'kb_marketing',       authScope: 'order',  group: '知识底座',       name: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', mode: '套餐额度抵扣',   unit: r.kbMarketing,      desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
+    { key: 'kw_expand',          authScope: 'order',  group: '内容生产与分发', name: '生词 API',           path: '/v1/geo/keywords/expand',     mode: '套餐额度抵扣',   unit: r.kwExpand,         desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
+    { key: 'content_gen',        authScope: 'order',  group: '内容生产与分发', name: '生文 API',           path: '/v1/geo/content/generate',    mode: '套餐额度抵扣',   unit: r.articles,         quantityUnit: '篇', desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
+    { key: 'image_text',         authScope: 'order',  group: '内容生产与分发', name: '图文 API',           path: '/v1/geo/content/image-text',  mode: '套餐额度抵扣',   unit: r.imageText,        quantityUnit: '篇', desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
+    { key: 'video_gen',          authScope: 'order',  group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',       mode: '套餐额度抵扣',   unit: r.videoGen,         quantityUnit: '条', desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
+    { key: 'source_pub',         authScope: 'order',  group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',      mode: '订单信源余额',   unit: srcUnit, isSource: true, quantityUnit: '篇', desc: '指定已授权订单调用：从本单已划拨信源余额按媒体标价实扣（演示：长三角城市网）' },
+    { key: 'crawler',            authScope: 'order',  group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',        mode: '套餐额度抵扣',   unit: r.crawl,            desc: '指定已授权订单调用：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
+    { key: 'after_sales_report', authScope: 'order',  group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',  mode: '按份收费',       unit: r.afterSalesReport, quantityUnit: '份', desc: '指定已授权订单调用：同优化师交付报告，按份从代理商余额实扣' },
+    { key: 'weekly_report',      authScope: 'order',  group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',       mode: '含于爬虫计费',   unit: 0.00, isFree: true, quantityUnit: '份', desc: '指定已授权订单调用：不单独收费 ¥0，随爬虫监测计费' }
   ];
 }
 
-function isSalesApiLog(log) {
-  return log?.accountType === 'sales' || String(log?.orderId || '').startsWith('SALES-');
+function isAgencyApiLog(log) {
+  return log?.accountType === 'agency' || log?.accountType === 'sales' || log?.orderId === 'AGENCY' || String(log?.orderId || '').startsWith('SALES-');
 }
 
 function filterApiLogs(logs) {
@@ -3554,10 +3594,10 @@ function filterApiLogs(logs) {
 
 function exportFilteredApiCsv(rows, scopeLabel = '') {
   if (!rows.length) { toast('当前筛选范围内暂无可导出的 API 调用记录'); return; }
-  const header = ['Request ID', '登录身份', '归属账号/订单', '客户/销售名称', '接口名称', '接口路径', '扣费方式', '额度/备注', '请求时间', '结算时间', '计费量', '耗时(ms)', '状态码', '实扣金额(元)', '调用后余额(元)'];
+  const header = ['Request ID', '调用方式', '归属订单 / 凭证', '客户 / 说明', '接口名称', '接口路径', '扣费方式', '额度/备注', '请求时间', '结算时间', '计费量', '耗时(ms)', '状态码', '实扣金额(元)', '调用后余额(元)'];
   const csvRows = [header, ...rows.map(l => [
     l.id,
-    isSalesApiLog(l) ? '销售账号' : '订单账号',
+    isAgencyApiLog(l) ? '代理商直调' : '订单调用',
     l.orderId || '',
     l.customer || '',
     l.mod || '',
@@ -3586,14 +3626,14 @@ function renderApiLogsTable(logs) {
   const pkgCount = filtered.filter(l => l.billingMode === '套餐额度抵扣').length;
   const sumCost = filtered.reduce((s, l) => s + Number(l.cost || 0), 0);
   return table(
-    ['Request ID', '调用账号（订单 / 销售）', 'API 接口', '请求 / 结算时间', '扣费逻辑（同网页端）', '实扣金额'],
+    ['Request ID', '调用归属（代理商 / 订单）', 'API 接口', '请求 / 结算时间', '扣费逻辑（同网页端）', '实扣金额'],
     filtered.slice(0, 200).map(l => {
-      const sales = isSalesApiLog(l);
-      const vTone = sales ? 'amber' : (l.version === '工具版' ? 'green' : 'blue');
+      const agency = isAgencyApiLog(l);
+      const vTone = agency ? 'amber' : (l.version === '工具版' ? 'green' : 'blue');
       return [
         `<small style="font-family:ui-monospace,monospace">${esc(l.id)}</small><br>${badge(String(l.status || 200) + ' OK', 'green')}`,
-        sales
-          ? `${badge('销售账号', 'amber')} <b>${esc(l.customer || l.orderId)}</b><br><small class="muted">${esc(l.orderId)}</small>`
+        agency
+          ? `${badge('代理商直调', 'amber')}<br><small class="muted">AppID 凭证 · 售前工具</small>`
           : `<b>${esc(l.orderId)}</b> ${badge(l.version || '服务版', vTone)}<br><small class="muted">${esc(l.customer || '—')}</small>`,
         `<b>${esc(l.mod)}</b><br><span class="api-path-code">${esc(l.path)}</span>`,
         `<small style="white-space:nowrap">请求 ${esc(l.callTime || l.time || '—')}<br><span class="muted">结算 ${esc(l.billTime || l.callTime || '—')}</span></small>`,
@@ -3607,14 +3647,13 @@ function renderApiLogsTable(logs) {
 }
 
 function describeApiTest(item, ctx) {
-  const { enabled, order, sellerName } = ctx;
+  const { enabled, order } = ctx;
   if (!enabled) return { label: '全局鉴权已暂停', blocked: true };
-  if (item.authScope === 'sales') {
-    if (!sellerName) return { label: '请先添加销售账号', blocked: true };
+  if (item.authScope === 'agency') {
     if (accGetBalance(tenantId) < item.unit) return { label: '代理商余额不足', blocked: true };
-    return { label: `直接扣代理商余额 ¥${item.unit.toFixed(2)}` };
+    return { label: `扣代理商余额 ¥${item.unit.toFixed(2)}` };
   }
-  if (!order) return { label: '暂无可用订单账号', blocked: true };
+  if (!order) return { label: '暂无可用订单', blocked: true };
   if (!isOrderApiAllowed(order)) return { label: '本单未开启 API 授权', blocked: true };
   if (item.isFree) return { label: '随爬虫计费 · ¥0' };
   const meta = API_KEY_TO_QUOTA[item.key];
@@ -3636,10 +3675,8 @@ function describeApiTest(item, ctx) {
 function apiPage() {
   const cfg = getApiCfg(tenantId);
   const catalog = getCoreApiCatalog(tenantId);
-  const sellers = people('销售');
   if (!apiTestOrderId && portalParams.get('testOrder')) apiTestOrderId = portalParams.get('testOrder');
   if (!data.orders.some(o => o.id === apiTestOrderId)) apiTestOrderId = data.orders[0]?.id || '';
-  if (!sellers.some(p => p.name === apiTestSeller)) apiTestSeller = sellers[0]?.name || '';
 
   const month = accNow().slice(0, 7);
   const allLogs = cfg.logs || [];
@@ -3654,11 +3691,11 @@ function apiPage() {
     if (log.billingMode === '套餐额度抵扣') pkgCalls += 1;
   }
   const grantedOrdersCount = data.orders.filter(isOrderApiAllowed).length;
+  const agencyApiCount = catalog.filter(x => x.authScope === 'agency').length;
 
   let tabPanelHtml = '';
   if (apiTab === 'catalog') {
     const selOrd = apiAuthMode === 'order' ? data.orders.find(o => o.id === apiTestOrderId) : null;
-    const selSeller = apiAuthMode === 'sales' ? sellers.find(p => p.name === apiTestSeller) : null;
     const visibleCatalog = catalog.filter(item => item.authScope === apiAuthMode);
 
     let authContextStrip = '';
@@ -3676,7 +3713,7 @@ function apiPage() {
         authContextStrip = `<div style="margin:0 20px 14px;padding:12px 14px;border-radius:11px;background:#f5f9ff;border:1px solid #cfe0fc;display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px">
-              ${badge('订单账号登录', 'blue')}
+              ${badge('指定订单调用', 'blue')}
               <code>${esc(creds.account)}</code>
               <b>${esc(selOrd.id)} · ${esc(selOrd.customer)}</b>
               ${allowed ? badge('已授权 API', 'green') : badge('未授权 API（调用返回 403）', 'amber')}
@@ -3689,53 +3726,34 @@ function apiPage() {
           </div>
         </div>`;
       } else {
-        authContextStrip = `<div style="margin:0 20px 14px;padding:10px 14px;border-radius:11px;background:#f8fafd;border:1px solid var(--line);font-size:12.5px;color:var(--muted)">当前代理商暂无订单账号，请先在「客户与订单」新建订单。</div>`;
+        authContextStrip = `<div style="margin:0 20px 14px;padding:10px 14px;border-radius:11px;background:#f8fafd;border:1px solid var(--line);font-size:12.5px;color:var(--muted)">当前代理商暂无订单，请先在「客户与订单」新建订单。</div>`;
       }
-    } else if (selSeller) {
-      const sq = accGetSellerQuota(tenantId, selSeller.name);
-      const agBal = accGetBalance(tenantId);
-      const salesChips = [
-        ['推词', sq.keywords.used, '次'],
-        ['报价', sq.quote.used, '次'],
-        ['基线测算', sq.baseline.used, '次'],
-        ['诊断报告', sq.diagnosis.used, '份']
-      ].map(([lbl, used, unit]) =>
-        `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:12px;background:#fff;border:1px solid #fde68a;color:#92400e">${lbl} 已用 <b>${used} ${unit}</b></span>`
-      ).join('');
-      authContextStrip = `<div style="margin:0 20px 14px;padding:12px 14px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            ${badge('销售账号登录', 'amber')}
-            <code>SALES-${esc(selSeller.name)}</code>
-            <b>${esc(selSeller.name)}</b><span class="muted">（${esc(selSeller.team)}）</span>
-          </div>
-          <span style="font-size:12px;color:#92400e">不单独划销售额度，按全局单价直接从代理商总账户余额扣除（当前余额 <b>¥${agBal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>）</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12px;font-weight:650;color:#92400e">本月已用统计</span>
-          ${salesChips}
-        </div>
-      </div>`;
     } else {
-      authContextStrip = `<div style="margin:0 20px 14px;padding:10px 14px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;font-size:12.5px;color:#92400e">当前代理商暂无销售账号，请先在「销售管理」添加销售成员。</div>`;
+      const agBal = accGetBalance(tenantId);
+      authContextStrip = `<div style="margin:0 20px 14px;padding:12px 14px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${badge('代理商凭证直调', 'amber')}
+          <code>${esc(cfg.appId)}</code>
+          <span class="muted">售前 4 项接口直接用代理商 AppID 凭证调用，无需绑定订单</span>
+        </div>
+        <span style="font-size:12px;color:#92400e">按平台单价直接扣代理商总账户（当前余额 <b>¥${agBal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>）</span>
+      </div>`;
     }
 
     const accountSelectHtml = apiAuthMode === 'order'
-      ? `<select id="apiTestOrderSel" aria-label="选择登录订单账号" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+      ? `<select id="apiTestOrderSel" aria-label="选择测试订单" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
           ${data.orders.map(o => `<option value="${esc(o.id)}" ${apiTestOrderId === o.id ? 'selected' : ''}>${esc(o.id)} · ${esc(o.customer)}（${esc(orderVersion(o.package))} · ${isOrderApiAllowed(o) ? '已授权' : '未授权'}）</option>`).join('')}
         </select>`
-      : `<select id="apiTestSellerSel" aria-label="选择登录销售账号" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
-          ${sellers.map(p => `<option value="${esc(p.name)}" ${apiTestSeller === p.name ? 'selected' : ''}>销售账号 · ${esc(p.name)}（${esc(p.team)}）</option>`).join('')}
-        </select>`;
+      : '';
 
     tabPanelHtml = `
       <section class="panel">
         <div class="pad">
-          ${section(`模拟登录与核心能力调试（共 ${visibleCatalog.length} 项）`,
+          ${section(`核心能力与模拟调试（共 ${visibleCatalog.length} 项）`,
             `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <div class="wallet-pills" role="group" aria-label="切换 API 登录身份">
-                <button type="button" class="wallet-pill" data-api-auth-mode="order" aria-pressed="${apiAuthMode==='order'}">订单账号（交付 9 项）</button>
-                <button type="button" class="wallet-pill" data-api-auth-mode="sales" aria-pressed="${apiAuthMode==='sales'}">销售账号（售前 4 项）</button>
+              <div class="wallet-pills" role="group" aria-label="切换 API 接口分类">
+                <button type="button" class="wallet-pill" data-api-auth-mode="order" aria-pressed="${apiAuthMode==='order'}">订单交付接口（9 项）</button>
+                <button type="button" class="wallet-pill" data-api-auth-mode="agency" aria-pressed="${apiAuthMode==='agency'}">售前直调接口（4 项）</button>
               </div>
               ${accountSelectHtml}
             </div>`
@@ -3745,12 +3763,12 @@ function apiPage() {
         ${table(
           ['API 接口 / 路径', '扣费逻辑（与网页端一致）', '平台统一标准', '本月 API 调用', '模拟调试'],
           visibleCatalog.map(item => {
-            const test = describeApiTest(item, { enabled: cfg.enabled, order: selOrd, sellerName: selSeller?.name || '' });
+            const test = describeApiTest(item, { enabled: cfg.enabled, order: selOrd });
             const { count: cnt } = monthTotals.get(item.key) || { count: 0 };
             const qUnit = item.isSource ? '篇' : (item.quantityUnit || '次');
-            const mTone = item.isFree || item.mode === '套餐额度抵扣' ? 'green' : (item.isSource || item.authScope === 'sales' ? 'amber' : 'blue');
+            const mTone = item.isFree || item.mode === '套餐额度抵扣' ? 'green' : (item.isSource || item.authScope === 'agency' ? 'amber' : 'blue');
             return [
-              `<b>${esc(item.name)}</b> <span class="api-method-tag">POST</span><span class="api-path-code">${esc(item.path)}</span><br><small class="muted">${esc(String(item.desc || '').replace(/^须登录[^：]*：/, ''))}</small>`,
+              `<b>${esc(item.name)}</b> <span class="api-method-tag">POST</span><span class="api-path-code">${esc(item.path)}</span><br><small class="muted">${esc(String(item.desc || '').replace(/^[^：]*：/, ''))}</small>`,
               badge(item.mode, mTone),
               item.isSource
                 ? `<b>按媒体标价</b><br><small class="muted">示例 ¥${item.unit.toFixed(2)}/篇</small>`
@@ -3765,11 +3783,11 @@ function apiPage() {
       </section>`;
   } else if (apiTab === 'logs') {
     const accountOptions = new Map();
-    data.orders.forEach(o => accountOptions.set(o.id, `${o.id} · ${o.customer}（订单账号）`));
-    sellers.forEach(p => accountOptions.set('SALES-' + p.name, `销售账号 · ${p.name}`));
+    accountOptions.set('AGENCY', '代理商凭证直调（售前 4 项）');
+    data.orders.forEach(o => accountOptions.set(o.id, `${o.id} · ${o.customer}（订单）`));
     allLogs.forEach(l => {
-      if (l.orderId && !accountOptions.has(l.orderId)) {
-        accountOptions.set(l.orderId, isSalesApiLog(l) ? `${l.customer || l.orderId}（销售账号）` : `${l.orderId} · ${l.customer || '订单账号'}`);
+      if (l.orderId && l.orderId !== 'AGENCY' && !accountOptions.has(l.orderId)) {
+        accountOptions.set(l.orderId, `${l.orderId} · ${l.customer || '订单'}`);
       }
     });
     if (apiLogFilter.accountId !== 'all' && !accountOptions.has(apiLogFilter.accountId)) apiLogFilter.accountId = 'all';
@@ -3778,8 +3796,8 @@ function apiPage() {
       <section class="panel" id="apiLogsPanel">
         <div class="pad">${section('API 调用记录与导出', `<button type="button" data-api-act="export-csv" style="min-height:32px;padding:4px 12px;font-size:12.5px">导出当前筛选 CSV</button>`)}</div>
         <div class="filters" style="padding-top:0">
-          <select id="apiFilterAccount" aria-label="按调用账号筛选">
-            <option value="all" ${apiLogFilter.accountId === 'all' ? 'selected' : ''}>全部订单与销售账号</option>
+          <select id="apiFilterAccount" aria-label="按调用归属筛选">
+            <option value="all" ${apiLogFilter.accountId === 'all' ? 'selected' : ''}>全部调用归属（代理商直调 / 订单）</option>
             ${[...accountOptions.entries()].map(([id, label]) => `<option value="${esc(id)}" ${apiLogFilter.accountId === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}
           </select>
           <select id="apiFilterMod" aria-label="按接口筛选">
@@ -3792,7 +3810,7 @@ function apiPage() {
             <span>至</span>
             <input type="date" id="apiFilterEnd" value="${esc(apiLogFilter.endDate)}" aria-label="结束日期">
           </label>
-          <input type="search" id="apiFilterTerm" value="${esc(apiLogFilter.term)}" placeholder="搜索 Request ID / 账号 / 接口" aria-label="搜索调用记录">
+          <input type="search" id="apiFilterTerm" value="${esc(apiLogFilter.term)}" placeholder="搜索 Request ID / 订单 / 接口" aria-label="搜索调用记录">
           <button type="button" data-api-act="reset-log-filter">重置</button>
         </div>
         <div id="apiLogsTableBox">${renderApiLogsTable(allLogs)}</div>
@@ -3800,8 +3818,8 @@ function apiPage() {
   } else {
     tabPanelHtml = `
       <section class="panel" style="margin-bottom:16px">
-        <div class="pad">${section('订单账号 API 授权管理', badge(`已授权 ${grantedOrdersCount} / ${data.orders.length} 单`, 'blue'))}
-          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 9 项 API 须登录已授权订单账号调用（未授权订单返回 403）；售前 4 项 API 须登录在职销售账号调用（不单独划销售额度，直接从代理商总账户余额扣除）。</p>
+        <div class="pad">${section('订单 API 授权管理', badge(`已授权 ${grantedOrdersCount} / ${data.orders.length} 单`, 'blue'))}
+          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 9 项 API 须指定已授权订单调用（未授权订单返回 403）；售前 4 项 API 使用下方代理商 AppID / AppSecret 直接调用。</p>
         </div>
         ${table(
           ['订单编号 / 客户', '版本', '订单登录账号', 'API 授权状态', '操作'],
@@ -3859,13 +3877,13 @@ function apiPage() {
 
   return heading(
       'API 接入',
-      '交付类接口用已授权订单账号调用，售前类接口用销售账号调用；计费与网页端一致，扣款汇入账户总账。',
+      '统一使用代理商应用凭证鉴权：交付 9 项指定已授权订单调用，售前 4 项直调扣总账户，计费与网页端一致。',
       `<a class="button" href="#quotas">查看账户总账 →</a>`
     ) +
     `<div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       ${metric('本月 API 调用', monthLogs.length.toLocaleString('zh-CN') + ' 次', `套餐抵扣 ${pkgCalls} 次 · 实扣 ${monthLogs.length - pkgCalls} 次`)}
-      ${metric('已授权订单账号', `${grantedOrdersCount} / ${data.orders.length} 单`, '交付 9 项须用已授权订单账号')}
-      ${metric('可用销售账号', `${sellers.length} 个`, '售前 4 项须用销售账号调用')}
+      ${metric('已授权订单', `${grantedOrdersCount} / ${data.orders.length} 单`, '交付 9 项须指定已授权订单')}
+      ${metric('售前直调接口', `${agencyApiCount} 项`, '用代理商 AppID 凭证直接调用')}
       ${metric('API 鉴权状态', cfg.enabled ? '已启用' : '已暂停', cfg.enabled ? '应用签名正常生效' : '已暂停外部调用')}
     </div>
     <div class="wallet-tabs" role="tablist" aria-label="API 接入视图">
@@ -4574,7 +4592,7 @@ document.addEventListener('click', event => {
   }
   const apiAuthBtn = event.target.closest('[data-api-auth-mode]');
   if (apiAuthBtn) {
-    apiAuthMode = apiAuthBtn.dataset.apiAuthMode === 'sales' ? 'sales' : 'order';
+    apiAuthMode = apiAuthBtn.dataset.apiAuthMode === 'agency' ? 'agency' : 'order';
     render();
     return;
   }
@@ -4618,34 +4636,22 @@ document.addEventListener('click', event => {
     const billTime = accNowSec(1);
     const quantityUnit = item.isSource ? '篇' : (item.quantityUnit || '次');
 
-    // ========== 分支 A：销售账号调用（售前 4 项 API：不划销售额度，直接从代理商总账户扣除）==========
-    if (item.authScope === 'sales') {
-      const sellerName = $('#apiTestSellerSel')?.value || apiTestSeller || people('销售')[0]?.name || '';
-      if (!sellerName) { toast('当前代理商暂无销售账号，请先在「销售管理」添加销售'); return; }
-      apiTestSeller = sellerName;
-      const sMeta = SALES_API_QUOTA_META[item.key];
-      const sellerQuota = accGetSellerQuota(tenantId, sellerName);
-      const cur = sellerQuota[sMeta.key];
-      const accountId = 'SALES-' + sellerName;
-      const customer = `销售账号 · ${sellerName}`;
-
-      const desc = `销售账号「${sellerName}」${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
-      const pay = accDeduct(tenantId, sMeta.recType, desc, item.unit, 'API', {
+    // ========== 分支 A：代理商凭证直调（售前 4 项 API：无需销售账号，直接从代理商总账户扣除）==========
+    if (item.authScope === 'agency') {
+      const recType = PRESALES_API_REC_TYPE[item.key] || '售前工具';
+      const desc = `代理商凭证直调 · ${item.name} × 1 ${quantityUnit}（¥${item.unit.toFixed(2)}/${quantityUnit}）`;
+      const pay = accDeduct(tenantId, recType, desc, item.unit, 'API', {
         reqId, modKey: item.key, apiMod: item.name, apiPath: item.path,
         billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额',
-        orderId: accountId, customer, callTime, billTime, ms, qty: `1 ${quantityUnit}`
+        orderId: 'AGENCY', customer: '代理商直调（AppID）', callTime, billTime, ms, qty: `1 ${quantityUnit}`
       });
       if (!pay.ok) { toast(pay.msg); return; }
 
-      cur.used += 1;
-      accSaveSellerLim(tenantId, sellerName, sellerQuota);
-      const quotaNote = '直接扣代理商余额';
-
       cfg.logs = cfg.logs || [];
       cfg.logs.unshift({
-        id: reqId, accountType: 'sales', orderId: accountId, customer, version: '销售账号',
+        id: reqId, accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调',
         modKey: item.key, mod: item.name, path: item.path,
-        billingMode: '扣代理商总账户', quotaNote,
+        billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额',
         callTime, billTime, ms, status: 200, qty: `1 ${quantityUnit}`,
         cost: item.unit, after: pay.balance
       });
@@ -4655,11 +4661,10 @@ document.addEventListener('click', event => {
       const respJson = JSON.stringify({
         code: 0,
         request_id: reqId,
-        auth_scope: 'sales_account',
-        sales_account: accountId,
+        auth_scope: 'agency_app',
+        app_id: cfg.appId,
         module: item.name,
         billing_mode: 'agency_balance_direct',
-        sales_usage: { module: sMeta.label, month_used: cur.used },
         call_time: callTime,
         billed_at: billTime,
         charged_cny: item.unit,
@@ -4668,12 +4673,12 @@ document.addEventListener('click', event => {
       }, null, 2);
       modal(`API 调试调用成功 · ${item.name}`, `
         <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
-          ✓ 接口返回 <b>200 OK</b>，登录身份 <b>${esc(customer)}</b>，已直接从代理商总账户实扣 <b>¥${item.unit.toFixed(2)}</b>（当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} ｜ 本月累计「${esc(sMeta.label)}」${cur.used} ${sMeta.unit}）<br>
+          ✓ 接口返回 <b>200 OK</b>，代理商凭证 <code>${esc(cfg.appId)}</code> 直调成功，已直接从代理商总账户实扣 <b>¥${item.unit.toFixed(2)}</b>（当前余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）<br>
           <small style="font-weight:500">已同步记入「账户与费用」总账（来源：API） ｜ 请求时间：${esc(callTime)}</small>
         </div>
         <pre class="api-json-pre">${esc(respJson)}</pre>
         <div class="actions" style="justify-content:flex-end;margin-top:14px">
-          <button type="button" data-api-filter-order="${esc(accountId)}" onclick="document.getElementById('dialog').close()">查看调用记录 →</button>
+          <button type="button" data-api-filter-order="AGENCY" onclick="document.getElementById('dialog').close()">查看调用记录 →</button>
           <button type="button" class="primary" onclick="document.getElementById('dialog').close()">关闭</button>
         </div>
       `);
@@ -4954,11 +4959,6 @@ document.addEventListener('change', event => {
   }
   if (event.target.id === 'apiTestOrderSel') {
     apiTestOrderId = event.target.value;
-    render();
-    return;
-  }
-  if (event.target.id === 'apiTestSellerSel') {
-    apiTestSeller = event.target.value;
     render();
     return;
   }

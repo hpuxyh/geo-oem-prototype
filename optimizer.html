@@ -1505,7 +1505,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js"></script>
+<script src="./platform-config.js?v=20261208d"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -2138,7 +2138,7 @@ function editOrder(o) {
         <div class="opt-quota-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           ${quotaCards}
         </div>
-        <div class="opt-quota-foot">榜单状态（${esc(o.rank)}）由后台爬虫自动同步，不可手动修改；套餐额度耗尽后请由代理商管理员在「账户与费用 → 各订单消费与调额」购买扩容包。</div>
+        <div class="opt-quota-foot">榜单状态（${esc(o.rank)}）由后台爬虫自动同步，不可手动修改；套餐额度耗尽后请由代理商管理员在「客户与订单」对应订单点击「扩容」。</div>
       </div>
 
       <hr class="opt-divider">
@@ -2249,8 +2249,8 @@ document.addEventListener('click',event=>{
 });
 
 const ACC_KEYS = {
-  balances: 'geo-oem-simple-bal-v3',
-  records:  'geo-oem-simple-rec-v8',
+  balances: 'geo-oem-simple-bal-v9',
+  records:  'geo-oem-simple-rec-v9',
   mediaCfg: 'geo-oem-simple-media-v2',
   sellerLim:'geo-oem-simple-seller-v4'
 };
@@ -2272,7 +2272,7 @@ function consumeOrderCrawlQuota(orderId, count = 1, dryRun = false) {
   if (used + n > lim) {
     return {
       ok: false, used, limit: lim, remain: Math.max(0, lim - used),
-      msg: `订单 ${orderId} 爬虫套餐额度不足（已用 ${used}/${lim} 次，本次需 ${n} 次），请联系代理商管理员在「账户与费用 → 各订单消费与调额」购买爬虫扩容包。`
+      msg: `订单 ${orderId} 爬虫套餐额度不足（已用 ${used}/${lim} 次，本次需 ${n} 次），请联系代理商管理员在「客户与订单」对应订单购买爬虫扩容包。`
     };
   }
   const nextUsed = used + n;
