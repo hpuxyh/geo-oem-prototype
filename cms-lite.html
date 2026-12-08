@@ -415,7 +415,7 @@
     },
   };
 
-  function demoData(url) {
+  function demoData(url, init) {
     if (match(url, "/user/current")) {
       var path = location.pathname;
       if (path.indexOf("cms-report") !== -1) {
@@ -859,6 +859,30 @@
         summary: { total: 42, mention_rate: 0.36 },
       };
     }
+    if (match(url, "agent/chat/agents/") && match(url, "/welcome")) {
+      return {
+        agent_key: "ai_chat_assistant",
+        welcome_text: "你好，我可以帮你解读当前企业的营销知识图谱、核心受众、场景痛点及 GEO 内容运营策略。",
+        suggestions: [
+          "当前产品最值得优先覆盖哪类人群和场景？",
+          "如何围绕中小广告主痛点规划 GEO 关键词包？",
+          "结合营销知识图谱给我 3 个高转化选题"
+        ]
+      };
+    }
+    if (match(url, "agent/chat/sessions") && match(url, "/messages")) {
+      return { list: [], total: 0 };
+    }
+    if (match(url, "agent/chat/sessions") && match(url, "/execution")) {
+      return { execution_id: "", status: "idle", status_label: "" };
+    }
+    if (match(url, "agent/chat/sessions") || match(url, "agent/chat/executions")) {
+      var method = (init && init.method ? String(init.method) : "GET").toUpperCase();
+      if (method === "POST" && !match(url, "/rename") && !match(url, "/delete") && !match(url, "/abandon") && !match(url, "/cancel")) {
+        return { session_id: "demo-sess-" + Date.now(), title: "新对话", is_running: false, updated_at: "2026-12-08 14:40:00" };
+      }
+      return { list: [], total: 0, ok: true };
+    }
     if (match(url, "logout") || match(url, "change-password")) return null;
     return {};
   }
@@ -878,7 +902,7 @@
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : input && input.url ? input.url : String(input);
     if (isGeoApi(url)) {
-      return Promise.resolve(ok(demoData(url)));
+      return Promise.resolve(ok(demoData(url, init)));
     }
     return nativeFetch(input, init);
   };
