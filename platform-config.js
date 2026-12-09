@@ -407,23 +407,46 @@ function getGlobalApiRates() {
   };
 }
 
-function _normalizeSkuItem(def, raw) {
-  if (!raw || typeof raw !== 'object') return _pcClone(def);
-  const qRaw = raw.quotas && typeof raw.quotas === 'object' ? raw.quotas : {};
-  const qDef = def.quotas;
-  const fullName = String(raw.fullName || def.fullName).trim() || def.fullName;
-  const shortBadge = String(raw.shortBadge || fullName.replace(/版套餐$/, '套餐')).trim() || def.shortBadge;
+function _defaultSkuFallback(version, tier = 6) {
+  const isTool = version === '工具版';
   return {
-    tier: def.tier,
+    tier: Number(tier) || 6,
+    name: '自定义套餐',
+    fullName: '自定义套餐',
+    shortBadge: '自定义套餐',
+    advise: '建议按需配置词×平台规模',
+    sub: isTool ? '适合客户自助运营使用' : '含优化师全程交付服务',
+    months: 3,
+    price: isTool ? 3000 : 8800,
+    enabled: true,
+    isCustom: true,
+    sourceLimit: isTool ? 6000 : 10000,
+    quotas: isTool
+      ? { kbMarketing: 15, kwExpand: 80, articles: 260, imageText: 60, videoGen: 15, crawlLimit: 200 }
+      : { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 50, videoGen: 12, crawlLimit: 300 }
+  };
+}
+
+function _normalizeSkuItem(def, raw, version = '服务版') {
+  const base = def || _defaultSkuFallback(version, raw?.tier);
+  if (!raw || typeof raw !== 'object') return _pcClone(base);
+  const qRaw = raw.quotas && typeof raw.quotas === 'object' ? raw.quotas : {};
+  const qDef = base.quotas;
+  const tierNum = Number.isFinite(Number(raw.tier)) && Number(raw.tier) > 0 ? Math.round(Number(raw.tier)) : base.tier;
+  const fullName = String(raw.fullName || base.fullName).trim() || base.fullName;
+  const shortBadge = String(raw.shortBadge || fullName.replace(/版套餐$/, '套餐')).trim() || base.shortBadge;
+  return {
+    tier: def ? def.tier : tierNum,
     name: shortBadge,
     fullName,
     shortBadge,
-    advise: String(raw.advise ?? def.advise).trim() || def.advise,
-    sub: String(raw.sub ?? def.sub).trim() || def.sub,
+    advise: String(raw.advise ?? base.advise).trim() || base.advise,
+    sub: String(raw.sub ?? base.sub).trim() || base.sub,
     months: 3,
-    price: Number.isFinite(Number(raw.price)) && Number(raw.price) >= 0 ? Number(Number(raw.price).toFixed(2)) : def.price,
+    price: Number.isFinite(Number(raw.price)) && Number(raw.price) >= 0 ? Number(Number(raw.price).toFixed(2)) : base.price,
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
-    sourceLimit: Number.isFinite(Number(raw.sourceLimit)) && Number(raw.sourceLimit) >= 0 ? Math.round(Number(raw.sourceLimit)) : def.sourceLimit,
+    isCustom: def ? false : Boolean(raw.isCustom ?? true),
+    sourceLimit: Number.isFinite(Number(raw.sourceLimit)) && Number(raw.sourceLimit) >= 0 ? Math.round(Number(raw.sourceLimit)) : base.sourceLimit,
     quotas: {
       kbMarketing: Number.isFinite(Number(qRaw.kbMarketing)) && Number(qRaw.kbMarketing) >= 0 ? Math.round(Number(qRaw.kbMarketing)) : qDef.kbMarketing,
       kwExpand:    Number.isFinite(Number(qRaw.kwExpand))    && Number(qRaw.kwExpand)    >= 0 ? Math.round(Number(qRaw.kwExpand))    : qDef.kwExpand,
@@ -435,18 +458,31 @@ function _normalizeSkuItem(def, raw) {
   };
 }
 
+function _normalizeSkuList(ver, rawList) {
+  const defs = DEFAULT_GLOBAL_SKU_CONFIG[ver] || [];
+  if (!Array.isArray(rawList) || !rawList.length) return _pcClone(defs);
+  const seen = new Set();
+  const out = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const def = defs.find(d => d.tier === Number(item.tier)) || null;
+    const norm = _normalizeSkuItem(def, item, ver);
+    if (seen.has(norm.tier)) continue;
+    seen.add(norm.tier);
+    out.push(norm);
+  }
+  if (!out.length) return _pcClone(defs);
+  if (!out.some(x => x.enabled)) out[0].enabled = true;
+  return out;
+}
+
 function getGlobalSkuConfig() {
   const result = _pcClone(DEFAULT_GLOBAL_SKU_CONFIG);
   try {
     const raw = JSON.parse(localStorage.getItem(GLOBAL_SKU_CFG_KEY) || 'null');
     if (raw && typeof raw === 'object') {
       for (const ver of ['服务版', '工具版']) {
-        const list = Array.isArray(raw[ver]) ? raw[ver] : [];
-        result[ver] = DEFAULT_GLOBAL_SKU_CONFIG[ver].map(def => {
-          const hit = list.find(x => Number(x?.tier) === def.tier);
-          return _normalizeSkuItem(def, hit);
-        });
-        if (!result[ver].some(x => x.enabled)) result[ver][0].enabled = true;
+        result[ver] = _normalizeSkuList(ver, raw[ver]);
       }
     }
   } catch {}
@@ -456,12 +492,7 @@ function getGlobalSkuConfig() {
 function saveGlobalSkuConfig(next) {
   const clean = { '服务版': [], '工具版': [] };
   for (const ver of ['服务版', '工具版']) {
-    const list = Array.isArray(next?.[ver]) ? next[ver] : [];
-    clean[ver] = DEFAULT_GLOBAL_SKU_CONFIG[ver].map(def => {
-      const hit = list.find(x => Number(x?.tier) === def.tier);
-      return _normalizeSkuItem(def, hit);
-    });
-    if (!clean[ver].some(x => x.enabled)) clean[ver][0].enabled = true;
+    clean[ver] = _normalizeSkuList(ver, next?.[ver]);
   }
   try {
     localStorage.setItem(GLOBAL_SKU_CFG_KEY, JSON.stringify(clean));
@@ -471,6 +502,46 @@ function saveGlobalSkuConfig(next) {
   }
 }
 
+function addGlobalSkuItem(version, draft) {
+  const ver = version === '工具版' ? '工具版' : '服务版';
+  const cfg = getGlobalSkuConfig();
+  const list = cfg[ver] || [];
+  const nextTier = Math.max(5, ...list.map(x => Number(x.tier) || 0)) + 1;
+  const norm = _normalizeSkuItem(null, { ...draft, tier: nextTier, enabled: true, isCustom: true }, ver);
+  cfg[ver] = [...list, norm];
+  saveGlobalSkuConfig(cfg);
+  return { ok: true, item: norm };
+}
+
+function setGlobalSkuEnabled(version, tier, enabled) {
+  const ver = version === '工具版' ? '工具版' : '服务版';
+  const cfg = getGlobalSkuConfig();
+  const list = cfg[ver] || [];
+  const target = list.find(x => Number(x.tier) === Number(tier));
+  if (!target) return { ok: false, msg: '未找到对应套餐档位' };
+  const nextFlag = Boolean(enabled);
+  if (!nextFlag && list.filter(x => x.enabled && Number(x.tier) !== Number(tier)).length === 0) {
+    return { ok: false, msg: `${ver}至少需要保留 1 个已上架的套餐` };
+  }
+  target.enabled = nextFlag;
+  saveGlobalSkuConfig(cfg);
+  return { ok: true, item: target };
+}
+
+function removeGlobalSkuItem(version, tier) {
+  const ver = version === '工具版' ? '工具版' : '服务版';
+  const cfg = getGlobalSkuConfig();
+  const list = cfg[ver] || [];
+  const target = list.find(x => Number(x.tier) === Number(tier));
+  if (!target) return { ok: false, msg: '未找到对应套餐档位' };
+  if (!target.isCustom) return { ok: false, msg: '系统默认套餐请使用「下架」操作，暂不支持直接删除' };
+  const remain = list.filter(x => Number(x.tier) !== Number(tier));
+  if (!remain.some(x => x.enabled)) return { ok: false, msg: `${ver}至少需要保留 1 个已上架的套餐` };
+  cfg[ver] = remain;
+  saveGlobalSkuConfig(cfg);
+  return { ok: true };
+}
+
 function resetGlobalSkuConfig() {
   return saveGlobalSkuConfig(_pcClone(DEFAULT_GLOBAL_SKU_CONFIG));
 }
@@ -478,7 +549,7 @@ function resetGlobalSkuConfig() {
 function getGlobalSkuItem(version, tier = 3) {
   const ver = version === '工具版' ? '工具版' : '服务版';
   const cfg = getGlobalSkuConfig()[ver];
-  return cfg.find(x => x.tier === Number(tier)) || cfg.find(x => x.tier === 3) || cfg[0];
+  return cfg.find(x => Number(x.tier) === Number(tier)) || cfg.find(x => x.tier === 3) || cfg.find(x => x.enabled) || cfg[0];
 }
 
 function getEnabledSkuItems(version) {

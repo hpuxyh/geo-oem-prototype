@@ -1426,7 +1426,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261208f"></script>
+<script src="./platform-config.js?v=20261209a"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1866,42 +1866,71 @@ function apiPricingPage() {
       ${breakdownHtml}
     </section>`;
 }
+const SKU_QUOTA_FIELDS = [
+  ['kbMarketing', '营销知识库(次)'],
+  ['kwExpand', '生词(次)'],
+  ['articles', '生文(篇)'],
+  ['imageText', '图文(篇)'],
+  ['videoGen', '生视频(条)'],
+  ['crawlLimit', '爬虫监测(次)']
+];
+function openAddSkuModal(defaultVer = '服务版') {
+  const isTool = defaultVer === '工具版';
+  const preset = isTool
+    ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, imageText: 60, videoGen: 16, crawlLimit: 220 } }
+    : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 48, videoGen: 12, crawlLimit: 320 } };
+  modal('新增 SKU 套餐', `<form id="hqAddSkuForm"><div class="form-grid">
+    <label>适用版本<select name="version" id="hqAddSkuVer">${options(['服务版','工具版'], defaultVer)}</select></label>
+    <label>服务周期（只读）<input type="text" value="固定 3 个月（无续费）" readonly disabled></label>
+    <label>套餐名称<input type="text" name="fullName" maxlength="16" required placeholder="例如：旗舰版套餐"></label>
+    <label>建议优化口径<input type="text" name="advise" maxlength="40" required placeholder="例如：建议优化 8 个词×平台使用"></label>
+    <label class="wide">适用场景说明（展示在代理商建单卡片）<input type="text" name="sub" maxlength="50" placeholder="例如：适合多品牌矩阵、高频监测与深度交付"></label>
+    <label>季付基础售价（元 / 3月）<input type="number" name="price" min="0" max="1000000" step="10" required value="${preset.price}"></label>
+    <label>信源支出上限（元）<input type="number" name="sourceLimit" min="0" max="1000000" step="100" required value="${preset.sourceLimit}"></label>
+    <div class="wide sku-quota-box">
+      <div class="sku-quota-title"><span>套餐内含 6 项额度</span><small class="muted">建单自动下发 · 额度内 ¥0</small></div>
+      <div class="sku-quota-grid">
+        ${SKU_QUOTA_FIELDS.map(([qKey, qLabel]) => `<label>${qLabel}
+          <input type="number" name="q_${qKey}" min="0" max="50000" step="1" required value="${preset.q[qKey]}">
+        </label>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div class="actions" style="justify-content:flex-end;margin-top:14px">
+    <button type="button" onclick="document.getElementById('dialog').close()">取消</button>
+    <button type="submit" class="primary">确认新增并上架</button>
+  </div></form>`, true);
+}
 function skuConfigPage() {
   const cfg = getGlobalSkuConfig();
-  const allItems = [...cfg['服务版'], ...cfg['工具版']];
-  const enabledCnt = allItems.filter(x => x.enabled).length;
-  const quotaFields = [
-    ['kbMarketing', '营销知识库(次)'],
-    ['kwExpand', '生词(次)'],
-    ['articles', '生文(篇)'],
-    ['imageText', '图文(篇)'],
-    ['videoGen', '生视频(条)'],
-    ['crawlLimit', '爬虫监测(次)']
-  ];
   const renderVerSection = (ver, toneCls, desc) => {
     const keyPrefix = ver === '工具版' ? 'tool' : 'svc';
+    const list = cfg[ver] || [];
+    const onCnt = list.filter(x => x.enabled).length;
     return `<section class="panel pad sku-ver-block">
-      ${section(`${ver}套餐 SKU（固定 3 个月）`, `${badge(desc, toneCls)}`)}
+      ${section(`${ver}套餐 SKU（已上架 ${onCnt} / 共 ${list.length} 档）`, `<div class="actions" style="gap:10px">${badge(desc, toneCls)}<button type="button" data-hq="add-sku" data-ver="${ver}" style="min-height:30px;padding:3px 12px;font-size:12.5px">＋ 新增${ver}套餐</button></div>`)}
       <div class="sku-card-grid">
-        ${cfg[ver].map(sku => {
+        ${list.map(sku => {
           const p = `${keyPrefix}_${sku.tier}`;
           return `<div class="sku-card ${sku.enabled ? '' : 'disabled'}" data-sku-card="${p}">
             <div class="sku-card-head">
-              <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <b>${esc(sku.fullName)}</b>
-                
+                ${sku.enabled ? badge('已上架', 'green') : badge('已下架', '')}
+                ${sku.isCustom ? badge('新增', 'blue') : ''}
               </div>
-              <label class="sku-toggle">
-                <input type="checkbox" name="${p}_enabled" ${sku.enabled ? 'checked' : ''} data-sku-toggle="${p}">
-                <span>${sku.enabled ? '已上架' : '已停用'}</span>
-              </label>
+              <div class="cell-actions" style="gap:10px">
+                ${sku.enabled
+                  ? `<button type="button" class="link-button danger" data-sku-status="off" data-ver="${ver}" data-tier="${sku.tier}">下架</button>`
+                  : `<button type="button" class="link-button" data-sku-status="on" data-ver="${ver}" data-tier="${sku.tier}">重新上架</button>${sku.isCustom ? `<button type="button" class="link-button danger" data-sku-delete data-ver="${ver}" data-tier="${sku.tier}">删除</button>` : ''}`}
+              </div>
             </div>
             <div class="sku-field-row">
               <label>套餐名称
                 <input type="text" name="${p}_fullName" value="${esc(sku.fullName)}" maxlength="16" required>
               </label>
               <label>服务周期（只读）
-                <input type="text" value="固定 3 个月（无续费）" readonly disabled style="background:#f1f5f9;color:var(--muted)">
+                <input type="text" value="固定 3 个月（无续费）" readonly disabled>
               </label>
             </div>
             <label>建议优化口径
@@ -1918,7 +1947,7 @@ function skuConfigPage() {
             <div class="sku-quota-box">
               <div class="sku-quota-title"><span>套餐内含额度</span><small class="muted">建单自动下发 · 额度内 ¥0</small></div>
               <div class="sku-quota-grid">
-                ${quotaFields.map(([qKey, qLabel]) => `<label>${qLabel}
+                ${SKU_QUOTA_FIELDS.map(([qKey, qLabel]) => `<label>${qLabel}
                   <input type="number" name="${p}_q_${qKey}" min="0" max="50000" step="1" value="${sku.quotas[qKey]}" required>
                 </label>`).join('')}
               </div>
@@ -1928,12 +1957,12 @@ function skuConfigPage() {
       </div>
     </section>`;
   };
-  return introduction('SKU 套餐配置', '服务版与工具版各 3 档，固定 3 个月；保存后同步到代理商建单页，不影响已建订单。') +
+  return introduction('SKU 套餐配置', '统一配置服务版与工具版套餐（固定 3 个月），支持新增套餐、调整价格额度及随时下架/重新上架；同步代理商建单页，不影响已建历史订单。', action('add-sku', '＋ 新增套餐')) +
     `<form id="hqGlobalSkuForm">
       ${renderVerSection('服务版', 'blue', '含优化师交付 · 推荐默认')}
       ${renderVerSection('工具版', 'green', '客户自助运营 · 无需优化师')}
       <div class="cfg-sticky-bar">
-        <small class="muted">每个版本至少保留 1 个已上架档位。</small>
+        <small class="muted">下架后代理商新建订单时不再可选，已建历史订单不受影响；每个版本至少保留 1 个已上架套餐。</small>
         <div class="actions">
           <button type="button" data-hq="reset-global-sku">恢复默认 SKU 配置</button>
           <button type="submit" class="primary">保存并同步代理商建单页</button>
@@ -2128,6 +2157,31 @@ document.addEventListener('click',event=>{
     showHqOrderDetail(ordBtn.dataset.hqOrderDetail, ordBtn.dataset.hqOrderPartner);
     return;
   }
+  const skuStBtn = event.target.closest('[data-sku-status]');
+  if (skuStBtn) {
+    const ver = skuStBtn.dataset.ver;
+    const tier = Number(skuStBtn.dataset.tier);
+    const nextOn = skuStBtn.dataset.skuStatus === 'on';
+    const item = getGlobalSkuItem(ver, tier);
+    if (!nextOn && !confirm(`确定下架 ${ver}「${item.fullName}」？\n下架后代理商新建订单时不再可选，已建历史订单不受影响。`)) return;
+    const res = setGlobalSkuEnabled(ver, tier, nextOn);
+    if (!res.ok) { toast(res.msg); return; }
+    render();
+    toast(nextOn ? `已重新上架 ${ver}「${res.item.fullName}」，代理商建单页已同步` : `已下架 ${ver}「${res.item.fullName}」，代理商建单页已隐藏`);
+    return;
+  }
+  const skuDelBtn = event.target.closest('[data-sku-delete]');
+  if (skuDelBtn) {
+    const ver = skuDelBtn.dataset.ver;
+    const tier = Number(skuDelBtn.dataset.tier);
+    const item = getGlobalSkuItem(ver, tier);
+    if (!confirm(`确定删除已下架的自定义套餐 ${ver}「${item.fullName}」？此操作不可恢复。`)) return;
+    const res = removeGlobalSkuItem(ver, tier);
+    if (!res.ok) { toast(res.msg); return; }
+    render();
+    toast(`已删除自定义套餐 ${ver}「${item.fullName}」`);
+    return;
+  }
   const button = event.target.closest('[data-hq]');
   if (!button) return;
   const p = findPartner(button.dataset.id);
@@ -2135,6 +2189,7 @@ document.addEventListener('click',event=>{
     case 'add': configForm(); break;
     case 'edit': configForm(p); break;
     case 'domain': openDomainDeployModal(p); break;
+    case 'add-sku': openAddSkuModal(button.dataset.ver || '服务版'); break;
     case 'reset-api-filter':
       apiUsageFilter = { period: '2026-12', partner: '', account: '', tab: apiUsageFilter.tab };
       render();
@@ -2146,9 +2201,10 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'reset-global-sku': {
+      if (!confirm('确认恢复服务版与工具版为默认 6 档 SKU 配置？自定义新增套餐和上下架改动将被重置。')) return;
       resetGlobalSkuConfig();
       render();
-      toast('已恢复服务版 / 工具版 6 档 SKU 为默认配置并同步代理商端');
+      toast('已恢复服务版 / 工具版默认 SKU 配置并同步代理商端');
       break;
     }
     case 'orders':
@@ -2204,6 +2260,39 @@ document.addEventListener('submit',event=>{
     toast('已保存全平台统一 API 实际价格，全端实时生效');
     return;
   }
+  if (form.id === 'hqAddSkuForm') {
+    event.preventDefault();
+    const fd = new FormData(form);
+    const ver = fd.get('version') === '工具版' ? '工具版' : '服务版';
+    const fullName = String(fd.get('fullName') || '').trim();
+    const advise = String(fd.get('advise') || '').trim();
+    const sub = String(fd.get('sub') || '').trim() || (ver === '工具版' ? '适合客户自助运营使用' : '含优化师全程交付服务');
+    const price = Number(fd.get('price'));
+    const sourceLimit = Number(fd.get('sourceLimit'));
+    if (!fullName || !advise || !Number.isFinite(price) || price < 0 || !Number.isFinite(sourceLimit) || sourceLimit < 0) {
+      toast('请完整填写合法的套餐名称、建议口径、售价与信源上限');
+      return;
+    }
+    const existing = getGlobalSkuConfig()[ver] || [];
+    if (existing.some(x => x.fullName === fullName)) {
+      toast(`${ver}已存在同名套餐「${fullName}」，请更换名称`);
+      return;
+    }
+    const quotas = {};
+    for (const [qk] of SKU_QUOTA_FIELDS) {
+      const val = Number(fd.get(`q_${qk}`));
+      if (!Number.isInteger(val) || val < 0 || val > 50000) {
+        toast('套餐内含额度必须为 0 ~ 50000 的整数');
+        return;
+      }
+      quotas[qk] = val;
+    }
+    const res = addGlobalSkuItem(ver, { fullName, advise, sub, price, sourceLimit, quotas });
+    $('#dialog').close();
+    render();
+    toast(`已新增并上架 ${ver}「${res.item.fullName}」，代理商建单页已实时同步`);
+    return;
+  }
   if (form.id === 'hqGlobalSkuForm') {
     event.preventDefault();
     const fd = new FormData(form);
@@ -2217,7 +2306,7 @@ document.addEventListener('submit',event=>{
         const price = Number(fd.get(`${p}_price`));
         const sourceLimit = Number(fd.get(`${p}_sourceLimit`));
         if (!fullName || !advise || !Number.isFinite(price) || price < 0 || !Number.isFinite(sourceLimit) || sourceLimit < 0) {
-          toast(`请完整填写 ${ver} 档位 #${sku.tier} 的合法名称、口径与价格`);
+          toast(`请完整填写 ${ver}「${sku.fullName}」的合法名称、口径与价格`);
           return;
         }
         const quotas = {};
@@ -2238,7 +2327,7 @@ document.addEventListener('submit',event=>{
           months: 3,
           price: Number(price.toFixed(2)),
           sourceLimit: Math.round(sourceLimit),
-          enabled: fd.get(`${p}_enabled`) !== null,
+          enabled: sku.enabled,
           quotas
         });
       }
@@ -2312,12 +2401,16 @@ document.addEventListener('change',event=>{
     const box = $('#hq-domain-results');
     if (box) box.innerHTML = domainMappingRows();
   }
-  if(event.target.dataset.skuToggle) {
-    const card = document.querySelector(`[data-sku-card="${event.target.dataset.skuToggle}"]`);
-    if (card) {
-      card.classList.toggle('disabled', !event.target.checked);
-      const lbl = event.target.parentElement?.querySelector('span');
-      if (lbl) lbl.textContent = event.target.checked ? '已上架' : '已停用';
+  if(event.target.id==='hqAddSkuVer') {
+    const f = $('#hqAddSkuForm');
+    if (f) {
+      const isTool = event.target.value === '工具版';
+      const preset = isTool
+        ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, imageText: 60, videoGen: 16, crawlLimit: 220 } }
+        : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 48, videoGen: 12, crawlLimit: 320 } };
+      if (f.elements.price) f.elements.price.value = preset.price;
+      if (f.elements.sourceLimit) f.elements.sourceLimit.value = preset.sourceLimit;
+      Object.entries(preset.q).forEach(([k, v]) => { if (f.elements['q_' + k]) f.elements['q_' + k].value = v; });
     }
   }
   if(event.target.id==='hq-order-partner') {
