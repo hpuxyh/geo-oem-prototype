@@ -1407,7 +1407,7 @@ dd {
 }
 </style>
 <link rel="stylesheet" href="./admin-theme-pro.css?v=20261208e">
-<link rel="stylesheet" href="./admin-clean.css?v=20261208f">
+<link rel="stylesheet" href="./admin-clean.css?v=20261210d">
 </head>
 <body data-role="">
 <div class="layout">
@@ -2127,6 +2127,35 @@ document.addEventListener('click',event=>{
   const hqSrcBtn = event.target.closest('[data-hq-ledger-src]');
   if (hqSrcBtn) {
     billingFilter.source = hqSrcBtn.dataset.hqLedgerSrc || 'all';
+    billingFilter.biz = '全部';
+    billingFilter.sub = 'all';
+    render();
+    return;
+  }
+  const hqBizBtn = event.target.closest('[data-hq-ledger-biz]');
+  if (hqBizBtn) {
+    billingFilter.biz = hqBizBtn.dataset.hqLedgerBiz || '全部';
+    billingFilter.sub = 'all';
+    render();
+    return;
+  }
+  const hqSubBtn = event.target.closest('[data-hq-ledger-sub]');
+  if (hqSubBtn) {
+    billingFilter.sub = hqSubBtn.dataset.hqLedgerSub || 'all';
+    render();
+    return;
+  }
+  const hqApiModBtn = event.target.closest('[data-hq-ledger-api-mod]');
+  if (hqApiModBtn) {
+    billingFilter.apiMod = hqApiModBtn.dataset.hqLedgerApiMod || 'all';
+    render();
+    return;
+  }
+  if (event.target.closest('[data-hq-ledger-api-reset]')) {
+    billingFilter.apiMod = 'all';
+    billingFilter.apiBilling = 'all';
+    billingFilter.apiAccount = 'all';
+    billingFilter.term = '';
     render();
     return;
   }
@@ -2150,8 +2179,19 @@ document.addEventListener('click',event=>{
     return;
   }
   if (event.target.closest('[data-hq-ledger-export]')) {
-    const rows = (window.__hqLedgerRows || []).map(r => [r.time, findPartner(r.partner)?.name || r.partner, r.channel, r.type, r.reqId || r.id, r.desc, Number(r.amount||0).toFixed(2), r.isSourceWallet ? '订单信源钱包' : Number(r.after||0).toFixed(2)]);
-    downloadCsv('收支流水-' + billingFilter.period + '.csv', ['时间','代理商','来源','科目','流水号/Request ID','说明','金额','变动后余额'], rows);
+    const rows = (window.__hqLedgerRows || []).map(r => [
+      r.callTime || r.time || '',
+      findPartner(r.partner)?.name || r.partner,
+      r.channel || (String(r.type || '').includes('充值') ? 'CRM' : '网页端'),
+      r.type || '',
+      r.billingMode || (Number(r.amount || 0) > 0 ? 'CRM 充值' : (r.isSourceWallet ? '订单信源余额' : '扣代理商总账户')),
+      r.orderId === 'AGENCY' ? '代理商直调（AppID）' : (r.orderId ? `${r.orderId} · ${r.customer || ''}` : '—'),
+      r.reqId || r.id || '',
+      r.desc || '',
+      Number(r.amount || 0).toFixed(2),
+      r.isSourceWallet ? (typeof r.orderSourceAfter === 'number' ? `订单信源余 ${r.orderSourceAfter.toFixed(2)}` : '订单信源钱包') : Number(r.after || 0).toFixed(2)
+    ]);
+    downloadCsv('收支明细-' + billingFilter.period + '.csv', ['时间','代理商','来源','科目','扣费方式','调用归属','流水号/Request ID','说明','金额','变动后余额'], rows);
     return;
   }
   const ordBtn = event.target.closest('[data-hq-order-detail]');
@@ -2562,6 +2602,283 @@ function getPeriodBillingRows(period) {
 function billAmount(bill) { return Math.round((bill.s?.consume || 0) * 100); }
 const yuan = v => '¥' + Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+const HQ_LEDGER_API_TYPE_PILLS = Object.freeze([
+  ['all', '全部类型'],
+  ['kw_recommend', '推词'],
+  ['quote', '报价'],
+  ['baseline', '基线'],
+  ['diagnosis', '诊断报告'],
+  ['kb_marketing', '知识库'],
+  ['kw_expand', '生词'],
+  ['content_gen', '生文'],
+  ['image_text', '图文'],
+  ['video_script', '视频脚本'],
+  ['video_gen', '生视频'],
+  ['source_pub', '发文信源'],
+  ['crawler', '爬虫'],
+  ['after_sales_report', '售后报告']
+]);
+
+function hqLedgerSubKeyOf(r) {
+  if (r.modKey) return r.modKey;
+  const t = String(r.type || '');
+  if (t === '推词' || t === '选词工具') return 'kw_recommend';
+  if (t === '售前报价' || t === '报价') return 'quote';
+  if (t === '售前基线测算') return 'baseline';
+  if (t === '售前报告') return 'diagnosis';
+  if (t === '交付报告') return 'after_sales_report';
+  if (t === '划拨信源花费') return 'source_alloc';
+  if (t === '余额回拨') return 'source_return';
+  if (t === '三方信源发稿' || t === '信源发稿' || r.isSourceWallet) return 'source_pub';
+  if (t.includes('知识库')) return 'kb_marketing';
+  if (t.includes('生词')) return 'kw_expand';
+  if (t.includes('生文')) return 'content_gen';
+  if (t.includes('图文')) return 'image_text';
+  if (t.includes('视频脚本')) return 'video_script';
+  if (t.includes('视频')) return 'video_gen';
+  if (t.includes('爬虫')) return 'crawler';
+  return '';
+}
+
+function renderHqLedgerSection(unifiedRecs) {
+  const chOf = r => r.channel || (String(r.type || '').includes('充值') ? 'CRM' : (String(r.desc || '').includes('API') ? 'API' : '网页端'));
+  const allApiRecs = unifiedRecs.filter(r => chOf(r) === 'API');
+  const allWebRecs = unifiedRecs.filter(r => chOf(r) === '网页端');
+  const allCrmRecs = unifiedRecs.filter(r => chOf(r) === 'CRM');
+
+  const ledgerSrc = billingFilter.source || 'all';
+  const channelPills = [
+    ['all', `全部来源 (${unifiedRecs.length})`],
+    ['web', `网页端 (${allWebRecs.length})`],
+    ['api', `API 调用 (${allApiRecs.length})`],
+    ['recharge', `CRM 充值 (${allCrmRecs.length})`]
+  ];
+  const term = String(billingFilter.term || '').trim().toLowerCase();
+  const matchTerm = r => !term || [r.id, r.reqId, r.orderId, r.customer, r.apiMod, r.apiPath, r.desc, r.type, findPartner(r.partner)?.name].some(v => String(v || '').toLowerCase().includes(term));
+
+  if (ledgerSrc === 'api') {
+    const modCounts = {};
+    allApiRecs.forEach(r => { if (r.modKey) modCounts[r.modKey] = (modCounts[r.modKey] || 0) + 1; });
+    const acctOpts = new Map();
+    acctOpts.set('AGENCY', '代理商凭证直调（售前 4 项）');
+    allApiRecs.forEach(r => {
+      if (r.orderId && r.orderId !== 'AGENCY' && !acctOpts.has(r.orderId)) {
+        acctOpts.set(r.orderId, `${r.orderId} · ${r.customer || '订单'}`);
+      }
+    });
+    if (billingFilter.apiAccount !== 'all' && !acctOpts.has(billingFilter.apiAccount)) billingFilter.apiAccount = 'all';
+
+    const apiFiltered = allApiRecs.filter(r => {
+      if (billingFilter.apiMod !== 'all' && r.modKey !== billingFilter.apiMod) return false;
+      if (billingFilter.apiBilling !== 'all') {
+        const bm = r.billingMode || '';
+        if (billingFilter.apiBilling === 'agency_direct') {
+          if (bm !== '扣代理商总账户' && bm !== '按份收费') return false;
+        } else if (bm !== billingFilter.apiBilling) return false;
+      }
+      if (billingFilter.apiAccount !== 'all') {
+        const oid = r.orderId || (r.accountType === 'agency' ? 'AGENCY' : '');
+        if (oid !== billingFilter.apiAccount) return false;
+      }
+      return matchTerm(r);
+    });
+    window.__hqLedgerRows = apiFiltered;
+
+    const sumAll = apiFiltered.filter(r => Number(r.amount || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+    const sumAgency = apiFiltered.filter(r => Number(r.amount || 0) < 0 && !r.isSourceWallet).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+    const sumSource = apiFiltered.filter(r => Number(r.amount || 0) < 0 && r.isSourceWallet).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+    const zeroCnt = apiFiltered.filter(r => Number(r.amount || 0) === 0).length;
+
+    return `<section class="panel" id="hqLedgerApiPanel" style="margin-bottom:16px">
+      <div class="pad" style="padding-bottom:12px;border-bottom:1px solid #edf2f9">
+        ${section('收支明细（总账）', `<div class="actions" style="flex-wrap:wrap;gap:10px">
+          <small class="muted">命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次（实扣 <b>¥${sumAll.toFixed(2)}</b> · 套餐抵扣 ${zeroCnt} 次）</small>
+          <button type="button" data-hq-ledger-export>导出 CSV</button>
+        </div>`)}
+        <div class="pill-tabs" style="margin-top:12px" role="group" aria-label="按来源筛选">
+          <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">来源</span>
+          ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-hq-ledger-src="${k}" aria-pressed="${ledgerSrc===k}">${lbl}</button>`).join('')}
+        </div>
+      </div>
+      <div style="padding:12px 18px;border-bottom:1px solid #edf2f9;display:flex;flex-direction:column;gap:10px">
+        <div class="pill-tabs" role="group" aria-label="按 API 类型筛选">
+          <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:2px">API 类型</span>
+          ${HQ_LEDGER_API_TYPE_PILLS.map(([k, lbl]) => {
+            const cnt = k === 'all' ? allApiRecs.length : (modCounts[k] || 0);
+            return `<button type="button" class="wallet-pill" data-hq-ledger-api-mod="${k}" aria-pressed="${billingFilter.apiMod===k}" style="min-height:28px;padding:3px 10px;font-size:12px">${lbl}${cnt > 0 ? ` (${cnt})` : ''}</button>`;
+          }).join('')}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <select id="hq-ledger-api-mod" aria-label="按 API 接口类型筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${billingFilter.apiMod==='all'?'selected':''}>全部 13 项 API 类型</option>
+            ${GLOBAL_API_PRICE_ITEMS.map(item => `<option value="${esc(item.apiKey)}" ${billingFilter.apiMod===item.apiKey?'selected':''}>${esc(item.group)} · ${esc(item.name)} (${modCounts[item.apiKey] || 0})</option>`).join('')}
+          </select>
+          <select id="hq-ledger-api-billing" aria-label="按扣费方式筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${billingFilter.apiBilling==='all'?'selected':''}>全部扣费方式</option>
+            <option value="agency_direct" ${billingFilter.apiBilling==='agency_direct'?'selected':''}>扣代理商总账户（售前直调）</option>
+            <option value="订单信源余额" ${billingFilter.apiBilling==='订单信源余额'?'selected':''}>扣订单信源余额（发文信源）</option>
+            <option value="套餐额度抵扣" ${billingFilter.apiBilling==='套餐额度抵扣'?'selected':''}>套餐额度抵扣（¥0）</option>
+          </select>
+          <select id="hq-ledger-api-account" aria-label="按调用归属筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
+            <option value="all" ${billingFilter.apiAccount==='all'?'selected':''}>全部调用归属（代理商直调 / 订单）</option>
+            ${[...acctOpts.entries()].map(([id, label]) => `<option value="${esc(id)}" ${billingFilter.apiAccount===id?'selected':''}>${esc(label)}</option>`).join('')}
+          </select>
+          <input type="search" id="hq-ledger-term" value="${esc(billingFilter.term || '')}" placeholder="搜索 Request ID / 订单 / 代理商 / 接口" aria-label="搜索 API 调用流水" style="min-height:32px;padding:4px 10px;font-size:12.5px;min-width:220px">
+          <button type="button" data-hq-ledger-api-reset style="min-height:32px;padding:4px 10px;font-size:12px">重置</button>
+        </div>
+      </div>
+      ${table(
+        ['请求 / 结算时间','Request ID','代理商 / 调用归属','API 接口 / 路径','扣费方式 & 计费量','本次花费','调用后余额'],
+        apiFiltered.slice(0, 150).map(r => {
+          const amt = Number(r.amount || 0);
+          const zero = amt === 0;
+          const isAgency = r.accountType === 'agency' || r.orderId === 'AGENCY' || String(r.orderId || '').startsWith('SALES-');
+          const vTone = isAgency ? 'amber' : (r.version === '工具版' ? 'green' : 'blue');
+          const pName = findPartner(r.partner)?.name || r.partner;
+          const timeCell = `<small style="white-space:nowrap">请求 ${esc(r.callTime || r.time || '—')}<br><span class="muted">结算 ${esc((r.billTime || r.callTime || r.time || '—').slice(11) || (r.billTime || r.time || '—'))}${r.ms ? ' · ' + r.ms + ' ms' : ''}</span></small>`;
+          const idCell = `<small style="font-family:ui-monospace,monospace;white-space:nowrap">${esc(r.reqId || r.id)}</small><br>${badge(String(r.status || 200) + ' OK', 'green')}`;
+          const acctCell = isAgency
+            ? `<b class="nowrap">${esc(pName)}</b> ${badge('代理商直调', 'amber')}<br><small class="muted">AppID 凭证 · 售前工具</small>`
+            : `<b class="nowrap">${esc(r.orderId || '—')}</b> ${badge(r.version || '服务版', vTone)}<br><small class="muted">${esc(pName)} · ${esc(r.customer || '—')}</small>`;
+          const modCell = `<b>${esc(r.apiMod || r.type)}</b><br><span class="api-path-code">${esc(r.apiPath || '—')}</span>`;
+          const modeTone = zero ? 'green' : (r.isSourceWallet ? 'amber' : 'blue');
+          const modeCell = `${badge(r.billingMode || '扣代理商总账户', modeTone)}<br><small class="muted">${esc(r.qty || '1 次')}${r.quotaNote ? ' · ' + esc(r.quotaNote) : ''}</small>`;
+          const amtCell = zero
+            ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted" style="white-space:nowrap">${esc(r.billingMode || '套餐额度抵扣')}</small>`
+            : (r.isSourceWallet
+                ? `<b style="color:#b45309;white-space:nowrap">-${yuan(-amt)}</b><br><small class="muted" style="white-space:nowrap">扣订单信源余额</small>`
+                : `<b class="amt-neg" style="white-space:nowrap">-${yuan(-amt)}</b><br><small class="muted" style="white-space:nowrap">扣代理商总账户</small>`);
+          const balCell = r.isSourceWallet
+            ? `<span style="white-space:nowrap">总账 ${yuan(r.after)}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ' + yuan(r.orderSourceAfter) : '总余额不变'}</small>`
+            : `<span class="num">${yuan(r.after)}</span>`;
+          return [timeCell, idCell, acctCell, modCell, modeCell, amtCell, balCell];
+        })
+      )}
+      <div class="table-foot">共 <b>${apiFiltered.length}</b> 次 API 调用明细 · 实扣合计 <b style="color:var(--blue)">${yuan(sumAll)}</b>（扣代理商总账户 ${yuan(sumAgency)} · 扣订单信源 ${yuan(sumSource)} · 套餐抵扣 ${zeroCnt} 次）</div>
+    </section>`;
+  }
+
+  const salesTypes = ['推词','选词工具','售前报价','报价','售前基线测算','售前报告'];
+  const orderTypes = ['新建订单','订单续费'];
+  const expandTypes = ['订单扩容包','订单调额扩容'];
+  const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
+  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣');
+  const matchBiz = (r, g) => {
+    if (g === '全部') return true;
+    if (g === 'CRM 充值') return String(r.type || '').includes('充值');
+    if (g === '新建订单') return orderTypes.includes(r.type);
+    if (g === '套餐扩容') return expandTypes.includes(r.type);
+    if (g === '三方信源') return sourceTypes.includes(r.type) || r.isSourceWallet;
+    if (g === '售前工具') return salesTypes.includes(r.type);
+    if (g === '交付报告') return r.type === '交付报告';
+    if (g === '套餐抵扣') return quotaTypes(r);
+    return r.type === g;
+  };
+  const bizGroups = ledgerSrc === 'web'
+    ? ['全部','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣']
+    : ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣'];
+  if (!bizGroups.includes(billingFilter.biz)) billingFilter.biz = '全部';
+
+  const SUB_PILLS_BY_BIZ = {
+    '全部': [
+      ['all', '全部功能'],
+      ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告'],
+      ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'],
+      ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['after_sales_report', '售后报告']
+    ],
+    '售前工具': [
+      ['all', '全部售前'], ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告']
+    ],
+    '套餐抵扣': [
+      ['all', '全部套餐抵扣'], ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['after_sales_report', '售后报告']
+    ],
+    '三方信源': [
+      ['all', '全部信源'], ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['source_return', '余额回拨']
+    ]
+  };
+
+  const channelScoped = ledgerSrc === 'all' ? unifiedRecs
+    : (ledgerSrc === 'web' ? allWebRecs : allCrmRecs);
+  const bizScoped = ledgerSrc === 'recharge'
+    ? channelScoped
+    : channelScoped.filter(r => matchBiz(r, billingFilter.biz));
+  const subPills = ledgerSrc !== 'recharge' ? (SUB_PILLS_BY_BIZ[billingFilter.biz] || null) : null;
+  if (!subPills || !subPills.some(([k]) => k === billingFilter.sub)) billingFilter.sub = 'all';
+
+  const visibleRecs = (billingFilter.sub === 'all'
+    ? bizScoped
+    : bizScoped.filter(r => hqLedgerSubKeyOf(r) === billingFilter.sub)
+  ).filter(matchTerm);
+  window.__hqLedgerRows = visibleRecs;
+
+  const visApiCount = visibleRecs.filter(r => chOf(r) === 'API').length;
+  const visApiPaid = visibleRecs.filter(r => chOf(r) === 'API' && Number(r.amount || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.amount || 0)), 0);
+  const visApiZero = visibleRecs.filter(r => chOf(r) === 'API' && Number(r.amount || 0) === 0).length;
+
+  return `<section class="panel" style="margin-bottom:16px">
+    <div class="pad" style="padding-bottom:12px;border-bottom:1px solid #edf2f9">
+      ${section('收支明细（总账）', `<div class="actions" style="flex-wrap:wrap;gap:8px">
+        <small class="muted">共 <b>${visibleRecs.length}</b> 条流水${visApiCount ? ` · 含 API <b>${visApiCount}</b> 次（实扣 ¥${visApiPaid.toFixed(2)}${visApiZero ? ` · 套餐抵扣 ${visApiZero} 次` : ''}）` : ''}</small>
+        <input type="search" id="hq-ledger-term" value="${esc(billingFilter.term || '')}" placeholder="搜索流水号 / Request ID / 订单 / 说明" style="width:230px">
+        <button type="button" data-hq-ledger-export>导出 CSV</button>
+      </div>`)}
+      <div class="pill-tabs" style="margin-top:12px" role="group" aria-label="按来源筛选">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">来源</span>
+        ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-hq-ledger-src="${k}" aria-pressed="${ledgerSrc===k}">${lbl}</button>`).join('')}
+      </div>
+    </div>
+    ${ledgerSrc !== 'recharge' ? `<div style="padding:10px 18px;${subPills ? 'border-bottom:1px solid #edf2f9' : ''}">
+      <div class="pill-tabs" role="group" aria-label="按科目筛选">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">科目</span>
+        ${bizGroups.map(g => {
+          const cnt = channelScoped.filter(r => matchBiz(r, g)).length;
+          return `<button type="button" class="wallet-pill" data-hq-ledger-biz="${g}" aria-pressed="${billingFilter.biz===g}">${g} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    </div>` : ''}
+    ${subPills ? `<div style="padding:9px 18px 10px;border-bottom:1px solid #edf2f9">
+      <div class="pill-tabs" role="group" aria-label="按单功能细查">
+        <span style="font-size:12px;font-weight:600;color:var(--c-muted);margin-right:4px">功能</span>
+        ${subPills.map(([k, lbl]) => {
+          const cnt = k === 'all' ? bizScoped.length : bizScoped.filter(r => hqLedgerSubKeyOf(r) === k).length;
+          return `<button type="button" class="wallet-pill" data-hq-ledger-sub="${k}" aria-pressed="${billingFilter.sub===k}" style="min-height:28px;padding:2px 10px;font-size:12px">${lbl} (${cnt})</button>`;
+        }).join('')}
+      </div>
+    </div>` : ''}
+    ${table(['时间','代理商','来源','科目','说明','金额','变动后余额'], visibleRecs.slice(0, 150).map(r => {
+      const amt = Number(r.amount || 0);
+      const pos = amt > 0;
+      const zero = amt === 0;
+      const ch = chOf(r);
+      const chTone = ch === 'API' ? 'blue' : (ch === 'CRM' ? 'green' : '');
+      const modeLine = r.billingMode ? `<br><small class="muted" style="white-space:nowrap">${esc(r.billingMode)}</small>` : '';
+      const descCell = r.reqId
+        ? `<div style="max-width:420px">${esc(r.desc)}</div><small class="muted" style="font-family:ui-monospace,monospace">${esc(r.reqId)}${r.apiPath ? ' · ' + esc(r.apiPath) : ''}</small>`
+        : `<div style="max-width:420px">${esc(r.desc)}</div>`;
+      const amtCell = pos
+        ? `<b class="amt-pos num">+${yuan(amt)}</b>`
+        : (zero
+            ? `<b style="color:var(--green);white-space:nowrap">¥0.00</b><br><small class="muted" style="white-space:nowrap">${esc(r.billingMode || '套餐额度抵扣')}</small>`
+            : (r.isSourceWallet
+                ? `<b style="color:#b45309;white-space:nowrap">-${yuan(-amt)}</b><br><small class="muted" style="white-space:nowrap">扣订单信源余额</small>`
+                : `<b class="amt-neg num">-${yuan(-amt)}</b>${ch === 'API' ? '<br><small class="muted" style="white-space:nowrap">扣代理商总账户</small>' : ''}`));
+      const balCell = r.isSourceWallet
+        ? `<span style="white-space:nowrap">总账 ${yuan(r.after)}</span><br><small class="muted" style="white-space:nowrap">${typeof r.orderSourceAfter === 'number' ? '本单信源余 ' + yuan(r.orderSourceAfter) : '总余额不变'}</small>`
+        : `<span class="num">${yuan(r.after)}</span>`;
+      return [
+        `<small class="nowrap">${esc(String(r.time || '').slice(0, 16))}</small><br><small class="muted" style="font-family:ui-monospace,monospace">${esc(r.reqId || r.id)}</small>`,
+        `<span class="nowrap">${esc(findPartner(r.partner)?.name || r.partner)}</span>`,
+        badge(ch, chTone),
+        `${badge(r.type, pos ? 'green' : (zero ? 'green' : (ch === 'API' ? 'blue' : '')))}${modeLine}`,
+        descCell,
+        amtCell,
+        balCell
+      ];
+    }))}
+    <div class="table-foot">共 ${visibleRecs.length} 条 · 来源、科目与单功能全量对齐，含网页端、CRM 充值与每一次 API 调用${visibleRecs.length > 150 ? '（页面显示最近 150 条，完整数据请导出 CSV）' : ''}</div>
+  </section>`;
+}
+
 function hqSimpleBillingPage() {
   const periods = availableBillingPeriods();
   if (!periods.includes(billingFilter.period)) billingFilter.period = periods[1] || '全部账期';
@@ -2571,24 +2888,11 @@ function hqSimpleBillingPage() {
   const sum = k => rows.reduce((a, b) => a + (b.s[k] || 0), 0);
   const unifiedAll = (billingFilter.partner ? [billingFilter.partner] : partners.map(p => p.id)).flatMap(pid => hqLedgerOf(pid));
   const unifiedRecs = unifiedAll.filter(r => inPeriod(r.time || r.billTime)).sort((a, b) => String(b.sortTime || b.time).localeCompare(String(a.sortTime || a.time)));
-  const ledgerSrc = billingFilter.source || 'all';
-  const ledgerMod = billingFilter.apiMod || 'all';
-  const term = String(billingFilter.term || '').trim().toLowerCase();
-  const visibleRecs = unifiedRecs.filter(r => {
-    if (ledgerSrc === 'api' && (r.channel !== 'API' || (ledgerMod !== 'all' && r.modKey !== ledgerMod))) return false;
-    if (ledgerSrc === 'web' && r.channel === 'API') return false;
-    if (ledgerSrc === 'recharge' && ledgerGroupOf(r.type) !== 'recharge') return false;
-    if (term && ![r.id, r.reqId, r.desc, r.type, findPartner(r.partner)?.name].some(v => String(v || '').toLowerCase().includes(term))) return false;
-    return true;
-  });
-  window.__hqLedgerRows = visibleRecs;
-  const apiCount = unifiedRecs.filter(r => r.channel === 'API').length;
   const rechargeCount = unifiedRecs.filter(r => ledgerGroupOf(r.type) === 'recharge').length;
   const sourceEntries = orderSourceDebits().filter(r => inPeriod(r.time) && (!billingFilter.partner || r.partner === billingFilter.partner)).sort((a, b) => b.time.localeCompare(a.time));
   const totalBal = rows.reduce((a, b) => a + accGetBalance(b.partner), 0);
-  const pill = (key, label) => `<button type="button" class="${ledgerSrc === key ? 'primary' : ''}" data-hq-ledger-src="${key}">${label}</button>`;
 
-  return introduction('余额与消费', '汇总与明细同源，均由每一笔流水计算；可按账期、代理商筛选并导出。') +
+  return introduction('余额与消费', '汇总与明细同源，均由每一笔流水计算；可按账期、代理商、来源、科目与单功能细查并导出。') +
   `<section class="panel" style="margin-bottom:16px"><div class="filters" style="border-bottom:0">
      <select id="billing-period" aria-label="账期">${options(periods, period)}</select>
      <select id="billing-partner" aria-label="代理商"><option value="">全部代理商</option>${partners.map(p =>
@@ -2621,35 +2925,7 @@ function hqSimpleBillingPage() {
      }))}
      <div class="table-foot">对账：CRM 充值 − 总账户扣款 = 当前可用余额；划拨信源只是把钱转入订单钱包，按实际发稿计入「信源实耗」。</div>
    </section>
-   <section class="panel" style="margin-bottom:16px"><div class="pad">${section('收支流水', `<div class="actions" style="flex-wrap:wrap;gap:8px">
-       <input type="search" id="hq-ledger-term" value="${esc(billingFilter.term || '')}" placeholder="搜索流水号 / Request ID / 说明" style="width:230px">
-       <button type="button" data-hq-ledger-export>导出 CSV</button></div>`)}
-       <div class="pill-tabs" style="margin-top:12px">
-         ${pill('all', `全部 ${unifiedRecs.length}`)}${pill('recharge', `CRM 充值 ${rechargeCount}`)}${pill('web', `网页端 ${unifiedRecs.length - apiCount}`)}${pill('api', `API 调用 ${apiCount}`)}
-         ${ledgerSrc === 'api' ? `<select id="hq-ledger-api-mod" aria-label="按 API 类型筛选" style="min-height:30px;font-size:12.5px">
-           <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 13 项 API</option>
-           ${GLOBAL_API_PRICE_ITEMS.map(item => `<option value="${esc(item.apiKey)}" ${ledgerMod === item.apiKey ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
-         </select>` : ''}
-       </div></div>
-     ${table(['时间','代理商','科目','说明','金额','变动后余额'], visibleRecs.slice(0, 100).map(r => {
-       const amt = Number(r.amount || 0);
-       const amtCell = amt > 0 ? `<span class="amt-pos num">+${yuan(amt)}</span>`
-         : (amt === 0 ? `<span class="amt-zero num">¥0.00</span><br><small>${esc(r.billingMode || '套餐额度抵扣')}</small>`
-         : `<span class="amt-neg num">-${yuan(-amt)}</span>${r.isSourceWallet ? '<br><small>扣订单信源钱包</small>' : ''}`);
-       const balCell = r.isSourceWallet
-         ? `<small>总账不变</small>${typeof r.orderSourceAfter === 'number' ? `<br><small>订单钱包余 ${yuan(r.orderSourceAfter)}</small>` : ''}`
-         : `<span class="num">${yuan(r.after)}</span>`;
-       return [
-         `<small class="nowrap">${esc(String(r.time || '').slice(0, 16))}</small><br><small style="font-family:ui-monospace,monospace">${esc(r.reqId || r.id)}</small>`,
-         `<span class="nowrap">${esc(findPartner(r.partner)?.name || r.partner)}</span>`,
-         `${badge(r.type, amt > 0 ? 'green' : (r.channel === 'API' ? 'blue' : ''))}<br><small>${esc(r.channel === 'API' ? 'API' : (r.channel || '网页端'))}</small>`,
-         `<div style="max-width:420px">${esc(r.desc)}</div>${r.apiPath ? `<small style="font-family:ui-monospace,monospace">${esc(r.apiPath)}</small>` : ''}`,
-         amtCell,
-         balCell
-       ];
-     }))}
-     <div class="table-foot">当前筛选 ${visibleRecs.length} 条${visibleRecs.length > 100 ? '，仅显示最近 100 条，完整数据请导出 CSV' : ''}</div>
-   </section>
+   ${renderHqLedgerSection(unifiedRecs)}
    ${sourceEntries.length ? `<section class="panel"><div class="pad">${section('订单信源发稿明细', `<small class="muted">从订单信源钱包扣款，不经过代理商总账户</small>`)}</div>
      ${table(['时间','代理商','订单','发稿内容','实耗','订单钱包余额'], sourceEntries.map(r => [
        `<small class="nowrap">${esc(r.time)}</small>`, `<span class="nowrap">${esc(findPartner(r.partner)?.name || r.partner)}</span>`,
@@ -2661,6 +2937,14 @@ function hqSimpleBillingPage() {
 document.addEventListener('change', e => {
   if (e.target.id === 'hq-ledger-api-mod') {
     billingFilter.apiMod = e.target.value || 'all';
+    render();
+  }
+  if (e.target.id === 'hq-ledger-api-billing') {
+    billingFilter.apiBilling = e.target.value || 'all';
+    render();
+  }
+  if (e.target.id === 'hq-ledger-api-account') {
+    billingFilter.apiAccount = e.target.value || 'all';
     render();
   }
 });
@@ -2742,7 +3026,7 @@ const billingPeriods = {
 const currency = new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
 const billMoney = cents => currency.format(cents/100);
 const quantity = number => number.toLocaleString('zh-CN');
-const billingFilter = {period:'2026-12', partner:'', source:'all'};
+const billingFilter = { period:'2026-12', partner:'', source:'all', biz:'全部', sub:'all', apiMod:'all', apiBilling:'all', apiAccount:'all', term:'' };
 function billingPage() { return hqSimpleBillingPage(); }
 function showBillingDetail(partnerId) {
   const bill = getPeriodBillingRows(billingFilter.period).find(row=>row.partner===partnerId);

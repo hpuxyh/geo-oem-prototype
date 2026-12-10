@@ -1649,7 +1649,7 @@ dd {
 @media (max-width: 720px) { .word-tier-grid { grid-template-columns: 1fr; } }
 </style>
 <link rel="stylesheet" href="./admin-theme-pro.css?v=20261208e">
-<link rel="stylesheet" href="./admin-clean.css?v=20261208f">
+<link rel="stylesheet" href="./admin-clean.css?v=20261210d">
 </head>
 <body data-role="">
 <div class="layout">
@@ -3024,7 +3024,7 @@ function renderLedgerApiTable(apiFiltered) {
         : `<span style="white-space:nowrap">¥${Number(r.after).toLocaleString('zh-CN',{minimumFractionDigits:2})}</span>`;
       return [timeCell, idCell, acctCell, modCell, modeCell, amtCell, balCell];
     })
-  ) + `<div class="table-foot">共 <b>${apiFiltered.length}</b> 次 API 调用明细 · 实扣合计 <b style="color:var(--blue)">¥${sumAll.toFixed(2)}</b>（扣代理商总账户 ¥${sumAgency.toFixed(2)} · 扣订单信源 ¥${sumSource.toFixed(2)} · 套餐抵扣/随爬虫免费 ${freeCnt} 次）</div>`;
+  ) + `<div class="table-foot">共 <b>${apiFiltered.length}</b> 次 API 调用明细 · 实扣合计 <b style="color:var(--blue)">¥${sumAll.toFixed(2)}</b>（扣代理商总账户 ¥${sumAgency.toFixed(2)} · 扣订单信源 ¥${sumSource.toFixed(2)} · 套餐抵扣 ${freeCnt} 次）</div>`;
 }
 
 function walletLedgerPanel(recs) {
@@ -3177,7 +3177,7 @@ function walletLedgerPanel(recs) {
         ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-ledger-channel="${k}" aria-pressed="${ledgerChannel===k}">${lbl}</button>`).join('')}
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 含 API <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣/免费 ${apiZeroCount} 次` : ''}）` : ''}</small>
+        <small class="muted">共 <b>${filtered.length}</b> 条流水${apiCount ? ` · 含 API <b>${apiCount}</b> 次（实扣 ¥${apiPaidSum.toFixed(2)}${apiZeroCount ? ` · 套餐抵扣 ${apiZeroCount} 次` : ''}）` : ''}</small>
         <button type="button" data-ledger-all-export style="min-height:30px;padding:3px 11px;font-size:12px">导出 CSV</button>
       </div>
     </div>

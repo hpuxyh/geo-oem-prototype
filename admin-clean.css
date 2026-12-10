@@ -248,8 +248,8 @@ td.nowrap, th.nowrap, .nowrap { white-space: nowrap !important; }
 .badge.red   { background: #fef3f2 !important; color: #b42318 !important; }
 
 /* 胶囊筛选（流水科目等） */
-.pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.pill-tabs button, [data-ledger-channel], [data-ledger-filter], [data-ledger-sub], [data-hq-ledger-src], [data-ledger-api-mod] {
+.pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pill-tabs button, [data-ledger-channel], [data-ledger-filter], [data-ledger-sub], [data-hq-ledger-src], [data-hq-ledger-biz], [data-hq-ledger-sub], [data-hq-ledger-api-mod], [data-ledger-api-mod] {
   border-radius: 999px !important;
   border: 1px solid transparent !important;
   background: #f2f4f7 !important;
@@ -259,7 +259,7 @@ td.nowrap, th.nowrap, .nowrap { white-space: nowrap !important; }
   font-size: 12.5px !important;
   font-weight: 500 !important;
 }
-.pill-tabs button.active, [data-ledger-channel][aria-pressed="true"], [data-ledger-filter][aria-pressed="true"], [data-ledger-sub][aria-pressed="true"], [data-ledger-filter].active, [data-ledger-filter].primary, [data-hq-ledger-src].primary, [data-ledger-api-mod][aria-pressed="true"], [data-ledger-api-mod].active, [data-ledger-api-mod].primary {
+.pill-tabs button.active, [data-ledger-channel][aria-pressed="true"], [data-ledger-filter][aria-pressed="true"], [data-ledger-sub][aria-pressed="true"], [data-ledger-filter].active, [data-ledger-filter].primary, [data-hq-ledger-src].primary, [data-hq-ledger-src][aria-pressed="true"], [data-hq-ledger-biz][aria-pressed="true"], [data-hq-ledger-sub][aria-pressed="true"], [data-hq-ledger-api-mod][aria-pressed="true"], [data-ledger-api-mod][aria-pressed="true"], [data-ledger-api-mod].active, [data-ledger-api-mod].primary {
   background: color-mix(in srgb, var(--blue) 10%, #ffffff) !important;
   color: var(--blue) !important;
   font-weight: 600 !important;
