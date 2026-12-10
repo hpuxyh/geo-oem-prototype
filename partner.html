@@ -1668,7 +1668,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261210b"></script>
+<script src="./platform-config.js?v=20261210c"></script>
 <script src="./order-source-wallet.js?v=20261208d"></script>
 <script src="./order-period.js"></script>
 <script src="./geo-industry.js"></script>
@@ -2954,7 +2954,7 @@ function openRateRulesModal() {
       ① <b>新建订单基础费（固定 3 个月 · 一期不做续费）</b>已含本档 7 项默认额度（含售后报告默认 1 次），额度内消耗 <b>¥0</b>；
       ② <b>套餐扩容包</b>仅在超本档上限向上扩容时一次性预扣（扩容弹窗内同时支持调高三方信源支出上限与追加划拨）；
       ③ <b>三方信源</b>按媒体标价从本订单已划拨信源余额实扣（调高信源上限本身不扣钱）；
-      ④ <b>售前 4 项</b>按平台统一单价从代理商 CRM 余额实扣，周报 ¥0 随爬虫计费。</div>
+      ④ <b>售前 4 项</b>按平台统一单价从代理商 CRM 余额实扣。</div>
     </div>` +
     table(['消费科目','计费方式','平台统一收费标准','网页端 / API 共同规则'], [
       ['<b style="white-space:nowrap">工具版建单<br><small class="muted">固定 3 个月</small></b>',`<span>${esc(fmtNames(toolSkus))}</span>`,`<b style="color:var(--blue)">${fmtPrices(toolSkus)}</b>`,`内含生文（含图文） <b>${fmtArticles(toolSkus)} 篇</b>及知识库/生词/视频脚本/生视频/爬虫/售后报告(默认1次)共 7 项额度`],
@@ -2982,8 +2982,7 @@ const LEDGER_API_TYPE_PILLS = Object.freeze([
   ['video_gen', '生视频'],
   ['source_pub', '发文信源'],
   ['crawler', '爬虫'],
-  ['after_sales_report', '售后报告'],
-  ['weekly_report', '周报']
+  ['after_sales_report', '售后报告']
 ]);
 
 function filterLedgerApiRecords(apiRecs) {
@@ -3058,7 +3057,7 @@ function walletLedgerPanel(recs) {
   const orderTypes = ['新建订单','订单续费'];
   const expandTypes = ['订单扩容包','订单调额扩容'];
   const sourceTypes = ['划拨信源花费','余额回拨','信源发稿','三方信源发稿'];
-  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣') || r.type === '周报 API' || r.type === '周报';
+  const quotaTypes = r => String(r.type || '').startsWith('套餐抵扣');
   const matchBiz = (r, g) => {
     if (g === '全部') return true;
     if (g === 'CRM 充值') return String(r.type || '').includes('充值');
@@ -3067,12 +3066,12 @@ function walletLedgerPanel(recs) {
     if (g === '三方信源') return sourceTypes.includes(r.type) || r.isSourceWallet;
     if (g === '售前工具') return salesTypes.includes(r.type);
     if (g === '交付报告') return r.type === '交付报告';
-    if (g === '套餐抵扣 / 周报') return quotaTypes(r);
+    if (g === '套餐抵扣') return quotaTypes(r);
     return r.type === g;
   };
   const bizGroups = ledgerChannel === '网页端'
-    ? ['全部','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报']
-    : ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣 / 周报'];
+    ? ['全部','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣']
+    : ['全部','CRM 充值','新建订单','套餐扩容','三方信源','售前工具','交付报告','套餐抵扣'];
   if (!bizGroups.includes(ledgerFilter)) ledgerFilter = '全部';
 
   const subKeyOf = r => {
@@ -3093,21 +3092,20 @@ function walletLedgerPanel(recs) {
     if (t.includes('视频脚本')) return 'video_script';
     if (t.includes('视频')) return 'video_gen';
     if (t.includes('爬虫')) return 'crawler';
-    if (t === '周报 API' || t === '周报') return 'weekly_report';
     return '';
   };
   const SUB_PILLS_BY_BIZ = {
     '全部': [
       ['all', '全部功能'],
       ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告'],
-      ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['weekly_report', '周报'],
-      ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['after_sales_report', '交付报告']
+      ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'],
+      ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['after_sales_report', '售后报告']
     ],
     '售前工具': [
       ['all', '全部售前'], ['kw_recommend', '推词'], ['quote', '报价'], ['baseline', '基线测算'], ['diagnosis', '诊断报告']
     ],
-    '套餐抵扣 / 周报': [
-      ['all', '全部套餐 / 周报'], ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['weekly_report', '周报']
+    '套餐抵扣': [
+      ['all', '全部套餐抵扣'], ['kb_marketing', '知识库'], ['kw_expand', '生词'], ['content_gen', '生文'], ['image_text', '图文'], ['video_script', '视频脚本'], ['video_gen', '生视频'], ['crawler', '爬虫'], ['after_sales_report', '售后报告']
     ],
     '三方信源': [
       ['all', '全部信源'], ['source_alloc', '信源划拨'], ['source_pub', '信源发稿'], ['source_return', '余额回拨']
@@ -3136,7 +3134,7 @@ function walletLedgerPanel(recs) {
           ${channelPills.map(([k, lbl]) => `<button type="button" class="wallet-pill" data-ledger-channel="${k}" aria-pressed="${ledgerChannel===k}">${lbl}</button>`).join('')}
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <small class="muted">命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次（实扣 <b>¥${apiPaidSum.toFixed(2)}</b> · 套餐抵扣/免费 ${apiZeroCnt} 次）</small>
+          <small class="muted">命中 <b>${apiFiltered.length}</b> / ${allApiRecs.length} 次（实扣 <b>¥${apiPaidSum.toFixed(2)}</b> · 套餐抵扣 ${apiZeroCnt} 次）</small>
           <a href="#api" class="link-button" style="font-size:12px">前往 API 调试 →</a>
         </div>
       </div>
@@ -3150,15 +3148,14 @@ function walletLedgerPanel(recs) {
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <select id="ledgerApiModSel" aria-label="按 API 接口类型筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
-            <option value="all" ${ledgerApiFilter.modKey==='all'?'selected':''}>全部 14 项 API 类型</option>
+            <option value="all" ${ledgerApiFilter.modKey==='all'?'selected':''}>全部 13 项 API 类型</option>
             ${catalog.map(i => `<option value="${esc(i.key)}" ${ledgerApiFilter.modKey===i.key?'selected':''}>${esc(i.group)} · ${esc(i.name)} (${modCounts[i.key] || 0})</option>`).join('')}
           </select>
           <select id="ledgerApiBillingSel" aria-label="按扣费方式筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
             <option value="all" ${ledgerApiFilter.billingMode==='all'?'selected':''}>全部扣费方式</option>
-            <option value="agency_direct" ${ledgerApiFilter.billingMode==='agency_direct'?'selected':''}>扣代理商总账户（售前 / 售后报告）</option>
+            <option value="agency_direct" ${ledgerApiFilter.billingMode==='agency_direct'?'selected':''}>扣代理商总账户（售前直调）</option>
             <option value="订单信源余额" ${ledgerApiFilter.billingMode==='订单信源余额'?'selected':''}>扣订单信源余额（发文信源）</option>
             <option value="套餐额度抵扣" ${ledgerApiFilter.billingMode==='套餐额度抵扣'?'selected':''}>套餐额度抵扣（¥0）</option>
-            <option value="含于爬虫计费" ${ledgerApiFilter.billingMode==='含于爬虫计费'?'selected':''}>含于爬虫计费（¥0）</option>
           </select>
           <select id="ledgerApiAccountSel" aria-label="按调用归属筛选" style="min-height:32px;padding:4px 28px 4px 10px;font-size:12.5px">
             <option value="all" ${ledgerApiFilter.accountId==='all'?'selected':''}>全部调用归属（代理商直调 / 订单）</option>
@@ -3696,8 +3693,7 @@ function getCoreApiCatalog(tid = tenantId) {
     { key: 'video_gen',          authScope: 'order',  group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',        mode: '套餐额度抵扣',   unit: r.videoGen,         quantityUnit: '条', desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额购买扩容包' },
     { key: 'source_pub',         authScope: 'order',  group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',      mode: '订单信源余额',   unit: srcUnit, isSource: true, quantityUnit: '篇', desc: '指定已授权订单调用：从本单已划拨信源余额按媒体标价实扣（演示：长三角城市网）' },
     { key: 'crawler',            authScope: 'order',  group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',        mode: '套餐额度抵扣',   unit: r.crawl,            desc: '指定已授权订单调用：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
-    { key: 'after_sales_report', authScope: 'order',  group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',  mode: '套餐额度抵扣',   unit: r.afterSalesReport, quantityUnit: '次', desc: '指定已授权订单调用：套餐默认含 1 次（额度内 ¥0），超额走套餐扩容' },
-    { key: 'weekly_report',      authScope: 'order',  group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',       mode: '含于爬虫计费',   unit: 0.00, isFree: true, quantityUnit: '份', desc: '指定已授权订单调用：不单独收费 ¥0，随爬虫监测计费' }
+    { key: 'after_sales_report', authScope: 'order',  group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',  mode: '套餐额度抵扣',   unit: r.afterSalesReport, quantityUnit: '次', desc: '指定已授权订单调用：套餐默认含 1 次（额度内 ¥0），超额走套餐扩容' }
   ];
 }
 
@@ -3781,7 +3777,6 @@ function describeApiTest(item, ctx) {
   }
   if (!order) return { label: '暂无可用订单', blocked: true };
   if (!isOrderApiAllowed(order)) return { label: '本单未开启 API 授权', blocked: true };
-  if (item.isFree) return { label: '随爬虫计费 · ¥0' };
   const meta = API_KEY_TO_QUOTA[item.key];
   if (meta) {
     const quota = ensureOrderQuota(order)[meta.key];
@@ -3878,7 +3873,7 @@ function apiPage() {
           ${section(`核心能力与模拟调试（共 ${visibleCatalog.length} 项）`,
             `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <div class="wallet-pills" role="group" aria-label="切换 API 接口分类">
-                <button type="button" class="wallet-pill" data-api-auth-mode="order" aria-pressed="${apiAuthMode==='order'}">订单交付接口（10 项）</button>
+                <button type="button" class="wallet-pill" data-api-auth-mode="order" aria-pressed="${apiAuthMode==='order'}">订单交付接口（9 项）</button>
                 <button type="button" class="wallet-pill" data-api-auth-mode="agency" aria-pressed="${apiAuthMode==='agency'}">售前直调接口（4 项）</button>
               </div>
               ${accountSelectHtml}
@@ -3892,15 +3887,13 @@ function apiPage() {
             const test = describeApiTest(item, { enabled: cfg.enabled, order: selOrd });
             const { count: cnt } = monthTotals.get(item.key) || { count: 0 };
             const qUnit = item.isSource ? '篇' : (item.quantityUnit || '次');
-            const mTone = item.isFree || item.mode === '套餐额度抵扣' ? 'green' : (item.isSource || item.authScope === 'agency' ? 'amber' : 'blue');
+            const mTone = item.mode === '套餐额度抵扣' ? 'green' : (item.isSource || item.authScope === 'agency' ? 'amber' : 'blue');
             return [
               `<b>${esc(item.name)}</b> <span class="api-method-tag">POST</span><span class="api-path-code">${esc(item.path)}</span><br><small class="muted">${esc(String(item.desc || '').replace(/^[^：]*：/, ''))}</small>`,
               badge(item.mode, mTone),
               item.isSource
                 ? `<b>按媒体标价</b><br><small class="muted">示例 ¥${item.unit.toFixed(2)}/篇</small>`
-                : (item.isFree
-                    ? `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫计费</small>`
-                    : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / ${qUnit}</b>${item.mode === '套餐额度抵扣' ? '<br><small class="muted">套餐内 ¥0</small>' : ''}`),
+                : `<b style="color:var(--blue)">¥${item.unit.toFixed(2)} / ${qUnit}</b>${item.mode === '套餐额度抵扣' ? '<br><small class="muted">套餐内 ¥0</small>' : ''}`,
               `<b>${cnt} ${qUnit}</b>`,
               `<button type="button" class="link-button" data-api-test="${esc(item.key)}" ${test.blocked ? 'disabled' : ''}>模拟调用</button><br><small class="muted">${esc(test.label)}</small>`
             ];
@@ -3927,7 +3920,7 @@ function apiPage() {
             ${[...accountOptions.entries()].map(([id, label]) => `<option value="${esc(id)}" ${apiLogFilter.accountId === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}
           </select>
           <select id="apiFilterMod" aria-label="按接口筛选">
-            <option value="all" ${apiLogFilter.modKey === 'all' ? 'selected' : ''}>全部 14 项 API</option>
+            <option value="all" ${apiLogFilter.modKey === 'all' ? 'selected' : ''}>全部 13 项 API</option>
             ${catalog.map(i => `<option value="${esc(i.key)}" ${apiLogFilter.modKey === i.key ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}
           </select>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)">
@@ -3945,7 +3938,7 @@ function apiPage() {
     tabPanelHtml = `
       <section class="panel" style="margin-bottom:16px">
         <div class="pad">${section('订单 API 授权管理', badge(`已授权 ${grantedOrdersCount} / ${data.orders.length} 单`, 'blue'))}
-          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 10 项 API 须指定已授权订单调用（未授权订单返回 403）；售前 4 项 API 使用下方代理商 AppID / AppSecret 直接调用。</p>
+          <p class="muted" style="font-size:12.5px;margin-top:4px">交付类 9 项 API 须指定已授权订单调用（未授权订单返回 403）；售前 4 项 API 使用下方代理商 AppID / AppSecret 直接调用。</p>
         </div>
         ${table(
           ['订单编号 / 客户', '版本', '订单登录账号', 'API 授权状态', '操作'],
@@ -4003,12 +3996,12 @@ function apiPage() {
 
   return heading(
       'API 接入',
-      '统一使用代理商应用凭证鉴权：交付 10 项指定已授权订单调用，售前 4 项直调扣总账户，计费与网页端一致。',
+      '统一使用代理商应用凭证鉴权：交付 9 项指定已授权订单调用，售前 4 项直调扣总账户，计费与网页端一致。',
       `<a class="button" href="#quotas">查看账户总账 →</a>`
     ) +
     `<div class="metrics" style="grid-template-columns:repeat(4,minmax(0,1fr))">
       ${metric('本月 API 调用', monthLogs.length.toLocaleString('zh-CN') + ' 次', `套餐抵扣 ${pkgCalls} 次 · 实扣 ${monthLogs.length - pkgCalls} 次`)}
-      ${metric('已授权订单', `${grantedOrdersCount} / ${data.orders.length} 单`, '交付 10 项须指定已授权订单')}
+      ${metric('已授权订单', `${grantedOrdersCount} / ${data.orders.length} 单`, '交付 9 项须指定已授权订单')}
       ${metric('售前直调接口', `${agencyApiCount} 项`, '用代理商 AppID 凭证直接调用')}
       ${metric('API 鉴权状态', cfg.enabled ? '已启用' : '已暂停', cfg.enabled ? '应用签名正常生效' : '已暂停外部调用')}
     </div>
@@ -4130,7 +4123,7 @@ function showOrderDeliveryModal(o, paidFee) {
       <div class="cred-row"><span>版本与套餐档位</span><b>${esc(ver)} · ${esc(orderTierInfo(o).fullName)}（${esc(orderTierInfo(o).advise)} · 生文 ${getSkuDefaultQuota(ver, orderWordTier(o)).articles} 篇）</b></div>
       <div class="cred-row"><span>服务周期（固定）</span><b>${esc(o.start)} 至 ${esc(o.end)}（3 个月）</b></div>
       <div class="cred-row"><span>生效平台</span><b>${esc(getOrderPlatforms(o).join('、'))}</b></div>
-      <div class="cred-row"><span>账户信源发稿花费</span><b style="color:#047857">¥${tw.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}（发三方信源时直接抵扣）</b></div>
+      <div class="cred-row"><span>三方信源额度（SKU 固定）</span><b style="color:#047857">¥${Number(ensureOrderQuota(o).sourceLimit || 0).toLocaleString('zh-CN')}（按所选 SKU 配置固定下发，建单后可在扩容/划拨管理）</b></div>
       <div class="cred-row"><span>客户登录账号</span><code>${esc(pwdSt.account)}</code></div>
       <div class="cred-row"><span>初始登录密码</span><span style="color:#b45309;font-weight:650">待销售申请（仅展示一次，不保存明文）</span></div>
     </div>
@@ -4186,28 +4179,25 @@ function renderWordTierCards(pkg, selectedTier = 3) {
         <span class="word-tier-price">¥${fee.toLocaleString('zh-CN')} / 3月</span>
       </div>
       <div class="word-tier-art" style="color:var(--blue)">${esc(item.advise)}</div>
-      <div class="word-tier-art">内含生文（含图文） ${sku.articles} 篇</div>
+      <div class="word-tier-art">生文（含图文） ${sku.articles} 篇 · 信源 ¥${Number(item.sourceLimit || 0).toLocaleString('zh-CN')}</div>
       <div class="word-tier-sub">${esc(item.sub)}<br>视频脚本 ${sku.videoScript} · 生视频 ${sku.videoGen} · 生词 ${sku.kwExpand} · 知识库 ${sku.kbMarketing} · 爬虫 ${sku.crawlLimit} · 售后报告 ${sku.afterSalesReport ?? 1}</div>
     </label>`;
   }).join('');
 }
-function renderOrderFeePreview(pkg, wordTier = 3, toolAlloc = 0) {
+function renderOrderFeePreview(pkg, wordTier = 3) {
   const wTier = resolveEnabledTier(pkg, wordTier);
   const ti = getTierInfo(wTier, pkg);
   const sku = getSkuDefaultQuota(pkg, wTier);
   const baseFee = getOrderSkuFee(pkg, wTier);
-  const allocFee = Math.max(0, Number(Number(toolAlloc || 0).toFixed(2)));
-  const fee = Number((baseFee + allocFee).toFixed(2));
+  const fee = Number(baseFee.toFixed(2));
   const bal = accGetBalance(tenantId);
   const enough = bal >= fee;
   return {
-    fee, baseFee, allocFee, enough, wTier, sku,
+    fee, baseFee, enough, wTier, sku,
     html: `
       <div>
         <div style="font-size:12.5px;color:${enough?'#1e40af':'#9f1239'};font-weight:650">
-          ${allocFee > 0
-            ? `${esc(pkg)} · ${esc(ti.fullName)}（固定 3 个月）基础费 ¥${baseFee.toLocaleString('zh-CN')} + 划拨信源 ¥${allocFee.toLocaleString('zh-CN')}`
-            : `本次建单基础费（${esc(pkg)} · ${esc(ti.fullName)} · 固定 3 个月）`}
+          本次建单基础费（${esc(pkg)} · ${esc(ti.fullName)} · 固定 3 个月）
         </div>
         <div style="font-size:22px;font-weight:800;color:${enough?'var(--blue)':'var(--red)'};margin-top:2px;font-variant-numeric:tabular-nums">
           ¥${fee.toLocaleString('zh-CN',{minimumFractionDigits:2})}
@@ -4216,7 +4206,7 @@ function renderOrderFeePreview(pkg, wordTier = 3, toolAlloc = 0) {
       <div style="text-align:right">
         <div style="font-size:12.5px;color:var(--muted)">当前账户可用余额：<b style="color:${enough?'var(--ink)':'var(--red)'}">¥${bal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</b></div>
         ${enough
-          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}${allocFee > 0 ? `（含${esc(ti.shortBadge)}生文 ${sku.articles} 篇等 6 项额度 + 划拨花费）` : `（已含${esc(ti.shortBadge)}生文 ${sku.articles} 篇等 6 项额度，额度内 ¥0；信源实扣）`}</div>`
+          ? `<div style="font-size:12px;color:var(--green);font-weight:600;margin-top:4px">扣费后余额 ¥${(bal - fee).toLocaleString('zh-CN',{minimumFractionDigits:2})}（自动下发${esc(ti.shortBadge)} 7 项额度 + 固定信源额度 ¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}）</div>`
           : `<div style="font-size:12px;color:var(--red);font-weight:650;margin-top:5px">余额不足，请联系商务通过 CRM 充值入账</div>`}
       </div>`
   };
@@ -4240,10 +4230,13 @@ function renderNewOrderQuotaSummary(pkg, wordTier = 3) {
         <span style="font-size:12px;color:var(--muted)">${esc(m.label)}</span>
         <b style="font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums">${sku[m.skuKey]} ${m.unit}</b>
       </div>`).join('')}
+      <div style="padding:8px 10px;border-radius:9px;background:#f1f5f9;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <span style="font-size:12px;color:var(--muted)">三方信源额度</span>
+        <b style="font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums">¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}</b>
+      </div>
     </div>
-    <div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)">
-      <span>默认三方信源防超支风控阈值：<b style="color:var(--ink)">¥${sku.sourceLimit.toLocaleString('zh-CN')}</b>（默认下发不扣费 ¥0）</span>
-      <span>实际发三方信源按媒体标价实扣（扣本单信源余额），建单后可在「划拨花费」中设置支出上限</span>
+    <div style="padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;color:var(--muted);line-height:1.55">
+      以上 7 项套餐额度与三方信源额度（<b style="color:var(--ink)">¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}</b>）均由平台 SKU 配置固定下发，建单时不可调整；建单后如需提高信源额度或追加发稿花费，可在订单「套餐扩容 / 划拨花费」中操作。
     </div>
   </div>`;
 }
@@ -4253,8 +4246,11 @@ function syncNewOrderSkuUI() {
   const pkg = f.elements.package?.value || '服务版';
   const isTool = pkg === '工具版';
   const wTier = getSelectedWordTier(f);
+  const sku = getSkuDefaultQuota(pkg, wTier);
   const grid = $('#newOrderWordTierGrid');
   if (grid) grid.innerHTML = renderWordTierCards(pkg, wTier);
+  const srcInp = $('#newOrderSkuSourceLimit');
+  if (srcInp) srcInp.value = `¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}（按所选 SKU 配置固定，建单不可调整）`;
   const qBox = $('#newOrderQuotaSummary');
   if (qBox) qBox.innerHTML = renderNewOrderQuotaSummary(pkg, wTier);
   const ownerSel = $('#addOrderOwner');
@@ -4270,8 +4266,7 @@ function updateNewOrderFeeUI() {
   if (!f) return;
   const pkg = f.elements.package?.value || '服务版';
   const wTier = getSelectedWordTier(f);
-  const toolAlloc = Number(f.elements.tool_alloc?.value || 0);
-  const preview = renderOrderFeePreview(pkg, wTier, toolAlloc);
+  const preview = renderOrderFeePreview(pkg, wTier);
   const box = $('#addOrderFeePreview');
   if (box) {
     box.className = 'order-fee-preview' + (preview.enough ? '' : ' insufficient');
@@ -4320,9 +4315,10 @@ function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
     existing?'required readonly':'required maxlength="40" list="customer-options"')+
     `<datalist id="customer-options">${options(companyNames)}</datalist>`;
   const wTier = resolveEnabledTier('服务版', initWordTier);
+  const initSku = getSkuDefaultQuota('服务版', wTier);
   const activeSellers = people('销售').filter(p=>p.status==='在职').map(p=>p.name);
   const activeOwners = people('优化师').filter(p=>p.status==='在职').map(p=>p.name);
-  const initPreview = renderOrderFeePreview('服务版', wTier, 2000);
+  const initPreview = renderOrderFeePreview('服务版', wTier);
   const startToday = todayDateStr();
   const endAuto = calcEndDate(startToday, 3);
   modal(existing ? '新建订单 · '+existing.customer : '新建订单',
@@ -4332,23 +4328,16 @@ function newOrder(customer='', initWordTier = 3, preferredSeller = '') {
     select('订单版本','package',['服务版','工具版'],'服务版') +
     `<label>服务周期（只读）<input class="locked-field-input" value="固定 3 个月" readonly disabled></label>` +
     `<div class="word-tier-wrap">
-      <span>选择套餐档位 * <small class="muted" style="font-weight:500">（固定 3 个月；自动下发该档 7 项额度，含生文与售后报告 1 次）</small></span>
+      <span>选择套餐档位 * <small class="muted" style="font-weight:500">（固定 3 个月；自动下发该档 7 项额度与固定信源额度）</small></span>
       <div class="word-tier-grid" id="newOrderWordTierGrid">${renderWordTierCards('服务版', wTier)}</div>
     </div>` +
     select('跟单销售','sales',activeSellers,activeSellers.includes(preferredSeller) ? preferredSeller : existing?.sales) +
     `<label id="addOrderOwnerLabel">优化师<select name="owner" id="addOrderOwner"><option value="">暂不分配</option>${activeOwners.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>` +
     `<label>服务开始（只读 · 当天）<input class="locked-field-input" value="${esc(startToday)}" readonly disabled></label>` +
     `<label>服务结束（只读 · 自动顺延 3 个月）<input class="locked-field-input" value="${esc(endAuto)}" readonly disabled></label>` +
-    `<div id="newOrderToolAllocBox" class="tool-alloc-box">
-      <div class="tool-alloc-head">
-        <b>划拨信源发稿花费至本订单（可选）</b>
-        <small class="muted">客户发布第三方信源时直接消耗此花费</small>
-      </div>
-      <input name="tool_alloc" id="newOrderToolAlloc" type="number" min="0" step="100" value="2000" placeholder="输入划拨金额，0 表示暂不划拨">
-      <div class="tool-alloc-pills">
-        ${[0, 1000, 2000, 3000, 5000].map(v => `<button type="button" class="tool-alloc-pill" data-pick-alloc="${v}" data-target="newOrderToolAlloc">${v === 0 ? '暂不划拨 ¥0' : '¥' + v.toLocaleString('zh-CN')}</button>`).join('')}
-      </div>
-    </div>` +
+    `<label class="wide">三方信源额度（只读 · SKU 配置固定，建单不可调整）
+      <input id="newOrderSkuSourceLimit" class="locked-field-input" value="¥${Number(initSku.sourceLimit || 0).toLocaleString('zh-CN')}（按所选 SKU 配置固定，建单不可调整）" readonly disabled>
+    </label>` +
     `<div id="newOrderQuotaSummary" class="wide">${renderNewOrderQuotaSummary('服务版', wTier)}</div>` +
     `<div id="addOrderFeePreview" class="order-fee-preview ${initPreview.enough?'':'insufficient'}">${initPreview.html}</div>` +
     '<label class="wide">备注<textarea name="note" maxlength="300"></textarea></label>' +
@@ -4421,9 +4410,6 @@ document.addEventListener('input',event=>{
       fields.innerHTML = renderOrderIndustryFields(getCustomerIndustry(matched));
     }
   }
-  if (event.target.id === 'newOrderToolAlloc') {
-    updateNewOrderFeeUI();
-  }
 });
 document.addEventListener('change',event=>{
   if (event.target.matches('[data-quick-owner]')) {
@@ -4469,15 +4455,14 @@ const updates = {
     const wordTier = resolveEnabledTier(values.package, Number(values.word_tier || 3));
     const isTool = values.package === '工具版';
     const baseFee = getOrderSkuFee(values.package, wordTier);
-    const toolAlloc = Math.max(0, Number(Number(values.tool_alloc || 0).toFixed(2)));
-    const totalNeed = Number((baseFee + toolAlloc).toFixed(2));
+    const totalNeed = Number(baseFee.toFixed(2));
     const curBal = accGetBalance(tenantId);
     if (curBal < totalNeed) {
-      return `账户余额不足（当前余额 ¥${curBal.toFixed(2)}，基础费 ¥${baseFee.toFixed(2)}${toolAlloc > 0 ? ' + 划拨花费 ¥' + toolAlloc.toFixed(2) : ''} 共需 ¥${totalNeed.toFixed(2)}），请联系商务通过 CRM 充值入账。`;
+      return `账户余额不足（当前余额 ¥${curBal.toFixed(2)}，开单基础费需 ¥${totalNeed.toFixed(2)}），请联系商务通过 CRM 充值入账。`;
     }
     const sku = getSkuDefaultQuota(isTool ? '工具版' : '服务版', wordTier);
     const ti = getTierInfo(wordTier, isTool ? '工具版' : '服务版');
-    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${ti.fullName} · 3个月（开单基础费，含生文 ${sku.articles} 篇等 6 项额度）`, baseFee);
+    const pay = accDeduct(tenantId, '新建订单', `新建${values.package}订单「${values.customer}」${ti.fullName} · 3个月（开单基础费，含 7 项额度与固定信源额度 ¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}）`, baseFee);
     if (!pay.ok) return pay.msg;
     const id='GEO-'+String(Math.max(261107,...data.orders.map(o=>Number(o.id.slice(4))))+1);
     const assignedOwner = isTool ? '' : (values.owner || '');
@@ -4499,9 +4484,6 @@ const updates = {
       quotas: quotasObj,
       modules:[...partnerClientModules]
     };
-    if (toolAlloc > 0) {
-      allocateToolWallet(tenantId, newObj, toolAlloc, '新建订单同步划拨信源花费');
-    }
     data.orders.unshift(newObj);
   },
   editOrder(values,id) {
@@ -4915,10 +4897,7 @@ document.addEventListener('click', event => {
     let quotaSnap = null;
     let orderSourceAfter = null;
 
-    if (item.isFree) {
-      billingModeLabel = '含于爬虫计费';
-      quotaNote = '随爬虫计费';
-    } else if (qMeta) {
+    if (qMeta) {
       targetQ[qMeta.key].used += 1;
       save(storageKey, data);
       const cur = targetQ[qMeta.key];
@@ -4970,7 +4949,7 @@ document.addEventListener('click', event => {
       customer,
       edition: version,
       module: item.name,
-      billing_mode: item.isFree ? 'bundled_with_crawler' : (qMeta ? 'order_package_quota' : (item.isSource ? 'order_source_wallet' : 'per_report_agency_balance')),
+      billing_mode: qMeta ? 'order_package_quota' : (item.isSource ? 'order_source_wallet' : 'per_report_agency_balance'),
       ...(quotaSnap ? { order_quota: quotaSnap } : {}),
       ...(item.isSource ? { order_source_spend: { spent_cny: targetQ.sourceSpend, limit_cny: targetQ.sourceLimit } } : {}),
       call_time: callTime,
@@ -4985,13 +4964,11 @@ document.addEventListener('click', event => {
             ? { status: 'success', latency_ms: ms, rank_summary: '在榜 · 第 2 位', raw_crawl_details: null }
             : { status: 'success', latency_ms: ms })
     }, null, 2);
-    const bannerBillingMsg = item.isFree
-      ? `<b>不单独扣费 ¥0.00</b>（随爬虫计费）`
-      : (qMeta
-          ? `已扣减本单「${esc(qMeta.label)}」套餐额度 <b>1 ${qMeta.unit}</b>（已用 ${quotaSnap.used}/${quotaSnap.limit} · <b>套餐内 ¥0.00</b>）`
-          : (item.isSource
-              ? `已从本单信源余额实扣 <b>¥${actualCost.toFixed(2)}</b>（本单累计已耗 ¥${targetQ.sourceSpend.toLocaleString('zh-CN')}）`
-              : `已按份从代理商余额实扣 <b>¥${actualCost.toFixed(2)}</b>（余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`));
+    const bannerBillingMsg = qMeta
+      ? `已扣减本单「${esc(qMeta.label)}」套餐额度 <b>1 ${qMeta.unit}</b>（已用 ${quotaSnap.used}/${quotaSnap.limit} · <b>套餐内 ¥0.00</b>）`
+      : (item.isSource
+          ? `已从本单信源余额实扣 <b>¥${actualCost.toFixed(2)}</b>（本单累计已耗 ¥${targetQ.sourceSpend.toLocaleString('zh-CN')}）`
+          : `已按份从代理商余额实扣 <b>¥${actualCost.toFixed(2)}</b>（余额 ¥${pay.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}）`);
     modal(`API 调试调用成功 · ${item.name}`, `
       <div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600;line-height:1.55">
         ✓ 接口返回 <b>200 OK</b>，订单账号 <code>${esc(creds.account)}</code>（${esc(orderTag)}），${bannerBillingMsg}<br>
@@ -5048,10 +5025,7 @@ document.addEventListener('click', event => {
   const pickAlloc = event.target.closest('[data-pick-alloc]');
   if (pickAlloc) {
     const inp = document.getElementById(pickAlloc.dataset.target);
-    if (inp) {
-      inp.value = pickAlloc.dataset.pickAlloc;
-      if (pickAlloc.dataset.target === 'newOrderToolAlloc') updateNewOrderFeeUI();
-    }
+    if (inp) inp.value = pickAlloc.dataset.pickAlloc;
     refreshAllocPreview();
     return;
   }

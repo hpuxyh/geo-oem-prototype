@@ -1426,7 +1426,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261210b"></script>
+<script src="./platform-config.js?v=20261210c"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1759,7 +1759,7 @@ function apiPricingPage() {
         <small class="muted" data-global-markup-preview>原 ¥1,000 → 实扣 <b style="color:var(--blue)">¥${(1000 * srcFactor).toFixed(2)}</b></small>
       </div>`;
     } else {
-      priceCell = `<b style="color:var(--green)">¥0.00</b><br><small class="muted">随爬虫计费</small>`;
+      priceCell = `<b style="color:var(--green)">¥0.00</b>`;
     }
     const st = statByMod.get(item.apiKey) || { total: 0, pkg: 0, paid: 0, cost: 0 };
     const scopeBadge = item.authScope === 'agency' ? badge('代理商直调', 'amber') : badge('订单调用', 'blue');
@@ -1771,10 +1771,9 @@ function apiPricingPage() {
       : `<span class="muted">¥0.00</span>`;
     const ruleText = item.authScope === 'agency' ? 'AppID 直调 · 扣代理商余额'
       : (item.mode === 'factor' ? '扣订单信源钱包'
-      : (item.mode === 'free' ? '随爬虫计费 ¥0'
       : (item.key === 'imageText' ? '与生文共用生文额度 ¥0 · 超额走生文扩容'
       : (item.key === 'afterSalesReport' ? '套餐内 ¥0（默认含 1 次）· 超额按此价扩容'
-      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额')))));
+      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额'))));
     return [
       `<b>${esc(item.name)}</b><br><small style="font-family:ui-monospace,monospace">${esc(item.path)}</small>`,
       `${scopeBadge}<br><small>${esc(ruleText)}</small>`,
@@ -1837,7 +1836,7 @@ function apiPricingPage() {
         ])
       ) + `<div class="table-foot">共 ${summaryRows.length} 个调用归属产生 API 记录 · 合计实扣 <b>¥${totalCost.toFixed(2)}</b></div>`;
 
-  return introduction('API 价格配置', '14 个接口全平台统一定价；售前 4 项用代理商凭证直调，交付 10 项按已授权订单调用（图文与生文共用生文套餐额度）。') +
+  return introduction('API 价格配置', '13 个接口全平台统一定价；售前 4 项用代理商凭证直调，交付 9 项按已授权订单调用（图文与生文共用生文套餐额度，售后报告默认含 1 次）。') +
     `<section class="panel" style="margin-bottom:16px"><div class="filters">
       <label>账期 <select id="hq-api-period">${options(periods, apiUsageFilter.period)}</select></label>
       <label>代理商 <select id="hq-api-partner"><option value="">全部代理商</option>${partners.map(p => `<option value="${esc(p.id)}" ${p.id === apiUsageFilter.partner ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
@@ -2200,7 +2199,7 @@ document.addEventListener('click',event=>{
     case 'reset-global-api': {
       resetGlobalApiPriceCents();
       render();
-      toast('已恢复全部 14 项 API 为标准默认价格并同步全端');
+      toast('已恢复全部 13 项 API 为标准默认价格并同步全端');
       break;
     }
     case 'reset-global-sku': {
@@ -2628,7 +2627,7 @@ function hqSimpleBillingPage() {
        <div class="pill-tabs" style="margin-top:12px">
          ${pill('all', `全部 ${unifiedRecs.length}`)}${pill('recharge', `CRM 充值 ${rechargeCount}`)}${pill('web', `网页端 ${unifiedRecs.length - apiCount}`)}${pill('api', `API 调用 ${apiCount}`)}
          ${ledgerSrc === 'api' ? `<select id="hq-ledger-api-mod" aria-label="按 API 类型筛选" style="min-height:30px;font-size:12.5px">
-           <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 14 项 API</option>
+           <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 13 项 API</option>
            ${GLOBAL_API_PRICE_ITEMS.map(item => `<option value="${esc(item.apiKey)}" ${ledgerMod === item.apiKey ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
          </select>` : ''}
        </div></div>

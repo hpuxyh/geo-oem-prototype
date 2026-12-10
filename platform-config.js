@@ -7,7 +7,7 @@ const GLOBAL_API_LOG_STORAGE_KEY = 'geo-oem-api-cfg-v6';
 // ============================================================================
 // 演示种子数据版本：种子账务数据升级后，自动清理旧版本本地缓存（仅清理账务/订单相关键，不影响 CMS 客户端演示数据）
 // ============================================================================
-const GEO_SEED_VERSION = '2026-12-10-ledger-v6';
+const GEO_SEED_VERSION = '2026-12-10-ledger-v7';
 (function migrateGeoSeedData() {
   try {
     if (localStorage.getItem('geo-oem-seed-version') === GEO_SEED_VERSION) return;
@@ -20,7 +20,7 @@ const GEO_SEED_VERSION = '2026-12-10-ledger-v6';
 // ============================================================================
 // 全端共用账务种子（超管 / 代理商 / 销售 / 优化师同一份数据源，余额可按流水逐笔对账）
 // 规则：期初 0 → CRM 充值入账 → 建单 / 划拨信源 / 扩容 / 售前工具 / 交付报告逐笔扣减；
-//       套餐额度抵扣与周报 ¥0 不影响余额；信源发稿只扣订单信源钱包，不影响代理商总账户；
+//       套餐额度抵扣 ¥0 不影响余额；信源发稿只扣订单信源钱包，不影响代理商总账户；
 //       API 售前 4 项使用代理商凭证直调（不绑定销售账号），网页端销售工具记录归属对应销售。
 // ============================================================================
 const SHARED_DEFAULT_RECORDS = Object.freeze([
@@ -32,7 +32,6 @@ const SHARED_DEFAULT_RECORDS = Object.freeze([
   { id:'LS-1211', time:'2026-12-04 10:20', partner:'OEM-001', type:'交付报告', modKey:'after_sales_report', channel:'网页端', desc:'优化师「许澄」生成订单交付报告「远山智能 · GEO-261107」（¥25.00/份）', amount:-25.00, after:18219.00 },
   { id:'LS-1218', time:'2026-12-03 17:30', partner:'OEM-001', type:'套餐抵扣 · 视频脚本', modKey:'video_script', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成短视频脚本 × 1 条（扣套餐 1 条 · 余 13）', amount:0.00, after:18244.00 },
   { id:'LS-1220', time:'2026-12-03 16:40', partner:'OEM-001', type:'套餐抵扣 · 视频', modKey:'video_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」合成短视频成片 × 1 条（扣套餐 1 条 · 余 2）', amount:0.00, after:18244.00 },
-  { id:'LS-1219', time:'2026-12-03 16:00', partner:'OEM-001', type:'周报', modKey:'weekly_report', billingMode:'含于爬虫计费', channel:'网页端', desc:'订单「木石家居 · GEO-261098」自动生成监测周报 × 1 份（随爬虫计费 ¥0）', amount:0.00, after:18244.00 },
   { id:'LS-1210', time:'2026-12-03 14:25', partner:'OEM-001', type:'售前报价', modKey:'quote', channel:'网页端', desc:'销售「林佳」使用售前报价工具 × 1 次（¥3.00/次）', amount:-3.00, after:18244.00 },
   { id:'LS-1209', time:'2026-12-03 14:10', partner:'OEM-001', type:'推词', modKey:'kw_recommend', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18247.00 },
   { id:'LS-1208', reqId:'REQ-883120', time:'2026-12-03 11:18', partner:'OEM-001', type:'交付报告', channel:'API', desc:'订单「远山智能 · GEO-261107」售后报告 API × 1 份（¥25.00/份）', amount:-25.00, after:18252.00 },
@@ -146,7 +145,7 @@ const LEDGER_TYPE_GROUP = Object.freeze({
 function ledgerGroupOf(type) {
   const t = String(type || '');
   if (LEDGER_TYPE_GROUP[t]) return LEDGER_TYPE_GROUP[t];
-  if (t.startsWith('套餐抵扣') || t === '周报 API' || t === '周报') return 'quota';
+  if (t.startsWith('套餐抵扣')) return 'quota';
   return 'other';
 }
 
@@ -232,8 +231,7 @@ const GLOBAL_API_PRICE_ITEMS = Object.freeze([
   { key: 'videoGen',         apiKey: 'video_gen',          authScope: 'order', orderQuotaKey: 'videoGen',    group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',        mode: 'unit',   unit: '条', defaultCents: 1500, desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
   { key: 'sourceSpend',      apiKey: 'source_pub',         authScope: 'order',                              group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',       mode: 'factor', unit: '倍', defaultCents: 120,  desc: '指定已授权订单调用：按媒体标价从本单信源余额实扣' },
   { key: 'crawlCount',       apiKey: 'crawler',            authScope: 'order', orderQuotaKey: 'crawl',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: 'unit',   unit: '次', defaultCents: 200,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
-  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order', orderQuotaKey: 'afterSalesReport', group: '监测复盘', name: '售后报告 API', path: '/v1/geo/report/after-sales', mode: 'unit', unit: '次', defaultCents: 2500, desc: '指定已授权订单调用：套餐默认含 1 次（额度内 ¥0），超额走套餐扩容' },
-  { key: 'weeklyReport',     apiKey: 'weekly_report',      authScope: 'order',                              group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: 'free',   unit: '份', defaultCents: 0,    desc: '指定已授权订单调用：不单独收费 ¥0，随爬虫计费' }
+  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order', orderQuotaKey: 'afterSalesReport', group: '监测复盘', name: '售后报告 API', path: '/v1/geo/report/after-sales', mode: 'unit', unit: '次', defaultCents: 2500, desc: '指定已授权订单调用：套餐默认含 1 次（额度内 ¥0），超额走套餐扩容' }
 ]);
 
 const DEFAULT_GLOBAL_API_CENTS = Object.freeze(
@@ -326,7 +324,6 @@ const SEED_PARTNER_API_LOGS = Object.freeze({
     { id: 'REQ-883039', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'diagnosis', mod: '诊断报告 API', path: '/v1/geo/report/diagnosis', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 15:30:19', billTime: '2026-12-01 15:30:22', ms: 2210, status: 200, qty: '1 份', cost: 25.00, after: 18407.00 },
     { id: 'REQ-883011', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'quote', mod: '报价 API', path: '/v1/geo/presales/quote', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:15:02', billTime: '2026-12-01 14:15:03', ms: 350, status: 200, qty: '1 次', cost: 3.00, after: 18437.00 },
     { id: 'REQ-883024', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'kw_recommend', mod: '推词 API', path: '/v1/geo/keywords/recommend', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:18:04', billTime: '2026-12-01 14:18:05', ms: 480, status: 200, qty: '1 次', cost: 5.00, after: 18432.00 },
-    { id: 'REQ-883002', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'weekly_report', mod: '周报 API', path: '/v1/geo/report/weekly', billingMode: '含于爬虫计费', quotaNote: '随爬虫计费', callTime: '2026-12-01 10:00:11', billTime: '2026-12-01 10:00:13', ms: 1620, status: 200, qty: '1 份', cost: 0.00, after: 18440.00 },
     { id: 'REQ-882914', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'kb_marketing', mod: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 6）', callTime: '2026-11-19 13:52:09', billTime: '2026-11-19 13:52:10', ms: 640, status: 200, qty: '1 次', cost: 0.00, after: 18445.00 },
     { id: 'REQ-882840', accountType: 'order', orderId: 'GEO-261098', customer: '木石家居', version: '服务版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 42）', callTime: '2026-11-18 19:05:11', billTime: '2026-11-18 19:05:12', ms: 290, status: 200, qty: '1 次', cost: 0.00, after: 18485.00 },
     { id: 'REQ-882811', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-11-18 17:05:33', billTime: '2026-11-18 17:05:34', ms: 620, status: 200, qty: '1 篇', cost: 48.00, after: 18485.00, orderSourceAfter: 368.00 },
@@ -406,7 +403,6 @@ function getGlobalApiRates() {
     crawlCount:       c.crawlCount / 100,
     baseline:         c.baseline / 100,
     afterSalesReport: c.afterSalesReport / 100,
-    weeklyReport:     0,
     sourceFactor:     c.sourceSpend / 100
   };
 }
@@ -684,8 +680,7 @@ const API_MOD_TO_LEDGER_TYPE = Object.freeze({
   image_text:         '套餐抵扣 · 图文',
   video_script:       '套餐抵扣 · 视频脚本',
   video_gen:          '套餐抵扣 · 视频',
-  crawler:            '套餐抵扣 · 爬虫',
-  weekly_report:      '周报 API'
+  crawler:            '套餐抵扣 · 爬虫'
 });
 
 const LEDGER_TYPE_TO_API_MOD = Object.freeze({
@@ -704,9 +699,7 @@ const LEDGER_TYPE_TO_API_MOD = Object.freeze({
   '套餐抵扣 · 图文':     'image_text',
   '套餐抵扣 · 视频脚本': 'video_script',
   '套餐抵扣 · 视频':     'video_gen',
-  '套餐抵扣 · 爬虫':   'crawler',
-  '周报 API':      'weekly_report',
-  '周报':          'weekly_report'
+  '套餐抵扣 · 爬虫':   'crawler'
 });
 
 function getUnifiedLedgerRecords(baseRecords = [], apiLogs = []) {
