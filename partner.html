@@ -2490,45 +2490,43 @@ function readQuotaFormMap(f, fallbackQ) {
   PKG_QUOTA_META.forEach(m => {
     map[m.key] = Math.max(0, Number(f.elements[m.field]?.value ?? fallbackQ[m.key].limit ?? 0));
   });
-  map.sourceLimit = Math.max(0, Number(f.elements.lim_source?.value ?? fallbackQ.sourceLimit ?? 0));
-  map.addSourceAlloc = Math.max(0, Number(Number(f.elements.add_source_alloc?.value ?? 0).toFixed(2)));
+  map.addSourceQuota = Math.max(0, Number(Number(f.elements.add_source_quota?.value ?? 0).toFixed(2)));
   return map;
 }
 
 function renderQuotaExpandPreviewHtml(o, nextMap) {
   const calc = calcQuotaExpandCost(o, nextMap);
   const q = ensureOrderQuota(o);
-  const addAlloc = Math.max(0, Number(Number(nextMap.addSourceAlloc || 0).toFixed(2)));
-  const grandTotal = Number((calc.total + addAlloc).toFixed(2));
+  const tw = getToolWallet(o.id, o);
+  const addSource = Math.max(0, Number(Number(nextMap.addSourceQuota || 0).toFixed(2)));
+  const grandTotal = Number((calc.total + addSource).toFixed(2));
   const curSrcLim = Number(q.sourceLimit || 0);
-  const nextSrcLim = Math.max(0, Number(nextMap.sourceLimit ?? curSrcLim));
-  const srcLimChanged = nextSrcLim !== curSrcLim;
+  const nextSrcLim = Math.round(curSrcLim + addSource);
+  const curSrcBal = Number(tw.balance || 0);
+  const nextSrcBal = Number((curSrcBal + addSource).toFixed(2));
   const bal = accGetBalance(tenantId);
   const enough = bal >= grandTotal;
   if (grandTotal <= 0) {
     return {
-      calc, addAlloc, grandTotal, enough: true,
+      calc, addSource, grandTotal, enough: true,
       html: `<div style="padding:11px 14px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12.5px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <span>✓ ${srcLimChanged
-            ? `三方信源支出上限将调整为 <b>¥${nextSrcLim.toLocaleString('zh-CN')}</b>（调高上限本身 ¥0，不扣总账）；套餐额度均在已购范围内，<b>无需额外扣费</b>`
-            : `本次 ${PKG_QUOTA_META.length} 项套餐额度均在默认 SKU（及本单已购扩容包）内，<b>无需额外扣费</b>`}</span>
+          <span>✓ 本次 ${PKG_QUOTA_META.length} 项套餐额度均在默认 SKU（及本单已购扩容包）内，且未追加三方信源扩容，<b>无需额外扣费</b></span>
           <b style="font-size:15px;white-space:nowrap">¥0.00</b>
         </div>
       </div>`
     };
   }
   return {
-    calc, addAlloc, grandTotal, enough,
+    calc, addSource, grandTotal, enough,
     html: `<div style="padding:12px 14px;border-radius:10px;background:${enough ? '#fffbeb' : '#fff1f2'};border:1px solid ${enough ? '#fde68a' : '#fecdd3'};color:${enough ? '#92400e' : '#9f1239'};font-size:12.5px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-        <b>⚠ 本次保存将从代理商总账户一次性扣款${calc.total > 0 && addAlloc > 0 ? '（套餐扩容包 + 追加划拨信源花费）' : (addAlloc > 0 ? '（追加划拨信源花费转入本单钱包）' : `（超出【${esc(calc.ver)}】已购额度，消耗时不重复扣费）`)}</b>
+        <b>⚠ 本次保存将从代理商总账户一次性扣款${calc.total > 0 && addSource > 0 ? '（套餐扩容包 + 三方信源扩容）' : (addSource > 0 ? '（三方信源额度扩容，同步充入本单可用信源额度）' : `（超出【${esc(calc.ver)}】已购额度，消耗时不重复扣费）`)}</b>
         <b style="font-size:17px;color:${enough ? '#b45309' : 'var(--red)'};font-variant-numeric:tabular-nums;white-space:nowrap">合计 ¥${grandTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.78);color:#334155">
         ${calc.items.map(it => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(it.label)}：超已购上限 <b>${esc(it.delta)}</b>（${esc(it.unit)}）</span><b style="color:#0f172a">¥${it.cost.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>`).join('')}
-        ${srcLimChanged ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>三方信源支出上限：¥${curSrcLim.toLocaleString('zh-CN')} → <b>¥${nextSrcLim.toLocaleString('zh-CN')}</b>（风控额度）</span><b style="color:#047857">¥0.00</b></div>` : ''}
-        ${addAlloc > 0 ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>追加划拨三方信源花费（转入本单信源钱包供发稿实扣）</span><b style="color:#0f172a">¥${addAlloc.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>` : ''}
+        ${addSource > 0 ? `<div style="display:flex;justify-content:space-between;gap:10px"><span>三方信源额度扩容（总额度 ¥${curSrcLim.toLocaleString('zh-CN')} → <b>¥${nextSrcLim.toLocaleString('zh-CN')}</b> · 可用余额 ¥${curSrcBal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })} → <b>¥${nextSrcBal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b>）</span><b style="color:#0f172a">¥${addSource.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></div>` : ''}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px">
         <span>当前代理商余额：<b>¥${bal.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></span>
@@ -2576,14 +2574,13 @@ function openOrderQuotaModal(o, draft = null) {
   PKG_QUOTA_META.forEach(m => {
     curMap[m.key] = draft && draft[m.field] !== undefined ? Number(draft[m.field]) : Number(q[m.key].limit || 0);
   });
-  curMap.sourceLimit = draft && draft.lim_source !== undefined ? Number(draft.lim_source) : Number(q.sourceLimit ?? sku.sourceLimit ?? 0);
-  curMap.addSourceAlloc = draft && draft.add_source_alloc !== undefined ? Number(draft.add_source_alloc) : 0;
+  curMap.addSourceQuota = draft && draft.add_source_quota !== undefined ? Number(draft.add_source_quota) : 0;
   const pv = renderQuotaExpandPreviewHtml(o, curMap);
   modal('套餐扩容 · ' + o.customer,
     `<form id="quotaEditForm" data-id="${esc(o.id)}" data-expansion-fee="${pv.grandTotal}">
       <div class="rate-alert-box" style="margin-bottom:14px">
         <span style="font-size:15px;line-height:1.2">ⓘ</span>
-        <div><b>${esc(ver)} · ${esc(ti.fullName)}</b>。套餐额度超出本单已购部分按增量收费，售后报告默认含 1 次；三方信源可同步调高支出上限（¥0）或追加划拨发稿花费。本期扩容有效至 ${esc(quotaExpiry(o))}。</div>
+        <div><b>${esc(ver)} · ${esc(ti.fullName)}</b>。套餐额度超出本单已购部分按增量收费，售后报告默认含 1 次；下方可直接追加扩容三方信源额度（扣代理商余额充入本单）。本期扩容有效至 ${esc(quotaExpiry(o))}。</div>
       </div>
       <div style="font-size:12.5px;font-weight:750;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <span>套餐用量与上限（${PKG_QUOTA_META.length} 项）</span>
@@ -2602,19 +2599,15 @@ function openOrderQuotaModal(o, draft = null) {
       <div style="padding:12px 14px;border-radius:10px;background:#f8fafd;border:1px solid #e2e8f0;margin-bottom:14px">
         <div style="font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span>三方信源额度扩容</span>
-          <small class="muted" style="font-weight:500">已实耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')} · 本单信源余额 <b>¥${Number(tw.balance || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></small>
+          <small class="muted" style="font-weight:500">默认 SKU ¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')} · 当前总额度 <b>¥${Number(q.sourceLimit || 0).toLocaleString('zh-CN')}</b> · 已实耗 ¥${Number(q.sourceSpend || 0).toLocaleString('zh-CN')} · 可用余额 <b style="color:#047857">¥${Number(tw.balance || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}</b></small>
         </div>
-        <div class="hq-price-fields" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0">
-          <label>三方信源支出上限（元）<small>默认 SKU ¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')} · 调高上限本身 ¥0</small>
-            <input type="number" name="lim_source" min="${Math.ceil(Number(q.sourceSpend || 0))}" max="1000000" step="1" value="${curMap.sourceLimit}" required>
-            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-              ${[1000, 3000, 5000].map(n => `<button type="button" data-source-cap-add="${n}" style="min-height:26px;padding:2px 8px;font-size:11.5px">+¥${n.toLocaleString('zh-CN')}</button>`).join('')}
-            </div>
-          </label>
-          <label>同步追加划拨信源花费（元 · 选填）<small>从总账户转入本单信源钱包，供发稿按标价实扣</small>
-            <input type="number" name="add_source_alloc" min="0" max="1000000" step="1" value="${curMap.addSourceAlloc}">
-            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-              ${[0, 1000, 2000, 5000].map(n => `<button type="button" data-source-alloc-set="${n}" style="min-height:26px;padding:2px 8px;font-size:11.5px">${n === 0 ? '暂不划拨' : '¥' + n.toLocaleString('zh-CN')}</button>`).join('')}
+        <div class="hq-price-fields" style="grid-template-columns:1fr;margin:0">
+          <label>本次扩容三方信源额度（元）<small>从代理商总账户直接扣款，同步增加本单可用信源余额与总额度（默认 0 表示本次不扩信源）</small>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+              <input type="number" name="add_source_quota" min="0" max="1000000" step="1" value="${curMap.addSourceQuota}" style="max-width:220px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                ${[0, 1000, 2000, 3000, 5000].map(n => `<button type="button" data-source-expand-set="${n}" style="min-height:30px;padding:3px 10px;font-size:12px">${n === 0 ? '暂不扩容 ¥0' : '+¥' + n.toLocaleString('zh-CN')}</button>`).join('')}
+              </div>
             </div>
           </label>
         </div>
@@ -2852,12 +2845,9 @@ function openToolAllocModal(o) {
         <div style="font-size:18px;font-weight:800;color:var(--blue);margin-top:4px;font-variant-numeric:tabular-nums">¥${pBal.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div>
       </div>
     </div>
-    <details style="margin:12px 0"><summary>本单还可发稿 ¥${available.toFixed(2)} · 设置支出上限</summary>
-      <form id="sourceLimitForm" data-id="${esc(o.id)}" class="form-grid">
-        <label>订单累计支出上限（元）<input type="number" name="limit" min="${minLimit}" max="500000" step="${SOURCE_LIMIT_STEP}" value="${q.sourceLimit}" required></label>
-        <small>本单已花 ¥${spent.toFixed(2)}。可用金额取信源余额和剩余上限中的较小值。上限为 0 时仅按余额控制。</small>
-        <button>保存支出上限 · ¥0</button>
-      </form></details>
+    <div style="padding:10px 12px;border-radius:10px;background:#f8fafd;border:1px solid #e2e8f0;font-size:12.5px;color:var(--muted);margin-bottom:12px">
+      当前三方信源总额度：<b style="color:var(--ink)">¥${Number(q.sourceLimit || 0).toLocaleString('zh-CN')}</b>（SKU 固定默认下发；追加划拨后若超出原总额度将自动同步提升）
+    </div>
     <form id="toolAllocForm" data-id="${esc(o.id)}" data-balance="${tw.balance}" data-partner-balance="${pBal}">
       <div class="form-grid">
         <label class="wide">本次划拨金额（元）
@@ -2952,8 +2942,8 @@ function openRateRulesModal() {
       <span style="font-size:16px;line-height:1.2">ⓘ</span>
       <div><b>统一扣费说明：</b>代理商账户资金由商务通过 <b>CRM 下单统一充值入账（不支持扫码充值）</b>，网页端操作与 API 调用（售前 4 项用代理商 AppID 直调，交付 9 项指定已授权订单调用）共用 <b>100% 同一套额度与扣费逻辑</b>，所有费用统一汇入「账户与费用」总账：
       ① <b>新建订单基础费（固定 3 个月 · 一期不做续费）</b>已含本档 7 项默认额度（含售后报告默认 1 次），额度内消耗 <b>¥0</b>；
-      ② <b>套餐扩容包</b>仅在超本档上限向上扩容时一次性预扣（扩容弹窗内同时支持调高三方信源支出上限与追加划拨）；
-      ③ <b>三方信源</b>按媒体标价从本订单已划拨信源余额实扣（调高信源上限本身不扣钱）；
+      ② <b>套餐扩容包</b>仅在超本档上限向上扩容时一次性预扣（扩容弹窗内同时支持一键扩容三方信源额度，直接从总账户扣款并充入本单可用信源额度）；
+      ③ <b>三方信源</b>建单按 SKU 固定默认额度下发（建单不可修改），实际发稿按媒体标价从本单信源余额实扣；
       ④ <b>售前 4 项</b>按平台统一单价从代理商 CRM 余额实扣。</div>
     </div>` +
     table(['消费科目','计费方式','平台统一收费标准','网页端 / API 共同规则'], [
@@ -3477,21 +3467,11 @@ document.addEventListener('click', e => {
     if (location.hash === '#quotas') render();
     else location.hash = 'quotas';
   }
-  const capAddBtn = e.target.closest('[data-source-cap-add]');
-  if (capAddBtn) {
+  const expandSetBtn = e.target.closest('[data-source-expand-set]');
+  if (expandSetBtn) {
     const f = $('#quotaEditForm');
-    if (f && f.elements.lim_source) {
-      const cur = Math.max(0, Number(f.elements.lim_source.value || 0));
-      f.elements.lim_source.value = Math.min(1000000, cur + Number(capAddBtn.dataset.sourceCapAdd || 0));
-      updateOrderQuotaPreview();
-    }
-    return;
-  }
-  const allocSetBtn = e.target.closest('[data-source-alloc-set]');
-  if (allocSetBtn) {
-    const f = $('#quotaEditForm');
-    if (f && f.elements.add_source_alloc) {
-      f.elements.add_source_alloc.value = Number(allocSetBtn.dataset.sourceAllocSet || 0);
+    if (f && f.elements.add_source_quota) {
+      f.elements.add_source_quota.value = Number(expandSetBtn.dataset.sourceExpandSet || 0);
       updateOrderQuotaPreview();
     }
     return;
@@ -3506,8 +3486,7 @@ document.addEventListener('click', e => {
       PKG_QUOTA_META.forEach(m => {
         if (f.elements[m.field]) f.elements[m.field].value = Math.max(q[m.key].used, sku[m.skuKey] ?? 0);
       });
-      if (f.elements.lim_source) f.elements.lim_source.value = Math.max(Math.ceil(Number(q.sourceSpend || 0)), Number(sku.sourceLimit || 0));
-      if (f.elements.add_source_alloc) f.elements.add_source_alloc.value = 0;
+      if (f.elements.add_source_quota) f.elements.add_source_quota.value = 0;
       updateOrderQuotaPreview();
       toast(`已填入【${orderTierInfo(o).fullName}】默认套餐额度，保存后生效`);
     }
@@ -4236,7 +4215,7 @@ function renderNewOrderQuotaSummary(pkg, wordTier = 3) {
       </div>
     </div>
     <div style="padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;color:var(--muted);line-height:1.55">
-      以上 7 项套餐额度与三方信源额度（<b style="color:var(--ink)">¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}</b>）均由平台 SKU 配置固定下发，建单时不可调整；建单后如需提高信源额度或追加发稿花费，可在订单「套餐扩容 / 划拨花费」中操作。
+      以上 7 项套餐额度与三方信源额度（<b style="color:var(--ink)">¥${Number(sku.sourceLimit || 0).toLocaleString('zh-CN')}</b>）均由平台 SKU 配置固定下发，建单时不可调整；建单后如需扩容，请在订单「套餐扩容」中直接增加额度。
     </div>
   </div>`;
 }
@@ -5144,6 +5123,11 @@ document.addEventListener('submit', event => {
     const note = String(fd.get('alloc_note') || '').trim();
     const res = allocateToolWallet(tenantId, o, amt, note);
     if (!res.ok) { toast(res.msg); return; }
+    const q = ensureOrderQuota(o);
+    if (res.wallet.allocated > Number(q.sourceLimit || 0)) {
+      q.sourceLimit = Math.round(res.wallet.allocated);
+      save(storageKey, data);
+    }
     $('#dialog').close();
     render();
     toast(`已成功划拨 ¥${amt.toLocaleString('zh-CN',{minimumFractionDigits:2})} 至「${o.customer}」账户（客户信源余额 ¥${res.wallet.balance.toLocaleString('zh-CN',{minimumFractionDigits:2})}）`);
@@ -5167,14 +5151,13 @@ document.addEventListener('submit', event => {
       return;
     }
   }
-  const minSourceLim = Math.ceil(Number(q.sourceSpend || 0));
-  if (!Number.isFinite(nextMap.sourceLimit) || nextMap.sourceLimit < minSourceLim || nextMap.sourceLimit > 1000000) {
-    toast(`三方信源支出上限不能低于已实耗 ¥${minSourceLim.toLocaleString('zh-CN')}，且不超过 ¥1,000,000`);
+  const addSource = Math.max(0, Number(Number(nextMap.addSourceQuota || 0).toFixed(2)));
+  if (!Number.isFinite(addSource) || addSource < 0 || addSource > 1000000) {
+    toast('三方信源扩容金额须在 0 ～ 1,000,000 元之间');
     return;
   }
-  const addAlloc = Math.max(0, Number(Number(nextMap.addSourceAlloc || 0).toFixed(2)));
   const calc = calcQuotaExpandCost(o, nextMap);
-  const grandTotal = Number((calc.total + addAlloc).toFixed(2));
+  const grandTotal = Number((calc.total + addSource).toFixed(2));
   if (grandTotal !== Number(f.dataset.expansionFee)) {
     updateOrderQuotaPreview();
     toast('费用预览已更新，请核对后保存');
@@ -5192,22 +5175,22 @@ document.addEventListener('submit', event => {
     const payment = accDeduct(tenantId, '订单扩容包', `订单「${o.customer} · ${o.id}」扩容：${items}`, calc.total);
     if (!payment.ok) { toast(payment.msg); updateOrderQuotaPreview(); return; }
   }
-  if (addAlloc > 0) {
-    const allocRes = allocateToolWallet(tenantId, o, addAlloc, '套餐扩容同步划拨信源花费');
+  if (addSource > 0) {
+    const allocRes = allocateToolWallet(tenantId, o, addSource, '套餐扩容 · 三方信源额度扩容');
     if (!allocRes.ok) { toast(allocRes.msg); updateOrderQuotaPreview(); return; }
+    q.sourceLimit = Math.round(Number(q.sourceLimit || 0) + addSource);
   }
   PKG_QUOTA_META.forEach(m => {
     q[m.key].limit = nextMap[m.key];
     q.paidBase[m.key] = Math.max(calc.bases[m.key], nextMap[m.key]);
   });
-  q.sourceLimit = Math.round(nextMap.sourceLimit);
   q.expandFeeTotal = Number((Number(q.expandFeeTotal || 0) + calc.total).toFixed(2));
   const limits = PKG_QUOTA_META.map(m => `${m.label} ${nextMap[m.key]} ${m.unit}`).join('、');
-  appendOrderQuotaLog(o.id, `调整订单额度（扩容 ¥${calc.total.toFixed(2)}${addAlloc > 0 ? ` + 划拨信源 ¥${addAlloc.toFixed(2)}` : ''}）：${limits}；三方信源支出上限 ¥${q.sourceLimit.toLocaleString('zh-CN')}`);
+  appendOrderQuotaLog(o.id, `调整订单额度（扩容 ¥${calc.total.toFixed(2)}${addSource > 0 ? ` + 三方信源扩容 ¥${addSource.toFixed(2)}` : ''}）：${limits}；三方信源总额度 ¥${q.sourceLimit.toLocaleString('zh-CN')}`);
   save(storageKey, data);
   $('#dialog').close();
   render();
-  toast(grandTotal > 0 ? `已保存「${o.customer}」的额度，本次合计扣款 ¥${fee}` : `已保存「${o.customer}」的额度与信源上限`);
+  toast(grandTotal > 0 ? `已保存「${o.customer}」的扩容配置，本次合计扣款 ¥${fee}` : `已保存「${o.customer}」的额度配置`);
 });
 
 addEventListener('hashchange',render);
