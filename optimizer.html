@@ -1505,7 +1505,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261209a"></script>
+<script src="./platform-config.js?v=20261210a"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1887,10 +1887,10 @@ function getOrderPlatforms(o) {
   return Array.isArray(o?.platforms) && o.platforms.length ? o.platforms : [...DEFAULT_ORDER_PLATFORMS];
 }
 const OPT_DEFAULT_ORDER_QUOTAS = {
-  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  imageText:{used:8,limit:20},  videoGen:{used:2,limit:5}, crawl:{used:64, limit:150} },
-  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  imageText:{used:0,limit:20},  videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150} },
-  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  imageText:{used:14,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150} },
-  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  imageText:{used:12,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150} }
+  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  videoScript:{used:7,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:64, limit:150} },
+  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  videoScript:{used:0,limit:20}, videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150} },
+  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  videoScript:{used:11,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150} },
+  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  videoScript:{used:9,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150} }
 };
 function getPartnerOrderQuota(o) {
   const live = load(storageKey, null);
@@ -1900,7 +1900,7 @@ function getPartnerOrderQuota(o) {
     kbMarketing: { used: 0, limit: 10 },
     kwExpand:    { used: 0, limit: 30 },
     articles:    { used: o?.published || 0, limit: 80 },
-    imageText:   { used: 0, limit: 20 },
+    videoScript: { used: 0, limit: 20 },
     videoGen:    { used: 0, limit: 5 },
     crawl:       { used: 0, limit: 150 }
   };
@@ -1908,7 +1908,7 @@ function getPartnerOrderQuota(o) {
     kbMarketing: q.kbMarketing && typeof q.kbMarketing.used === 'number' ? q.kbMarketing : { ...fb.kbMarketing },
     kwExpand:    q.kwExpand && typeof q.kwExpand.used === 'number' ? q.kwExpand : { ...fb.kwExpand },
     articles:    q.articles && typeof q.articles.used === 'number' ? q.articles : { ...fb.articles },
-    imageText:   q.imageText && typeof q.imageText.used === 'number' ? q.imageText : { ...fb.imageText },
+    videoScript: q.videoScript && typeof q.videoScript.used === 'number' ? q.videoScript : { ...fb.videoScript },
     videoGen:    q.videoGen && typeof q.videoGen.used === 'number' ? q.videoGen : { ...fb.videoGen },
     crawl:       q.crawl && typeof q.crawl.used === 'number' ? q.crawl : { ...fb.crawl }
   };
@@ -2109,8 +2109,8 @@ function editOrder(o) {
   const quotaCards = [
     ['企业营销知识库', q.kbMarketing, '次'],
     ['生词', q.kwExpand, '次'],
-    ['生文', q.articles, '篇'],
-    ['图文', q.imageText, '篇'],
+    ['生文（含图文）', q.articles, '篇'],
+    ['视频脚本', q.videoScript, '条'],
     ['生视频', q.videoGen, '条'],
     ['爬虫监测', q.crawl, '次']
   ].map(([label, item, unit]) => {

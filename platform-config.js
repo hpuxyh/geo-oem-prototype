@@ -7,7 +7,7 @@ const GLOBAL_API_LOG_STORAGE_KEY = 'geo-oem-api-cfg-v6';
 // ============================================================================
 // 演示种子数据版本：种子账务数据升级后，自动清理旧版本本地缓存（仅清理账务/订单相关键，不影响 CMS 客户端演示数据）
 // ============================================================================
-const GEO_SEED_VERSION = '2026-12-08-ledger-v4';
+const GEO_SEED_VERSION = '2026-12-10-ledger-v5';
 (function migrateGeoSeedData() {
   try {
     if (localStorage.getItem('geo-oem-seed-version') === GEO_SEED_VERSION) return;
@@ -25,12 +25,13 @@ const GEO_SEED_VERSION = '2026-12-08-ledger-v4';
 // ============================================================================
 const SHARED_DEFAULT_RECORDS = Object.freeze([
   { id:'LS-1215', time:'2026-12-04 16:20', partner:'OEM-001', type:'套餐抵扣 · 生文', modKey:'content_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成 GEO 文章 × 1 篇（扣套餐 1 篇 · 余 67）', amount:0.00, after:18219.00 },
-  { id:'LS-1214', time:'2026-12-04 15:05', partner:'OEM-001', type:'套餐抵扣 · 图文', modKey:'image_text', billingMode:'套餐额度抵扣', channel:'网页端', desc:'客户「知禾软件 · GEO-261104」生成图文内容 × 1 篇（扣套餐 1 篇 · 余 18）', amount:0.00, after:18219.00 },
+  { id:'LS-1214', time:'2026-12-04 15:05', partner:'OEM-001', type:'套餐抵扣 · 图文', modKey:'image_text', billingMode:'套餐额度抵扣', channel:'网页端', desc:'客户「知禾软件 · GEO-261104」生成图文内容 × 1 篇（共用生文额度扣 1 篇 · 余 74）', amount:0.00, after:18219.00 },
   { id:'LS-1213', time:'2026-12-04 14:10', partner:'OEM-001', type:'套餐抵扣 · 爬虫', modKey:'crawler', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「周言」在订单「木石家居 · GEO-261098」发起掉榜复测 × 1 次（扣套餐 1 次 · 余 41）', amount:0.00, after:18219.00 },
   { id:'LS-1216', time:'2026-12-04 11:45', partner:'OEM-001', type:'套餐抵扣 · 生词', modKey:'kw_expand', billingMode:'套餐额度抵扣', channel:'网页端', desc:'客户「知禾软件 · GEO-261104」创建拓展词包 × 1 次（扣套餐 1 次 · 余 21）', amount:0.00, after:18219.00 },
   { id:'LS-1217', time:'2026-12-04 11:10', partner:'OEM-001', type:'套餐抵扣 · 知识库', modKey:'kb_marketing', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」更新企业营销知识库 × 1 次（扣套餐 1 次 · 余 5）', amount:0.00, after:18219.00 },
   { id:'LS-1211', time:'2026-12-04 10:20', partner:'OEM-001', type:'交付报告', modKey:'after_sales_report', channel:'网页端', desc:'优化师「许澄」生成订单交付报告「远山智能 · GEO-261107」（¥25.00/份）', amount:-25.00, after:18219.00 },
-  { id:'LS-1218', time:'2026-12-03 17:30', partner:'OEM-001', type:'套餐抵扣 · 视频', modKey:'video_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成短视频脚本 × 1 条（扣套餐 1 条 · 余 2）', amount:0.00, after:18244.00 },
+  { id:'LS-1218', time:'2026-12-03 17:30', partner:'OEM-001', type:'套餐抵扣 · 视频脚本', modKey:'video_script', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」生成短视频脚本 × 1 条（扣套餐 1 条 · 余 13）', amount:0.00, after:18244.00 },
+  { id:'LS-1220', time:'2026-12-03 16:40', partner:'OEM-001', type:'套餐抵扣 · 视频', modKey:'video_gen', billingMode:'套餐额度抵扣', channel:'网页端', desc:'优化师「许澄」在订单「远山智能 · GEO-261107」合成短视频成片 × 1 条（扣套餐 1 条 · 余 2）', amount:0.00, after:18244.00 },
   { id:'LS-1219', time:'2026-12-03 16:00', partner:'OEM-001', type:'周报', modKey:'weekly_report', billingMode:'含于爬虫计费', channel:'网页端', desc:'订单「木石家居 · GEO-261098」自动生成监测周报 × 1 份（随爬虫计费 ¥0）', amount:0.00, after:18244.00 },
   { id:'LS-1210', time:'2026-12-03 14:25', partner:'OEM-001', type:'售前报价', modKey:'quote', channel:'网页端', desc:'销售「林佳」使用售前报价工具 × 1 次（¥3.00/次）', amount:-3.00, after:18244.00 },
   { id:'LS-1209', time:'2026-12-03 14:10', partner:'OEM-001', type:'推词', modKey:'kw_recommend', channel:'网页端', desc:'销售「陈乔」使用推词工具 × 1 次（¥5.00/次）', amount:-5.00, after:18247.00 },
@@ -226,12 +227,13 @@ const GLOBAL_API_PRICE_ITEMS = Object.freeze([
   { key: 'kbMarketing',      apiKey: 'kb_marketing',       authScope: 'order', orderQuotaKey: 'kbMarketing', group: '知识底座',     name: '企业营销知识库 API', path: '/v1/geo/knowledge/marketing', mode: 'unit',   unit: '次', defaultCents: 400,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
   { key: 'kwExpand',         apiKey: 'kw_expand',          authScope: 'order', orderQuotaKey: 'kwExpand',    group: '内容生产与分发', name: '生词 API',           path: '/v1/geo/keywords/expand',     mode: 'unit',   unit: '次', defaultCents: 200,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
   { key: 'articles',         apiKey: 'content_gen',        authScope: 'order', orderQuotaKey: 'articles',    group: '内容生产与分发', name: '生文 API',           path: '/v1/geo/content/generate',    mode: 'unit',   unit: '篇', defaultCents: 350,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
-  { key: 'imageText',        apiKey: 'image_text',         authScope: 'order', orderQuotaKey: 'imageText',   group: '内容生产与分发', name: '图文 API',           path: '/v1/geo/content/image-text',  mode: 'unit',   unit: '篇', defaultCents: 600,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
-  { key: 'videoGen',         apiKey: 'video_gen',          authScope: 'order', orderQuotaKey: 'videoGen',    group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',       mode: 'unit',   unit: '条', defaultCents: 1500, desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
-  { key: 'sourceSpend',      apiKey: 'source_pub',         authScope: 'order',                              group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',      mode: 'factor', unit: '倍', defaultCents: 120,  desc: '须登录已授权订单账号：按媒体标价从本单信源余额实扣' },
-  { key: 'crawlCount',       apiKey: 'crawler',            authScope: 'order', orderQuotaKey: 'crawl',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',        mode: 'unit',   unit: '次', defaultCents: 200,  desc: '须登录已授权订单账号：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
-  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order',                              group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',  mode: 'unit',   unit: '份', defaultCents: 2500, desc: '须登录已授权订单账号：同交付报告，按份扣代理商余额' },
-  { key: 'weeklyReport',     apiKey: 'weekly_report',      authScope: 'order',                              group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',       mode: 'free',   unit: '份', defaultCents: 0,    desc: '须登录已授权订单账号：不单独收费 ¥0，随爬虫计费' }
+  { key: 'imageText',        apiKey: 'image_text',         authScope: 'order', orderQuotaKey: 'articles',    group: '内容生产与分发', name: '图文 API',           path: '/v1/geo/content/image-text',   mode: 'unit',   unit: '篇', defaultCents: 600,  desc: '指定已授权订单调用：与生文共用生文套餐额度 ¥0，超额走生文扩容' },
+  { key: 'videoScript',      apiKey: 'video_script',       authScope: 'order', orderQuotaKey: 'videoScript', group: '内容生产与分发', name: '视频脚本 API',       path: '/v1/geo/content/video-script', mode: 'unit',   unit: '条', defaultCents: 500,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
+  { key: 'videoGen',         apiKey: 'video_gen',          authScope: 'order', orderQuotaKey: 'videoGen',    group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',        mode: 'unit',   unit: '条', defaultCents: 1500, desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
+  { key: 'sourceSpend',      apiKey: 'source_pub',         authScope: 'order',                              group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',       mode: 'factor', unit: '倍', defaultCents: 120,  desc: '指定已授权订单调用：按媒体标价从本单信源余额实扣' },
+  { key: 'crawlCount',       apiKey: 'crawler',            authScope: 'order', orderQuotaKey: 'crawl',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: 'unit',   unit: '次', defaultCents: 200,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
+  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order',                              group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',   mode: 'unit',   unit: '份', defaultCents: 2500, desc: '指定已授权订单调用：同交付报告，按份扣代理商余额' },
+  { key: 'weeklyReport',     apiKey: 'weekly_report',      authScope: 'order',                              group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: 'free',   unit: '份', defaultCents: 0,    desc: '指定已授权订单调用：不单独收费 ¥0，随爬虫计费' }
 ]);
 
 const DEFAULT_GLOBAL_API_CENTS = Object.freeze(
@@ -244,19 +246,19 @@ const DEFAULT_GLOBAL_SKU_CONFIG = Object.freeze({
       tier: 1, name: '基础套餐', fullName: '基础版套餐', shortBadge: '基础套餐',
       advise: '建议优化 1 个词×平台使用', sub: '适合单核心词 × 单重点平台试水',
       months: 3, price: 2700, enabled: true, sourceLimit: 3000,
-      quotas: { kbMarketing: 6, kwExpand: 15, articles: 40, imageText: 10, videoGen: 3, crawlLimit: 80 }
+      quotas: { kbMarketing: 6, kwExpand: 15, articles: 40, videoScript: 10, videoGen: 3, crawlLimit: 80 }
     },
     {
       tier: 3, name: '进阶套餐', fullName: '进阶版套餐', shortBadge: '进阶套餐',
       advise: '建议优化 3 个词×平台使用', sub: '如 1 词×3 平台 或 3 词×1 平台',
       months: 3, price: 4500, enabled: true, sourceLimit: 5000,
-      quotas: { kbMarketing: 10, kwExpand: 30, articles: 80, imageText: 20, videoGen: 5, crawlLimit: 150 }
+      quotas: { kbMarketing: 10, kwExpand: 30, articles: 80, videoScript: 20, videoGen: 5, crawlLimit: 150 }
     },
     {
       tier: 5, name: '顶配套餐', fullName: '顶配版套餐', shortBadge: '顶配套餐',
       advise: '建议优化 5 个词×平台使用', sub: '适合多核心词、多 AI 平台矩阵覆盖',
       months: 3, price: 6750, enabled: true, sourceLimit: 8000,
-      quotas: { kbMarketing: 15, kwExpand: 50, articles: 150, imageText: 35, videoGen: 8, crawlLimit: 240 }
+      quotas: { kbMarketing: 15, kwExpand: 50, articles: 150, videoScript: 35, videoGen: 8, crawlLimit: 240 }
     }
   ],
   '工具版': [
@@ -264,19 +266,19 @@ const DEFAULT_GLOBAL_SKU_CONFIG = Object.freeze({
       tier: 1, name: '基础套餐', fullName: '基础版套餐', shortBadge: '基础套餐',
       advise: '建议优化 1 个词×平台使用', sub: '适合单核心词 × 单重点平台试水',
       months: 3, price: 900, enabled: true, sourceLimit: 1500,
-      quotas: { kbMarketing: 4, kwExpand: 20, articles: 60, imageText: 15, videoGen: 4, crawlLimit: 60 }
+      quotas: { kbMarketing: 4, kwExpand: 20, articles: 60, videoScript: 15, videoGen: 4, crawlLimit: 60 }
     },
     {
       tier: 3, name: '进阶套餐', fullName: '进阶版套餐', shortBadge: '进阶套餐',
       advise: '建议优化 3 个词×平台使用', sub: '如 1 词×3 平台 或 3 词×1 平台',
       months: 3, price: 1500, enabled: true, sourceLimit: 3000,
-      quotas: { kbMarketing: 8, kwExpand: 40, articles: 120, imageText: 30, videoGen: 8, crawlLimit: 100 }
+      quotas: { kbMarketing: 8, kwExpand: 40, articles: 120, videoScript: 30, videoGen: 8, crawlLimit: 100 }
     },
     {
       tier: 5, name: '顶配套餐', fullName: '顶配版套餐', shortBadge: '顶配套餐',
       advise: '建议优化 5 个词×平台使用', sub: '适合多核心词、多 AI 平台矩阵覆盖',
       months: 3, price: 2250, enabled: true, sourceLimit: 5000,
-      quotas: { kbMarketing: 12, kwExpand: 60, articles: 200, imageText: 50, videoGen: 12, crawlLimit: 160 }
+      quotas: { kbMarketing: 12, kwExpand: 60, articles: 200, videoScript: 50, videoGen: 12, crawlLimit: 160 }
     }
   ]
 });
@@ -318,8 +320,9 @@ const SEED_PARTNER_API_LOGS = Object.freeze({
     { id: 'REQ-883108', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'source_pub', mod: '发文（信源）API', path: '/v1/geo/source/publish', billingMode: '订单信源余额', quotaNote: '扣本单信源余额', callTime: '2026-12-03 09:45:21', billTime: '2026-12-03 09:45:23', ms: 610, status: 200, qty: '1 篇', cost: 48.00, after: 18277.00, orderSourceAfter: 320.00 },
     { id: 'REQ-883095', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'content_gen', mod: '生文 API', path: '/v1/geo/content/generate', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 68）', callTime: '2026-12-02 16:40:12', billTime: '2026-12-02 16:40:14', ms: 1540, status: 200, qty: '1 篇', cost: 0.00, after: 18277.00 },
     { id: 'REQ-883082', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'crawler', mod: '爬虫 API', path: '/v1/geo/crawler/rank', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 次（余 18）', callTime: '2026-12-02 14:22:08', billTime: '2026-12-02 14:22:09', ms: 310, status: 200, qty: '1 次', cost: 0.00, after: 18277.00 },
+    { id: 'REQ-883074', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'video_script', mod: '视频脚本 API', path: '/v1/geo/content/video-script', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 条（余 14）', callTime: '2026-12-02 12:20:08', billTime: '2026-12-02 12:20:10', ms: 920, status: 200, qty: '1 条', cost: 0.00, after: 18407.00 },
     { id: 'REQ-883068', accountType: 'order', orderId: 'GEO-261107', customer: '远山智能', version: '服务版', modKey: 'video_gen', mod: '生视频 API', path: '/v1/geo/content/video', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 条（余 3）', callTime: '2026-12-02 11:05:33', billTime: '2026-12-02 11:05:37', ms: 3290, status: 200, qty: '1 条', cost: 0.00, after: 18407.00 },
-    { id: 'REQ-883051', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'image_text', mod: '图文 API', path: '/v1/geo/content/image-text', billingMode: '套餐额度抵扣', quotaNote: '扣套餐 1 篇（余 19）', callTime: '2026-12-01 17:12:40', billTime: '2026-12-01 17:12:42', ms: 1760, status: 200, qty: '1 篇', cost: 0.00, after: 18407.00 },
+    { id: 'REQ-883051', accountType: 'order', orderId: 'GEO-261104', customer: '知禾软件', version: '工具版', modKey: 'image_text', mod: '图文 API', path: '/v1/geo/content/image-text', billingMode: '套餐额度抵扣', quotaNote: '共用生文额度扣 1 篇（余 75）', callTime: '2026-12-01 17:12:40', billTime: '2026-12-01 17:12:42', ms: 1760, status: 200, qty: '1 篇', cost: 0.00, after: 18407.00 },
     { id: 'REQ-883039', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'diagnosis', mod: '诊断报告 API', path: '/v1/geo/report/diagnosis', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 15:30:19', billTime: '2026-12-01 15:30:22', ms: 2210, status: 200, qty: '1 份', cost: 25.00, after: 18407.00 },
     { id: 'REQ-883011', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'quote', mod: '报价 API', path: '/v1/geo/presales/quote', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:15:02', billTime: '2026-12-01 14:15:03', ms: 350, status: 200, qty: '1 次', cost: 3.00, after: 18437.00 },
     { id: 'REQ-883024', accountType: 'agency', orderId: 'AGENCY', customer: '代理商直调（AppID）', version: '代理商直调', modKey: 'kw_recommend', mod: '推词 API', path: '/v1/geo/keywords/recommend', billingMode: '扣代理商总账户', quotaNote: '直接扣代理商余额', callTime: '2026-12-01 14:18:04', billTime: '2026-12-01 14:18:05', ms: 480, status: 200, qty: '1 次', cost: 5.00, after: 18432.00 },
@@ -397,6 +400,7 @@ function getGlobalApiRates() {
     kwExpand:         c.kwExpand / 100,
     articles:         c.articles / 100,
     imageText:        c.imageText / 100,
+    videoScript:      c.videoScript / 100,
     videoGen:         c.videoGen / 100,
     crawl:            c.crawlCount / 100,
     crawlCount:       c.crawlCount / 100,
@@ -422,8 +426,8 @@ function _defaultSkuFallback(version, tier = 6) {
     isCustom: true,
     sourceLimit: isTool ? 6000 : 10000,
     quotas: isTool
-      ? { kbMarketing: 15, kwExpand: 80, articles: 260, imageText: 60, videoGen: 15, crawlLimit: 200 }
-      : { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 50, videoGen: 12, crawlLimit: 300 }
+      ? { kbMarketing: 15, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 15, crawlLimit: 200 }
+      : { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 300 }
   };
 }
 
@@ -451,7 +455,7 @@ function _normalizeSkuItem(def, raw, version = '服务版') {
       kbMarketing: Number.isFinite(Number(qRaw.kbMarketing)) && Number(qRaw.kbMarketing) >= 0 ? Math.round(Number(qRaw.kbMarketing)) : qDef.kbMarketing,
       kwExpand:    Number.isFinite(Number(qRaw.kwExpand))    && Number(qRaw.kwExpand)    >= 0 ? Math.round(Number(qRaw.kwExpand))    : qDef.kwExpand,
       articles:    Number.isFinite(Number(qRaw.articles))    && Number(qRaw.articles)    >= 0 ? Math.round(Number(qRaw.articles))    : qDef.articles,
-      imageText:   Number.isFinite(Number(qRaw.imageText))   && Number(qRaw.imageText)   >= 0 ? Math.round(Number(qRaw.imageText))   : qDef.imageText,
+      videoScript: Number.isFinite(Number(qRaw.videoScript)) && Number(qRaw.videoScript) >= 0 ? Math.round(Number(qRaw.videoScript)) : qDef.videoScript,
       videoGen:    Number.isFinite(Number(qRaw.videoGen))    && Number(qRaw.videoGen)    >= 0 ? Math.round(Number(qRaw.videoGen))    : qDef.videoGen,
       crawlLimit:  Number.isFinite(Number(qRaw.crawlLimit))  && Number(qRaw.crawlLimit)  >= 0 ? Math.round(Number(qRaw.crawlLimit))  : qDef.crawlLimit
     }
@@ -677,6 +681,7 @@ const API_MOD_TO_LEDGER_TYPE = Object.freeze({
   kw_expand:          '套餐抵扣 · 生词',
   content_gen:        '套餐抵扣 · 生文',
   image_text:         '套餐抵扣 · 图文',
+  video_script:       '套餐抵扣 · 视频脚本',
   video_gen:          '套餐抵扣 · 视频',
   crawler:            '套餐抵扣 · 爬虫',
   weekly_report:      '周报 API'
@@ -695,8 +700,9 @@ const LEDGER_TYPE_TO_API_MOD = Object.freeze({
   '套餐抵扣 · 知识库': 'kb_marketing',
   '套餐抵扣 · 生词':   'kw_expand',
   '套餐抵扣 · 生文':   'content_gen',
-  '套餐抵扣 · 图文':   'image_text',
-  '套餐抵扣 · 视频':   'video_gen',
+  '套餐抵扣 · 图文':     'image_text',
+  '套餐抵扣 · 视频脚本': 'video_script',
+  '套餐抵扣 · 视频':     'video_gen',
   '套餐抵扣 · 爬虫':   'crawler',
   '周报 API':      'weekly_report',
   '周报':          'weekly_report'

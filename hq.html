@@ -1426,7 +1426,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261209a"></script>
+<script src="./platform-config.js?v=20261210a"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1542,7 +1542,7 @@ const tenantFixtures = {
   }
 };
 const hqKey = 'geo-oem-hq-v9';
-const modules = ['知识库','企业营销知识库','推词','报价','售前基线测算','诊断报告','生词','生文','图文','生视频','爬虫监测','数据周报'];
+const modules = ['知识库','企业营销知识库','推词','报价','售前基线测算','诊断报告','生词','生文','图文','视频脚本','生视频','爬虫监测','数据周报'];
 const seed = [
   {id:'OEM-001',name:'青屿数字科技',brand:'青屿增长',color:'#1664ff',modules:[...modules],prices:{toolMonthly:50000,serviceMonthly:150000,articles:350,keywordTool:500,baseline:1500,presales:2500,crawlCount:200,sourceSpend:120},status:'已开通'},
   {id:'OEM-002',name:'海港品牌咨询',brand:'海港增长',color:'#0891b2',modules:['知识库','企业营销知识库','推词','报价','诊断报告','生词','生文','图文','爬虫监测','数据周报'],prices:{toolMonthly:45000,serviceMonthly:135000,articles:300,keywordTool:450,baseline:1200,presales:2000,crawlCount:180,sourceSpend:115},status:'已开通'},
@@ -1772,7 +1772,8 @@ function apiPricingPage() {
     const ruleText = item.authScope === 'agency' ? 'AppID 直调 · 扣代理商余额'
       : (item.mode === 'factor' ? '扣订单信源钱包'
       : (item.mode === 'free' ? '随爬虫计费 ¥0'
-      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额')));
+      : (item.key === 'imageText' ? '与生文共用生文额度 ¥0 · 超额走生文扩容'
+      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额'))));
     return [
       `<b>${esc(item.name)}</b><br><small style="font-family:ui-monospace,monospace">${esc(item.path)}</small>`,
       `${scopeBadge}<br><small>${esc(ruleText)}</small>`,
@@ -1835,7 +1836,7 @@ function apiPricingPage() {
         ])
       ) + `<div class="table-foot">共 ${summaryRows.length} 个调用归属产生 API 记录 · 合计实扣 <b>¥${totalCost.toFixed(2)}</b></div>`;
 
-  return introduction('API 价格配置', '13 个接口全平台统一定价；售前 4 项用代理商凭证直调，交付 9 项按已授权订单调用。') +
+  return introduction('API 价格配置', '14 个接口全平台统一定价；售前 4 项用代理商凭证直调，交付 10 项按已授权订单调用（图文与生文共用生文套餐额度）。') +
     `<section class="panel" style="margin-bottom:16px"><div class="filters">
       <label>账期 <select id="hq-api-period">${options(periods, apiUsageFilter.period)}</select></label>
       <label>代理商 <select id="hq-api-partner"><option value="">全部代理商</option>${partners.map(p => `<option value="${esc(p.id)}" ${p.id === apiUsageFilter.partner ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
@@ -1869,16 +1870,16 @@ function apiPricingPage() {
 const SKU_QUOTA_FIELDS = [
   ['kbMarketing', '营销知识库(次)'],
   ['kwExpand', '生词(次)'],
-  ['articles', '生文(篇)'],
-  ['imageText', '图文(篇)'],
+  ['articles', '生文/含图文(篇)'],
+  ['videoScript', '视频脚本(条)'],
   ['videoGen', '生视频(条)'],
   ['crawlLimit', '爬虫监测(次)']
 ];
 function openAddSkuModal(defaultVer = '服务版') {
   const isTool = defaultVer === '工具版';
   const preset = isTool
-    ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, imageText: 60, videoGen: 16, crawlLimit: 220 } }
-    : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 48, videoGen: 12, crawlLimit: 320 } };
+    ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220 } }
+    : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320 } };
   modal('新增 SKU 套餐', `<form id="hqAddSkuForm"><div class="form-grid">
     <label>适用版本<select name="version" id="hqAddSkuVer">${options(['服务版','工具版'], defaultVer)}</select></label>
     <label>服务周期（只读）<input type="text" value="固定 3 个月（无续费）" readonly disabled></label>
@@ -2074,7 +2075,7 @@ function showHqOrderDetail(orderId, pid) {
       ['跟单销售 / 优化师', `${o.sales || '—'} / ${o.owner}`],
       ['状态 / 到期日', `${o.status} · ${o.end}`],
       ['信源钱包', `已划拨 ¥${Number(w.allocated || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})} · 已实耗 ¥${Number(w.spent || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})} · 余额 ¥${Number(w.balance || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})}`],
-      ['套餐内含标准额度', `营销知识库 ${sku.quotas.kbMarketing} 次 · 生词 ${sku.quotas.kwExpand} 次 · 生文 ${sku.quotas.articles} 篇 · 图文 ${sku.quotas.imageText} 篇 · 生视频 ${sku.quotas.videoGen} 条 · 爬虫 ${sku.quotas.crawlLimit} 次`]
+      ['套餐内含标准额度', `营销知识库 ${sku.quotas.kbMarketing} 次 · 生词 ${sku.quotas.kwExpand} 次 · 生文（含图文） ${sku.quotas.articles} 篇 · 视频脚本 ${sku.quotas.videoScript} 条 · 生视频 ${sku.quotas.videoGen} 条 · 爬虫 ${sku.quotas.crawlLimit} 次`]
     ]) + (logs.length ? `<h3 style="font-size:13.5px;margin:16px 0 8px">关联 API 调用（${logs.length} 次）</h3>` +
       table(['时间','接口','扣费方式','实扣'], logs.slice(0, 10).map(l => [
         `<small class="nowrap">${esc(String(l.billTime || l.callTime || '').slice(0, 16))}</small>`,
@@ -2197,7 +2198,7 @@ document.addEventListener('click',event=>{
     case 'reset-global-api': {
       resetGlobalApiPriceCents();
       render();
-      toast('已恢复全部 13 项 API 为标准默认价格并同步全端');
+      toast('已恢复全部 14 项 API 为标准默认价格并同步全端');
       break;
     }
     case 'reset-global-sku': {
@@ -2310,7 +2311,7 @@ document.addEventListener('submit',event=>{
           return;
         }
         const quotas = {};
-        for (const qk of ['kbMarketing','kwExpand','articles','imageText','videoGen','crawlLimit']) {
+        for (const qk of ['kbMarketing','kwExpand','articles','videoScript','videoGen','crawlLimit']) {
           const val = Number(fd.get(`${p}_q_${qk}`));
           if (!Number.isInteger(val) || val < 0 || val > 50000) {
             toast(`${ver}「${fullName}」的套餐额度必须为 0 ~ 50000 的整数`);
@@ -2406,8 +2407,8 @@ document.addEventListener('change',event=>{
     if (f) {
       const isTool = event.target.value === '工具版';
       const preset = isTool
-        ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, imageText: 60, videoGen: 16, crawlLimit: 220 } }
-        : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, imageText: 48, videoGen: 12, crawlLimit: 320 } };
+        ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220 } }
+        : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320 } };
       if (f.elements.price) f.elements.price.value = preset.price;
       if (f.elements.sourceLimit) f.elements.sourceLimit.value = preset.sourceLimit;
       Object.entries(preset.q).forEach(([k, v]) => { if (f.elements['q_' + k]) f.elements['q_' + k].value = v; });
@@ -2625,7 +2626,7 @@ function hqSimpleBillingPage() {
        <div class="pill-tabs" style="margin-top:12px">
          ${pill('all', `全部 ${unifiedRecs.length}`)}${pill('recharge', `CRM 充值 ${rechargeCount}`)}${pill('web', `网页端 ${unifiedRecs.length - apiCount}`)}${pill('api', `API 调用 ${apiCount}`)}
          ${ledgerSrc === 'api' ? `<select id="hq-ledger-api-mod" aria-label="按 API 类型筛选" style="min-height:30px;font-size:12.5px">
-           <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 13 项 API</option>
+           <option value="all" ${ledgerMod === 'all' ? 'selected' : ''}>全部 14 项 API</option>
            ${GLOBAL_API_PRICE_ITEMS.map(item => `<option value="${esc(item.apiKey)}" ${ledgerMod === item.apiKey ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}
          </select>` : ''}
        </div></div>
