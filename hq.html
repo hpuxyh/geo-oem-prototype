@@ -1426,7 +1426,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261210a"></script>
+<script src="./platform-config.js?v=20261210b"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1773,7 +1773,8 @@ function apiPricingPage() {
       : (item.mode === 'factor' ? '扣订单信源钱包'
       : (item.mode === 'free' ? '随爬虫计费 ¥0'
       : (item.key === 'imageText' ? '与生文共用生文额度 ¥0 · 超额走生文扩容'
-      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额'))));
+      : (item.key === 'afterSalesReport' ? '套餐内 ¥0（默认含 1 次）· 超额按此价扩容'
+      : (item.orderQuotaKey ? '套餐内 ¥0 · 超额按此价扩容' : '按份扣代理商余额')))));
     return [
       `<b>${esc(item.name)}</b><br><small style="font-family:ui-monospace,monospace">${esc(item.path)}</small>`,
       `${scopeBadge}<br><small>${esc(ruleText)}</small>`,
@@ -1873,13 +1874,14 @@ const SKU_QUOTA_FIELDS = [
   ['articles', '生文/含图文(篇)'],
   ['videoScript', '视频脚本(条)'],
   ['videoGen', '生视频(条)'],
-  ['crawlLimit', '爬虫监测(次)']
+  ['crawlLimit', '爬虫监测(次)'],
+  ['afterSalesReport', '售后报告(次)']
 ];
 function openAddSkuModal(defaultVer = '服务版') {
   const isTool = defaultVer === '工具版';
   const preset = isTool
-    ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220 } }
-    : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320 } };
+    ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220, afterSalesReport: 1 } }
+    : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320, afterSalesReport: 1 } };
   modal('新增 SKU 套餐', `<form id="hqAddSkuForm"><div class="form-grid">
     <label>适用版本<select name="version" id="hqAddSkuVer">${options(['服务版','工具版'], defaultVer)}</select></label>
     <label>服务周期（只读）<input type="text" value="固定 3 个月（无续费）" readonly disabled></label>
@@ -1889,7 +1891,7 @@ function openAddSkuModal(defaultVer = '服务版') {
     <label>季付基础售价（元 / 3月）<input type="number" name="price" min="0" max="1000000" step="10" required value="${preset.price}"></label>
     <label>信源支出上限（元）<input type="number" name="sourceLimit" min="0" max="1000000" step="100" required value="${preset.sourceLimit}"></label>
     <div class="wide sku-quota-box">
-      <div class="sku-quota-title"><span>套餐内含 6 项额度</span><small class="muted">建单自动下发 · 额度内 ¥0</small></div>
+      <div class="sku-quota-title"><span>套餐内含 7 项额度</span><small class="muted">建单自动下发 · 额度内 ¥0</small></div>
       <div class="sku-quota-grid">
         ${SKU_QUOTA_FIELDS.map(([qKey, qLabel]) => `<label>${qLabel}
           <input type="number" name="q_${qKey}" min="0" max="50000" step="1" required value="${preset.q[qKey]}">
@@ -2075,7 +2077,7 @@ function showHqOrderDetail(orderId, pid) {
       ['跟单销售 / 优化师', `${o.sales || '—'} / ${o.owner}`],
       ['状态 / 到期日', `${o.status} · ${o.end}`],
       ['信源钱包', `已划拨 ¥${Number(w.allocated || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})} · 已实耗 ¥${Number(w.spent || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})} · 余额 ¥${Number(w.balance || 0).toLocaleString('zh-CN',{minimumFractionDigits:2})}`],
-      ['套餐内含标准额度', `营销知识库 ${sku.quotas.kbMarketing} 次 · 生词 ${sku.quotas.kwExpand} 次 · 生文（含图文） ${sku.quotas.articles} 篇 · 视频脚本 ${sku.quotas.videoScript} 条 · 生视频 ${sku.quotas.videoGen} 条 · 爬虫 ${sku.quotas.crawlLimit} 次`]
+      ['套餐内含标准额度', `营销知识库 ${sku.quotas.kbMarketing} 次 · 生词 ${sku.quotas.kwExpand} 次 · 生文（含图文） ${sku.quotas.articles} 篇 · 视频脚本 ${sku.quotas.videoScript} 条 · 生视频 ${sku.quotas.videoGen} 条 · 爬虫 ${sku.quotas.crawlLimit} 次 · 售后报告 ${sku.quotas.afterSalesReport ?? 1} 次`]
     ]) + (logs.length ? `<h3 style="font-size:13.5px;margin:16px 0 8px">关联 API 调用（${logs.length} 次）</h3>` +
       table(['时间','接口','扣费方式','实扣'], logs.slice(0, 10).map(l => [
         `<small class="nowrap">${esc(String(l.billTime || l.callTime || '').slice(0, 16))}</small>`,
@@ -2311,7 +2313,7 @@ document.addEventListener('submit',event=>{
           return;
         }
         const quotas = {};
-        for (const qk of ['kbMarketing','kwExpand','articles','videoScript','videoGen','crawlLimit']) {
+        for (const qk of ['kbMarketing','kwExpand','articles','videoScript','videoGen','crawlLimit','afterSalesReport']) {
           const val = Number(fd.get(`${p}_q_${qk}`));
           if (!Number.isInteger(val) || val < 0 || val > 50000) {
             toast(`${ver}「${fullName}」的套餐额度必须为 0 ~ 50000 的整数`);
@@ -2407,8 +2409,8 @@ document.addEventListener('change',event=>{
     if (f) {
       const isTool = event.target.value === '工具版';
       const preset = isTool
-        ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220 } }
-        : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320 } };
+        ? { price: 3200, sourceLimit: 6000, q: { kbMarketing: 16, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 16, crawlLimit: 220, afterSalesReport: 1 } }
+        : { price: 8800, sourceLimit: 10000, q: { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 320, afterSalesReport: 1 } };
       if (f.elements.price) f.elements.price.value = preset.price;
       if (f.elements.sourceLimit) f.elements.sourceLimit.value = preset.sourceLimit;
       Object.entries(preset.q).forEach(([k, v]) => { if (f.elements['q_' + k]) f.elements['q_' + k].value = v; });

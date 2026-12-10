@@ -7,7 +7,7 @@ const GLOBAL_API_LOG_STORAGE_KEY = 'geo-oem-api-cfg-v6';
 // ============================================================================
 // 演示种子数据版本：种子账务数据升级后，自动清理旧版本本地缓存（仅清理账务/订单相关键，不影响 CMS 客户端演示数据）
 // ============================================================================
-const GEO_SEED_VERSION = '2026-12-10-ledger-v5';
+const GEO_SEED_VERSION = '2026-12-10-ledger-v6';
 (function migrateGeoSeedData() {
   try {
     if (localStorage.getItem('geo-oem-seed-version') === GEO_SEED_VERSION) return;
@@ -232,7 +232,7 @@ const GLOBAL_API_PRICE_ITEMS = Object.freeze([
   { key: 'videoGen',         apiKey: 'video_gen',          authScope: 'order', orderQuotaKey: 'videoGen',    group: '内容生产与分发', name: '生视频 API',         path: '/v1/geo/content/video',        mode: 'unit',   unit: '条', defaultCents: 1500, desc: '指定已授权订单调用：扣本单套餐额度 ¥0，超额走套餐扩容' },
   { key: 'sourceSpend',      apiKey: 'source_pub',         authScope: 'order',                              group: '内容生产与分发', name: '发文（信源）API',     path: '/v1/geo/source/publish',       mode: 'factor', unit: '倍', defaultCents: 120,  desc: '指定已授权订单调用：按媒体标价从本单信源余额实扣' },
   { key: 'crawlCount',       apiKey: 'crawler',            authScope: 'order', orderQuotaKey: 'crawl',       group: '监测复盘',       name: '爬虫 API',           path: '/v1/geo/crawler/rank',         mode: 'unit',   unit: '次', defaultCents: 200,  desc: '指定已授权订单调用：扣本单套餐额度 ¥0（不返回爬虫明细数据）' },
-  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order',                              group: '监测复盘',       name: '售后报告 API',       path: '/v1/geo/report/after-sales',   mode: 'unit',   unit: '份', defaultCents: 2500, desc: '指定已授权订单调用：同交付报告，按份扣代理商余额' },
+  { key: 'afterSalesReport', apiKey: 'after_sales_report', authScope: 'order', orderQuotaKey: 'afterSalesReport', group: '监测复盘', name: '售后报告 API', path: '/v1/geo/report/after-sales', mode: 'unit', unit: '次', defaultCents: 2500, desc: '指定已授权订单调用：套餐默认含 1 次（额度内 ¥0），超额走套餐扩容' },
   { key: 'weeklyReport',     apiKey: 'weekly_report',      authScope: 'order',                              group: '监测复盘',       name: '周报 API',           path: '/v1/geo/report/weekly',        mode: 'free',   unit: '份', defaultCents: 0,    desc: '指定已授权订单调用：不单独收费 ¥0，随爬虫计费' }
 ]);
 
@@ -246,19 +246,19 @@ const DEFAULT_GLOBAL_SKU_CONFIG = Object.freeze({
       tier: 1, name: '基础套餐', fullName: '基础版套餐', shortBadge: '基础套餐',
       advise: '建议优化 1 个词×平台使用', sub: '适合单核心词 × 单重点平台试水',
       months: 3, price: 2700, enabled: true, sourceLimit: 3000,
-      quotas: { kbMarketing: 6, kwExpand: 15, articles: 40, videoScript: 10, videoGen: 3, crawlLimit: 80 }
+      quotas: { kbMarketing: 6, kwExpand: 15, articles: 40, videoScript: 10, videoGen: 3, crawlLimit: 80, afterSalesReport: 1 }
     },
     {
       tier: 3, name: '进阶套餐', fullName: '进阶版套餐', shortBadge: '进阶套餐',
       advise: '建议优化 3 个词×平台使用', sub: '如 1 词×3 平台 或 3 词×1 平台',
       months: 3, price: 4500, enabled: true, sourceLimit: 5000,
-      quotas: { kbMarketing: 10, kwExpand: 30, articles: 80, videoScript: 20, videoGen: 5, crawlLimit: 150 }
+      quotas: { kbMarketing: 10, kwExpand: 30, articles: 80, videoScript: 20, videoGen: 5, crawlLimit: 150, afterSalesReport: 1 }
     },
     {
       tier: 5, name: '顶配套餐', fullName: '顶配版套餐', shortBadge: '顶配套餐',
       advise: '建议优化 5 个词×平台使用', sub: '适合多核心词、多 AI 平台矩阵覆盖',
       months: 3, price: 6750, enabled: true, sourceLimit: 8000,
-      quotas: { kbMarketing: 15, kwExpand: 50, articles: 150, videoScript: 35, videoGen: 8, crawlLimit: 240 }
+      quotas: { kbMarketing: 15, kwExpand: 50, articles: 150, videoScript: 35, videoGen: 8, crawlLimit: 240, afterSalesReport: 1 }
     }
   ],
   '工具版': [
@@ -266,19 +266,19 @@ const DEFAULT_GLOBAL_SKU_CONFIG = Object.freeze({
       tier: 1, name: '基础套餐', fullName: '基础版套餐', shortBadge: '基础套餐',
       advise: '建议优化 1 个词×平台使用', sub: '适合单核心词 × 单重点平台试水',
       months: 3, price: 900, enabled: true, sourceLimit: 1500,
-      quotas: { kbMarketing: 4, kwExpand: 20, articles: 60, videoScript: 15, videoGen: 4, crawlLimit: 60 }
+      quotas: { kbMarketing: 4, kwExpand: 20, articles: 60, videoScript: 15, videoGen: 4, crawlLimit: 60, afterSalesReport: 1 }
     },
     {
       tier: 3, name: '进阶套餐', fullName: '进阶版套餐', shortBadge: '进阶套餐',
       advise: '建议优化 3 个词×平台使用', sub: '如 1 词×3 平台 或 3 词×1 平台',
       months: 3, price: 1500, enabled: true, sourceLimit: 3000,
-      quotas: { kbMarketing: 8, kwExpand: 40, articles: 120, videoScript: 30, videoGen: 8, crawlLimit: 100 }
+      quotas: { kbMarketing: 8, kwExpand: 40, articles: 120, videoScript: 30, videoGen: 8, crawlLimit: 100, afterSalesReport: 1 }
     },
     {
       tier: 5, name: '顶配套餐', fullName: '顶配版套餐', shortBadge: '顶配套餐',
       advise: '建议优化 5 个词×平台使用', sub: '适合多核心词、多 AI 平台矩阵覆盖',
       months: 3, price: 2250, enabled: true, sourceLimit: 5000,
-      quotas: { kbMarketing: 12, kwExpand: 60, articles: 200, videoScript: 50, videoGen: 12, crawlLimit: 160 }
+      quotas: { kbMarketing: 12, kwExpand: 60, articles: 200, videoScript: 50, videoGen: 12, crawlLimit: 160, afterSalesReport: 1 }
     }
   ]
 });
@@ -426,8 +426,8 @@ function _defaultSkuFallback(version, tier = 6) {
     isCustom: true,
     sourceLimit: isTool ? 6000 : 10000,
     quotas: isTool
-      ? { kbMarketing: 15, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 15, crawlLimit: 200 }
-      : { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 300 }
+      ? { kbMarketing: 15, kwExpand: 80, articles: 260, videoScript: 60, videoGen: 15, crawlLimit: 200, afterSalesReport: 1 }
+      : { kbMarketing: 20, kwExpand: 70, articles: 200, videoScript: 48, videoGen: 12, crawlLimit: 300, afterSalesReport: 1 }
   };
 }
 
@@ -456,8 +456,9 @@ function _normalizeSkuItem(def, raw, version = '服务版') {
       kwExpand:    Number.isFinite(Number(qRaw.kwExpand))    && Number(qRaw.kwExpand)    >= 0 ? Math.round(Number(qRaw.kwExpand))    : qDef.kwExpand,
       articles:    Number.isFinite(Number(qRaw.articles))    && Number(qRaw.articles)    >= 0 ? Math.round(Number(qRaw.articles))    : qDef.articles,
       videoScript: Number.isFinite(Number(qRaw.videoScript)) && Number(qRaw.videoScript) >= 0 ? Math.round(Number(qRaw.videoScript)) : qDef.videoScript,
-      videoGen:    Number.isFinite(Number(qRaw.videoGen))    && Number(qRaw.videoGen)    >= 0 ? Math.round(Number(qRaw.videoGen))    : qDef.videoGen,
-      crawlLimit:  Number.isFinite(Number(qRaw.crawlLimit))  && Number(qRaw.crawlLimit)  >= 0 ? Math.round(Number(qRaw.crawlLimit))  : qDef.crawlLimit
+      videoGen:         Number.isFinite(Number(qRaw.videoGen))         && Number(qRaw.videoGen)         >= 0 ? Math.round(Number(qRaw.videoGen))         : qDef.videoGen,
+      crawlLimit:       Number.isFinite(Number(qRaw.crawlLimit))       && Number(qRaw.crawlLimit)       >= 0 ? Math.round(Number(qRaw.crawlLimit))       : qDef.crawlLimit,
+      afterSalesReport: Number.isFinite(Number(qRaw.afterSalesReport)) && Number(qRaw.afterSalesReport) >= 0 ? Math.round(Number(qRaw.afterSalesReport)) : (qDef.afterSalesReport ?? 1)
     }
   };
 }

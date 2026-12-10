@@ -1505,7 +1505,7 @@ dd {
   <div id="dialogBody"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="./platform-config.js?v=20261210a"></script>
+<script src="./platform-config.js?v=20261210b"></script>
 <script src="./geo-industry.js"></script>
 <script src="./order-status.js"></script>
 <script>
@@ -1887,30 +1887,32 @@ function getOrderPlatforms(o) {
   return Array.isArray(o?.platforms) && o.platforms.length ? o.platforms : [...DEFAULT_ORDER_PLATFORMS];
 }
 const OPT_DEFAULT_ORDER_QUOTAS = {
-  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  videoScript:{used:7,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:64, limit:150} },
-  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  videoScript:{used:0,limit:20}, videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150} },
-  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  videoScript:{used:11,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150} },
-  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  videoScript:{used:9,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150} }
+  'GEO-261107': { kbMarketing:{used:4,limit:10}, kwExpand:{used:12,limit:30}, articles:{used:32,limit:80},  videoScript:{used:7,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:64, limit:150}, afterSalesReport:{used:0,limit:1} },
+  'GEO-261105': { kbMarketing:{used:0,limit:10}, kwExpand:{used:0, limit:30}, articles:{used:0, limit:80},  videoScript:{used:0,limit:20}, videoGen:{used:0,limit:5}, crawl:{used:0,  limit:150}, afterSalesReport:{used:0,limit:1} },
+  'GEO-261098': { kbMarketing:{used:6,limit:10}, kwExpand:{used:22,limit:30}, articles:{used:54,limit:80},  videoScript:{used:11,limit:20}, videoGen:{used:3,limit:5}, crawl:{used:108,limit:150}, afterSalesReport:{used:0,limit:1} },
+  'GEO-261082': { kbMarketing:{used:5,limit:10}, kwExpand:{used:16,limit:30}, articles:{used:48,limit:60},  videoScript:{used:9,limit:20}, videoGen:{used:2,limit:5}, crawl:{used:71, limit:150}, afterSalesReport:{used:1,limit:1} }
 };
 function getPartnerOrderQuota(o) {
   const live = load(storageKey, null);
   const found = live?.orders?.find(x => x.id === o?.id) || o;
   const q = found?.quotas || {};
   const fb = OPT_DEFAULT_ORDER_QUOTAS[o?.id] || {
-    kbMarketing: { used: 0, limit: 10 },
-    kwExpand:    { used: 0, limit: 30 },
-    articles:    { used: o?.published || 0, limit: 80 },
-    videoScript: { used: 0, limit: 20 },
-    videoGen:    { used: 0, limit: 5 },
-    crawl:       { used: 0, limit: 150 }
+    kbMarketing:      { used: 0, limit: 10 },
+    kwExpand:         { used: 0, limit: 30 },
+    articles:         { used: o?.published || 0, limit: 80 },
+    videoScript:      { used: 0, limit: 20 },
+    videoGen:         { used: 0, limit: 5 },
+    crawl:            { used: 0, limit: 150 },
+    afterSalesReport: { used: 0, limit: 1 }
   };
   return {
-    kbMarketing: q.kbMarketing && typeof q.kbMarketing.used === 'number' ? q.kbMarketing : { ...fb.kbMarketing },
-    kwExpand:    q.kwExpand && typeof q.kwExpand.used === 'number' ? q.kwExpand : { ...fb.kwExpand },
-    articles:    q.articles && typeof q.articles.used === 'number' ? q.articles : { ...fb.articles },
-    videoScript: q.videoScript && typeof q.videoScript.used === 'number' ? q.videoScript : { ...fb.videoScript },
-    videoGen:    q.videoGen && typeof q.videoGen.used === 'number' ? q.videoGen : { ...fb.videoGen },
-    crawl:       q.crawl && typeof q.crawl.used === 'number' ? q.crawl : { ...fb.crawl }
+    kbMarketing:      q.kbMarketing && typeof q.kbMarketing.used === 'number' ? q.kbMarketing : { ...fb.kbMarketing },
+    kwExpand:         q.kwExpand && typeof q.kwExpand.used === 'number' ? q.kwExpand : { ...fb.kwExpand },
+    articles:         q.articles && typeof q.articles.used === 'number' ? q.articles : { ...fb.articles },
+    videoScript:      q.videoScript && typeof q.videoScript.used === 'number' ? q.videoScript : { ...fb.videoScript },
+    videoGen:         q.videoGen && typeof q.videoGen.used === 'number' ? q.videoGen : { ...fb.videoGen },
+    crawl:            q.crawl && typeof q.crawl.used === 'number' ? q.crawl : { ...fb.crawl },
+    afterSalesReport: q.afterSalesReport && typeof q.afterSalesReport.used === 'number' ? q.afterSalesReport : { ...fb.afterSalesReport }
   };
 }
 function getOrderQuotaLogs(orderId) {
@@ -2112,7 +2114,8 @@ function editOrder(o) {
     ['生文（含图文）', q.articles, '篇'],
     ['视频脚本', q.videoScript, '条'],
     ['生视频', q.videoGen, '条'],
-    ['爬虫监测', q.crawl, '次']
+    ['爬虫监测', q.crawl, '次'],
+    ['售后报告', q.afterSalesReport, '次']
   ].map(([label, item, unit]) => {
     const rem = item.limit > 0 ? Math.max(0, item.limit - item.used) : 0;
     return `<div class="opt-quota-item"><small>${label}（余 ${rem} ${unit}）</small><b>${item.used} / ${item.limit} ${unit}</b></div>`;
